@@ -28,8 +28,8 @@ Collect only fields allowed by the approved protocol. Use pseudonymous codes and
 - `final_text`: editable final rationale.
 - `selected_rationales`: candidates explicitly selected.
 - `not_selected_rationales`: candidates not selected. Do not interpret as explicit rejection.
-- `rationale_participation`: 1 if final text is non-empty OR one or more suggestions were selected; otherwise 0. Confirm this definition before preregistration.
-- `participation_category`: one of `self_text_only`, `suggestions_only`, `both`, or `none`.
+- `rationale_participation`: selected primary outcome, 1 if final text is non-empty OR one or more suggestions were selected; otherwise 0. Analysis derives this from raw fields and audits disagreement with the stored flag.
+- `participation_category`: one of `self_text_only`, `suggestions_only`, `both`, or `none`. These are final-text/selection patterns, not proof of unaided authorship.
 - `self_input_before_suggestions_present`: whether pre-display text was non-empty.
 - `time_to_first_character_ms`: time from rating selection to first text entry; null if no text was entered.
 - `reflection_wait_ms`: actual 15-second interval duration.
@@ -40,3 +40,8 @@ Collect only fields allowed by the approved protocol. Use pseudonymous codes and
 
 ## Data minimization
 Do not store raw keystrokes by default. The snapshots, first-character timestamp, candidate selections, and task-action logs are intended to answer the user-effects questions without full keystroke recording. Confirm data minimization, access, retention/deletion, withdrawal handling, export security and backup practices before collection.
+
+
+## Analysis-derived audit fields
+
+The analysis derives rationale_participation_derived, final_text_present_derived, selected_suggestion_count_derived, suggestions_selected_derived, participation_pattern_derived and self_text_present_derived. The stored convenience flag is compared with the derived primary outcome to create stored_primary_outcome_mismatch. The derived outcome is used for analysis; the stored flag is a data-integrity check rather than the sole source of truth.
