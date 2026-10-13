@@ -1,4 +1,4 @@
-# Research plan (design version 0.5)
+# Research plan (design version 0.6)
 
 ## Contribution
 
@@ -25,15 +25,11 @@ How do Rationalizer's context, self-input prioritization, guided reflection, and
 
 All five conditions retain the item, rating, scale labels, three candidate suggestions, local model, same interaction UI, same 15-second interval, same self-report items, and same task. See condition_matrix.md.
 
-## Primary outcome candidate
+## Primary outcome (selected definition)
 
-Trial-level final rationale participation: binary 1 if final text is non-empty OR the participant explicitly selects at least one AI suggestion; otherwise 0. Also preserve component behavior in separate variables:
-- any initial/pre-display self-text;
-- final text present;
-- number of suggestions explicitly selected;
-- participation category: self-text only, suggestions only, both, neither.
+Trial-level combined participation equals 1 if submitted final text is non-empty OR the participant explicitly selects at least one AI suggestion; otherwise 0. The analysis derives this outcome from the raw final-text and selection fields rather than trusting a stored flag alone.
 
-The supervisor should confirm the operational definition before preregistration. Do not force initial text, as this would make participation artificially high.
+Always report four mutually exclusive patterns: final text only with no selected suggestion (the app label is self_text_only), selected suggestions only, both, and neither. The self_text_only label does not establish unaided authorship, because final text may have been edited after suggestions appeared. Report pre-display self-input and time-to-first-character separately. Do not force participants to write before suggestions appear. Freeze this operational definition, estimand and missing-session rule in the preregistration.
 
 ## Design and assignment
 
@@ -61,11 +57,19 @@ Secondary qualitative data: short open-ended feedback after the five-trial sessi
 
 Content-quality evaluation is exploratory only. The student plans to rate a set of anonymized, shuffled responses using a fixed rubric. Because it is a single rater, there is no inter-rater reliability estimate and potential evaluator bias must be acknowledged. Candidate quality is not the primary outcome.
 
-## Analysis
+## Statistical analysis: candidate comparison plan
 
-Four planned comparisons: A0 vs A1, A2, A3, and A4. Report user-outcome effect estimates, confidence intervals, and multiplicity-adjusted p-values where inferential testing is appropriate. Because the primary outcome is binary and repeated within participant, a marginal logistic GEE or comparable repeated-measures model with participant clustering and item/order terms is a candidate analysis. Confirm the model, missing-session rule, sample-size assumptions and correction method before preregistration.
+Four planned contrasts: A0 versus A1, A2, A3 and A4. Report effect estimates and uncertainty intervals and use Holm adjustment for the four planned comparisons. Compare two candidates on the same complete five-trial sessions: (1) marginal logistic GEE clustered by participant with condition, item and trial-position terms; (2) paired exact McNemar tests for each A0-versus-ablation contrast, with Holm adjustment and participant-level bootstrap intervals for risk differences.
 
-Power calculation cannot be finalized until the effect of practical interest and plausible control participation rate/within-person dependence are justified from literature or an authorized feasibility pilot. Five trials per participant does not eliminate the need for enough participants.
+The paired method is a simpler sensitivity analysis; GEE adjusts for task and position. Inspect convergence, sparse cells/separation, effect direction and uncertainty. Do not choose whichever method gives the preferred result. Finalize missingness and the complete-session rule before confirmatory interpretation. The five repeated 1-7 experience outcomes require analyses appropriate for their scale; do not reuse the binary model.
+
+## Power and feasibility
+
+Use analysis/power_simulation.py to explore sample-size scenarios under varied baseline participation, meaningful effect and within-participant dependence. Defaults are illustrative, not source-derived estimates or a sample-size recommendation. The Gaussian-copula latent rho is not the observed binary ICC. Justify assumptions with relevant literature or permitted feasibility evidence; define whether the target is power per contrast, at least one detected effect, or all four. If assumptions cannot be justified in time, report sensitivity ranges rather than false precision.
+
+## Focused literature review
+
+Target approximately 12-15 directly relevant sources on Rationalizer, writing-suggestion influence/adoption, agency and ownership, cognitive forcing/overreliance, evaluation validity and human-AI interaction. The evidence matrix is a screening/extraction aid, not a completed literature review. Full-text review and bibliographic verification remain necessary before report claims are based on a source.
 
 ## Participant population and session
 
@@ -73,11 +77,11 @@ The intended population is a mixture of students and other adults, with appropri
 
 ## Rationale-content rating
 
-The student has selected self-rating. If retained, anonymize and shuffle content, hide condition labels where feasible, freeze rubric anchors before scoring, and treat ratings as exploratory. Document that a single rater limits reliability evidence. Consider excluding this measure if it distracts from the user-effects research question or cannot be completed within the deadline.
+If retained, self-rate all usable non-empty final rationales after anonymizing and shuffling them and hiding condition/participant details where feasible. Freeze rubric anchors before scoring. This measure is exploratory because one rater cannot establish inter-rater reliability and evaluator bias remains possible. It must not replace user-effects outcomes or delay feasibility-critical work.
 
-## Model and reproducibility
+## Local model benchmark and reproducibility
 
-The selected provider for the first development stage is Ollama running locally. The specific Llama model will be chosen later. Mock generation remains the default for CI. Before piloting, select an exact installed model tag, validate output formatting and prompt compliance on synthetic inputs, record Ollama/model versions and generation settings, and freeze the configuration across all conditions.
+Use local Ollama. Compare candidate tags llama3.2:3b and llama3.1:8b with identical synthetic cases across all five condition prompts, as described in study/model_benchmark_protocol.md. Check exact-tag availability, JSON validity, exactly-three-candidate compliance, redundancy, neutrality, prompt manipulation, grounding and latency, then manually inspect outputs. The script does not automatically select a winner. The researcher chooses and freezes the exact model tag, version and settings before collecting human data. Mock generation remains the CI default; synthetic model outputs are not study evidence.
 
 ## Ethics and privacy
 
@@ -90,3 +94,8 @@ The professor's Week 2 presentation states an individual report based on group w
 ## Deadline plan
 
 The stated deadline is 20 November 2026. The previous 12-week target is superseded by this actual course deadline. A compressed plan is in development_roadmap.md. If approvals or recruitment make a valid human study infeasible by the deadline, consult the supervisor/instructor about an approved scope adjustment; do not bypass approval or present synthetic data as participant evidence.
+
+
+## Task equivalence and qualitative coding
+
+Task goals are documented in study/task_bank_review.md. The five fictional tasks differ in action opportunities and complexity; counterbalancing does not make them equivalent. Inspect condition-by-item and condition-by-position distributions. Use a hybrid qualitative approach beginning with the research-question-driven codebook in study/qualitative_codebook.csv and add inductive themes as needed. Preserve negative, minority and contradictory cases; do not infer influence or trust solely from selection clicks.
