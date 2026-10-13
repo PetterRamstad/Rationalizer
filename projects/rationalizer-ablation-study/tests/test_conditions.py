@@ -100,3 +100,17 @@ def test_parse_rationales_rejects_invalid_shape():
     import pytest
     with pytest.raises(ValueError):
         parse_rationales('{"rationales":["one","two"]}')
+
+
+def test_prompt_manipulations_retain_the_intended_shared_fields():
+    req = sample_request()
+    prompts = {code: build_prompt(req, get_condition(code)) for code in CONDITIONS}
+    for prompt in prompts.values():
+        assert req.item_text in prompt
+        assert req.scale_labels in prompt
+        assert "Participant rating:" in prompt
+    assert "RICH CONTEXT MARKER" in prompts["A0"]
+    assert "RICH CONTEXT MARKER" not in prompts["A1"]
+    assert "OBSERVED ACTION MARKER" not in prompts["A4"]
+    assert "INITIAL RATIONALE MARKER" in prompts["A2"]
+    assert "Give explicit priority" not in prompts["A2"]
