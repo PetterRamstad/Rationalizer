@@ -49,3 +49,32 @@
 - Single-rater content scores do not estimate inter-rater reliability.
 - The specific local model has not yet been evaluated, and mock outputs must not be used for research.
 - Do not present code/test completion as evidence about user effects.
+
+
+## Decision update: 13 October 2026 (supersedes earlier open candidates where noted)
+
+### Selected for the current implementation
+
+- **Primary participation:** non-empty final text OR one or more explicitly selected AI suggestions; derive from the raw fields in analysis. Retain text-only, suggestions-only, both and neither patterns, and measure pre-display self-input separately.
+- **Model approach:** compare the exact Ollama tags llama3.2:3b and llama3.1:8b using synthetic prompts. The exact model is not selected by the benchmark; the researcher must review outputs and choose/freeze the tag and settings.
+- **Tasks:** keep five tasks, clarify their goals and log available task actions; they are not equivalent and condition-by-task/position distribution must be inspected.
+- **Analysis candidates:** logistic GEE with participant clusters and item/trial-position terms; paired exact McNemar sensitivity comparisons with participant-bootstrap risk-difference intervals. Apply Holm correction across A0 vs A1-A4.
+- **Power:** run scenario-based simulation; baseline, effect and within-person dependence remain assumptions to justify, not settled empirical inputs.
+- **User experience:** retain agency, authenticity, helpfulness, influence and mental effort as separate project-specific items.
+- **Qualitative feedback:** hybrid codebook with inductive additions and explicit preservation of negative/contradictory cases.
+- **Rationale content:** blind/shuffled single-rater scoring of all usable non-empty final rationales; exploratory only, no inter-rater reliability.
+- **Reporting:** provide checklist, result-table templates, evidence screening and critique of the student's own writing; do not generate copy-ready report prose.
+
+### Remaining methodological decisions before confirmatory data collection
+
+1. Justify the A0 baseline participation rate, smallest meaningful effect and within-person dependence range, and state which power target is relevant.
+2. Freeze the inclusion/exclusion and incomplete-session rule, including technical failures and interruptions, before reviewing condition-wise outcomes.
+3. Select the exact Llama tag, version and generation settings after running the local synthetic benchmark; freeze prompts and tasks.
+4. Finalize the repeated-measures treatment of the five ordinal/project-specific experience ratings.
+5. Review whether the single-rater quality measure is worth its time cost; it is optional and exploratory.
+6. Complete full-text review and APA verification for the focused 12-15-paper evidence matrix.
+7. Run local end-to-end browser/session/export/resume checks. Automated CI and synthetic API tests do not replace this local check.
+
+### Status boundaries
+
+The current branch contains implementation and planning tools, not completed human research. No recruitment was performed here, no institutional approval is assumed, the exact Llama model remains unchosen, and no participant results exist in these changes. Synthetic tests/model benchmark outputs must never be presented as participant findings.
