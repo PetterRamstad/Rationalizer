@@ -1,16 +1,21 @@
 import pandas as pd
 
-from analysis.analysis_template import condition_descriptives, validate_sessions
+from analysis.analysis_template import (
+    condition_descriptives,
+    derive_participation,
+    paired_mcnemar_comparisons,
+    validate_sessions,
+)
 
 
-def synthetic_responses(participants=10):
+def synthetic_responses(participants=12):
     rows = []
     conditions = ["A0", "A1", "A2", "A3", "A4"]
     for person in range(participants):
         for position, condition in enumerate(conditions):
             item_index = (position + person) % 5
             selected = ["candidate"] if (person + position) % 3 == 0 else []
-            final_text = "A synthetic explanation." if (person + position) % 2 == 0 else ""
+            final_text = "Synthetic explanation." if (person + position) % 2 == 0 else ""
             rows.append({
                 "participant_code": f"SYNTH-{person:03d}",
                 "condition_code": condition,
@@ -33,18 +38,49 @@ def synthetic_responses(participants=10):
     return pd.DataFrame(rows)
 
 
-def test_validates_five_trial_sessions_and_summarizes_participation():
+def test_validates_five_trial_sessions_and_summarizes_four_patterns():
     responses = synthetic_responses()
     assert validate_sessions(responses) == []
     summary = condition_descriptives(responses)
     assert len(summary) == 5
     assert list(summary["condition_code"]) == ["A0", "A1", "A2", "A3", "A4"]
-    assert "participation_rate" in summary.columns
-    assert summary["n_trials"].tolist() == [10, 10, 10, 10, 10]
+    for column in ("participation_rate", "self_text_only_rate", "suggestions_only_rate", "both_rate", "neither_rate"):
+        assert column in summary.columns
+    assert summary["n_trials"].tolist() == [12, 12, 12, 12, 12]
+
+
+def test_primary_outcome_derived_from_raw_text_or_selection_and_flags_mismatch():
+    responses = synthetic_responses(participants=1)
+    responses.loc[responses.index[0], "rationale_participation"] = False
+    responses.loc[responses.index[0], "final_text"] = "Actually submitted"
+    derived = derive_participation(responses)
+    assert bool(derived.iloc[0]["rationale_participation_derived"]) is True
+    assert bool(derived.iloc[0]["stored_primary_outcome_mismatch"]) is True
+
+
+def test_patterns_distinguish_text_only_suggestions_only_both_neither():
+    source = pd.DataFrame([
+        {"final_text": "text", "selected_rationales": []},
+        {"final_text": "", "selected_rationales": ["x"]},
+        {"final_text": "text", "selected_rationales": ["x"]},
+        {"final_text": "", "selected_rationales": []},
+    ])
+    result = derive_participation(source)
+    assert result["participation_pattern_derived"].tolist() == [
+        "self_text_only", "suggestions_only", "both", "neither"
+    ]
+    assert result["rationale_participation_derived"].tolist() == [True, True, True, False]
 
 
 def test_validation_flags_missing_trial():
     responses = synthetic_responses()
-    responses = responses.drop(responses.index[0])
-    issues = validate_sessions(responses)
+    issues = validate_sessions(responses.drop(responses.index[0]))
     assert any("expected 5 response rows" in issue for issue in issues)
+
+
+def test_paired_comparisons_use_same_complete_sessions_and_holm_adjustment():
+    result, n_complete = paired_mcnemar_comparisons(synthetic_responses(), bootstrap_reps=200, seed=7)
+    assert n_complete == 12
+    assert list(result["ablation_condition"]) == ["A1", "A2", "A3", "A4"]
+    assert result["p_holm_adjusted"].between(0, 1).all()
+    assert result["risk_difference_bootstrap_ci_low"].notna().all()
