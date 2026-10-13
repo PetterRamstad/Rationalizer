@@ -6,7 +6,7 @@ A reproducible prototype and a user-focused ablation study testing how four Rati
 
 ## Main research question
 
-How do Rationalizer's context, self-input prioritization, guided reflection, and behavior-grounding components affect users' participation and experience when providing rationales for questionnaire ratings?
+How do Rationalizer's context, self-input prioritization, guided reflection cue, and behavior-grounding components affect users' participation and experience when providing rationales for questionnaire ratings?
 
 ## Subquestions
 
@@ -23,7 +23,7 @@ How do Rationalizer's context, self-input prioritization, guided reflection, and
 - A3: No guided reflection prompt, with the same neutral 15-second wait and writing opportunity as other conditions.
 - A4: Behavior summary omitted from the model prompt.
 
-All five conditions retain the item, rating, scale labels, three candidate suggestions, local model, same interaction UI, same 15-second interval, same self-report items, and same task. See condition_matrix.md.
+All five conditions retain the same rating scale/labels, three-candidate presentation, selected local model/settings, interaction UI, 15-second interval, self-report items and five-task bank. Each participant sees each of the five tasks once, mapped to one condition; task-to-condition assignments rotate across participants. See condition_matrix.md and task_bank_review.md.
 
 ## Primary outcome (selected definition)
 
@@ -55,7 +55,7 @@ Secondary user-reported measures (same questions after each condition/task): age
 
 Secondary qualitative data: short open-ended feedback after the five-trial session.
 
-Content-quality evaluation is exploratory only. The student plans to rate a set of anonymized, shuffled responses using a fixed rubric. Because it is a single rater, there is no inter-rater reliability estimate and potential evaluator bias must be acknowledged. Candidate quality is not the primary outcome.
+Content-quality evaluation is optional and exploratory. If retained, rate all usable non-empty final rationales after anonymizing and shuffling them with condition/participant metadata hidden where feasible, using a fixed rubric. Because it is a single rater, no inter-rater reliability estimate is possible and evaluator bias must be acknowledged. Candidate quality is not the primary outcome.
 
 ## Statistical analysis: candidate comparison plan
 
