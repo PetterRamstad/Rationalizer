@@ -13,7 +13,7 @@ dependencies = ["fastapi>=0.110", "uvicorn[standard]>=0.27", "pydantic>=2.6", "h
 dev = ["pytest>=8", "pandas>=2.2", "scipy>=1.12", "statsmodels>=0.14"]
 
 [tool.setuptools.packages.find]
-include = ["rationalizer_app*"]
+include = ["rationalizer_app*", "analysis*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
