@@ -101,7 +101,7 @@ function resetItem(){
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
  $("taskDone").disabled=false;$("taskUI").replaceChildren();
- $("own").disabled=false;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
+ $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
  $("status").textContent="";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>x.value="");
 }
@@ -204,7 +204,8 @@ async function beginTrial(n){
  if(trialStarted!==null||trialBusy||trialSaved)return;
  if(!$("pid").value.trim()){$("status").textContent="Enter a synthetic participant code.";return}
  initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
- await logEvent("rating_submitted",{rating:n,relative_ms:0});
+ $("own").disabled=false;
+ logEvent("rating_submitted",{rating:n,relative_ms:0});
  const required=($("condition").value==="A3")?0:15;
  const waitStart=performance.now();reflectionWaitMs=required*1000;
  if(required===0){
