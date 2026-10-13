@@ -119,3 +119,18 @@ def test_candidate_gee_fits_synthetic_five_trial_sessions_and_returns_four_contr
     assert len(contrasts) == 4
     assert set(contrasts["ablation_condition"]) == {"A1", "A2", "A3", "A4"}
     assert contrasts["odds_ratio_ablation_vs_a0"].notna().all()
+
+
+def test_report_result_template_is_valid_csv_with_fixed_column_count():
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "study" / "result_table_templates.csv"
+    with path.open(newline="", encoding="utf-8") as source:
+        reader = csv.DictReader(source)
+        header = reader.fieldnames
+        rows = list(reader)
+    assert header is not None
+    assert len(header) == 10
+    assert len(rows) >= 5
+    assert all(len(row) == len(header) for row in rows)
