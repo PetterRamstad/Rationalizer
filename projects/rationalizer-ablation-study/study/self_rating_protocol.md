@@ -1,18 +1,22 @@
-# Exploratory self-rating of rationale content
+# Exploratory blind self-rating of rationale content
 
-The researcher selected self-rating rather than independent raters. This should remain secondary and exploratory, because a single rater cannot provide inter-rater reliability and may be influenced by recognizing conditions or reading the surrounding context.
+This is a secondary exploratory measure. The researcher selected one rater, so inter-rater reliability cannot be estimated and judgement may remain subjective.
 
-## Suggested procedure
-1. Export only the response texts allowed by the approved data plan.
-2. Generate random response IDs and shuffle the responses.
-3. Hide participant code, condition, AI candidate text and metadata where feasible. Rate only the intended participant-authored/final rationale.
-4. Use the rubric anchors below; record an uncertainty note rather than inventing a score when a rationale cannot be evaluated.
-5. Keep these ratings separate from the primary binary participation outcome and the participant's self-reported agency/authenticity.
+## Procedure
 
-## Rubric (0-2)
+1. Include all usable non-empty final rationales; do not select examples based on condition or apparent quality. Empty final texts remain in the primary participation outcome but have no content to score.
+2. Export only the fields permitted by the finalized data plan.
+3. Replace participant codes with random response IDs and shuffle the full set.
+4. Hide condition, participant code, trial position, AI candidate text and other metadata where feasible. Record any unavoidable clues.
+5. Freeze the rubric anchors before scoring begins. Do not revise anchors in response to condition-wise results; document unavoidable revisions and rescoring.
+6. Score each rationale independently. If a fair score cannot be assigned, mark not-rateable and explain why instead of inventing a score.
+7. Keep content scores separate from the primary participation outcome and participant ratings of agency/authenticity.
+
+## Rubric (0-2 per dimension)
+
 - Specificity: 0 = no concrete reference to task evidence; 1 = partly specific; 2 = clearly identifies relevant task detail/action.
-- Justification: 0 = no reason given; 1 = reason is implied or weakly linked; 2 = explicit, understandable connection between evidence and rating.
-- Clarity: 0 = difficult to understand; 1 = partly understandable; 2 = clear and coherent.
+- Justification: 0 = no reason given; 1 = reason implied or weakly linked; 2 = explicit, understandable link between evidence and rating.
+- Clarity: 0 = hard to understand; 1 = partly understandable; 2 = clear and coherent.
 - Relevance: 0 = unrelated to item/task; 1 = partly relevant; 2 = directly relevant to the rating and task.
 
-These anchors are proposed and must be reviewed/frozen before scoring. Do not report reliability that cannot be measured with a single rater.
+Use descriptive summaries only unless an appropriate analysis is separately justified. Report the measure as exploratory and single-rater, without reliability claims. Do not let this optional task delay the primary user-effects work.
