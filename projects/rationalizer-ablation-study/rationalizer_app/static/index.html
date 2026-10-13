@@ -21,12 +21,12 @@ input,select,textarea,button{font:inherit}.muted{color:#555;font-size:.93rem}
 <p class="muted"><strong>Development prototype only.</strong> Use synthetic data. Do not enter names or sensitive information. The condition selector is a researcher control; participant assignment/counterbalancing is not implemented yet.</p>
 <p>The study examines how design components affect participant behavior and experience. AI suggestion quality is not the primary outcome.</p>
 
-<fieldset><legend>Researcher / synthetic test setup</legend>
-<label>Participant code <input id="pid" value="SYNTHETIC-001" maxlength="64"></label>
-<label>Condition <select id="condition">
-<option value="A0">A0 Full Rationalizer</option><option value="A1">A1 Reduced context</option>
-<option value="A2">A2 No self-input prioritization</option><option value="A3">A3 No enforced reflection wait</option><option value="A4">A4 No behavior notes</option></select></label>
-<label>Question <select id="item"><option value="Q1">Q1</option><option value="Q2">Q2</option><option value="Q3">Q3</option><option value="Q4">Q4</option><option value="Q5">Q5</option></select></label>
+<fieldset><legend>Start or resume a study session</legend>
+<label>Participant code <input id="pid" value="SYNTHETIC-001" maxlength="64" autocomplete="off"></label>
+<button id="startSession" type="button">Start / resume session</button>
+<p id="sessionStatus" class="status" aria-live="polite">Development only. Use synthetic participant codes until approval and safeguards are confirmed.</p>
+<p id="trialProgress" class="muted">No session loaded.</p>
+<p id="trialLabel" class="muted"></p>
 </fieldset>
 
 <section>
@@ -39,7 +39,7 @@ input,select,textarea,button{font:inherit}.muted{color:#555;font-size:.93rem}
 <button id="taskDone" type="button">Done with task, continue to rating</button>
 <p class="muted">Your interactions in this fictional task are recorded as task behavior. Do not enter real personal information.</p>
 </div>
-<p>Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. In conditions with a reflection interval, the 15-second interval begins after you select a rating; you can write during the interval.</p>
+<p>Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. After you select a rating, you will have the same 15-second interval to write or think before suggestions are requested.</p>
 <div id="ratings" class="grid"></div>
 <div class="metric">
 <label for="own"><strong>Initial explanation (optional)</strong></label>
@@ -58,6 +58,17 @@ input,select,textarea,button{font:inherit}.muted{color:#555;font-size:.93rem}
 <button id="save">Save item response</button>
 </div>
 <p id="status" class="status" aria-live="polite"></p>
+</section>
+<section id="sessionFeedback" hidden>
+<h2>Final session feedback</h2>
+<p>These short free-text questions ask about your experience across the five versions. Avoid sharing identifying or sensitive information.</p>
+<label>What made the suggestions useful or unhelpful?<textarea id="fbHelpful"></textarea></label>
+<label>Did any suggestion influence how you explained a rating? How?<textarea id="fbInfluence"></textarea></label>
+<label>Did your final explanations reflect your own views? Why or why not?<textarea id="fbAuthenticity"></textarea></label>
+<label>Was anything confusing, generic, misleading, or unsupported by the task?<textarea id="fbIssues"></textarea></label>
+<label>Anything else you want to share?<textarea id="fbOther"></textarea></label>
+<button id="submitFeedback" type="button">Save final feedback</button>
+<p id="feedbackStatus" class="status" aria-live="polite"></p>
 </section>
 
 <script>
@@ -79,6 +90,8 @@ const outcomeItems=[
 const $=id=>document.getElementById(id);
 let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
 let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
+let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.resolve(),eventLoggingFailed=false;
+let CONDITION_INFO={};
 for(let n=1;n<=7;n++){
  const label=document.createElement("label"),radio=document.createElement("input");
  radio.type="radio";radio.name="rating";radio.value=n;radio.addEventListener("change",()=>beginTrial(n));
@@ -100,8 +113,8 @@ function resetItem(){
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
- $("taskDone").disabled=false;$("taskUI").replaceChildren();
- $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
+ $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
+ $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>x.value="");
 }
@@ -125,7 +138,51 @@ function describeTaskEvents(){
 async function recordTaskAction(action,extra={}){
  const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
 }
-function renderItem(){activeItem=items[$("item").value];$("title").textContent=activeItem.title;$("scenario").textContent=activeItem.scenario;resetItem();renderTask()}
+function renderItem(){
+ if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskUI").replaceChildren();resetItem();return}
+ activeItem=items[activeTrial.item_id];
+ $("title").textContent=activeItem.title;
+ $("scenario").textContent=activeItem.scenario;
+ $("trialProgress").textContent="Trial "+(sessionData.next_index+1)+" of 5";
+ $("trialLabel").textContent="Assigned task loaded. Please follow the instructions below.";
+ resetItem();renderTask();
+}
+function loadCurrentTrial(){
+ if(!sessionData)return;
+ if(sessionData.complete){
+  activeTrial=null;activeItem=null;resetItem();
+  $("trialProgress").textContent="Session complete: 5 of 5 trials saved.";
+  $("trialLabel").textContent="";
+  $("taskPanel").hidden=true;$("ratings").hidden=true;$("own").closest(".metric").hidden=true;$("timer").hidden=true;$("suggestions").hidden=true;$("finalArea").hidden=true;
+  $("sessionFeedback").hidden=false;
+  $("sessionStatus").textContent="All five assigned trials are saved. Please submit the final feedback to complete the prototype session.";
+  return;
+ }
+ activeTrial=sessionData.schedule[sessionData.next_index];
+ $("taskPanel").hidden=false;$("ratings").hidden=false;$("own").closest(".metric").hidden=false;$("timer").hidden=false;$("suggestions").hidden=false;
+ $("sessionFeedback").hidden=true;
+ renderItem();
+}
+async function startOrResumeSession(){
+ const code=$("pid").value.trim();
+ if(!/^[A-Za-z0-9_-]{3,64}$/.test(code)){
+  $("sessionStatus").textContent="Use a pseudonymous code with 3-64 letters, numbers, underscores or hyphens.";
+  return;
+ }
+ $("startSession").disabled=true;
+ try{
+  const conditionResponse=await fetch("/api/conditions");
+  if(!conditionResponse.ok)throw new Error("Could not load condition definitions.");
+  CONDITION_INFO=await conditionResponse.json();
+  const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
+  if(!response.ok)throw new Error("Could not start/resume session.");
+  sessionData=await response.json();sessionStarted=true;
+  $("pid").disabled=true;
+  $("startSession").textContent="Session loaded";
+  $("sessionStatus").textContent=sessionData.complete?"This session is already complete.":"Session loaded. Complete the five tasks in the order shown.";
+  loadCurrentTrial();
+ }catch(error){$("sessionStatus").textContent=String(error);$("startSession").disabled=false}
+}
 $("taskUI").addEventListener("click",async(event)=>{
  const button=event.target.closest("button[data-action]");if(!button||!activeItem||taskFinished)return;
  const action=button.dataset.action;
@@ -162,8 +219,16 @@ $("taskDone").addEventListener("click",async()=>{
  $("timer").textContent="Task recorded. Select a rating. You may write an explanation or leave it blank.";
 });
 async function logEvent(type,payload={}){
- try{await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,event_type:type,payload})})}
- catch(e){console.error("event log failed",e);$("status").textContent="Warning: an event could not be logged. Do not use this session as research data."}
+ if(!sessionStarted||!activeTrial)return;
+ const eventBody={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,event_type:type,payload};
+ eventQueue=eventQueue.then(async()=>{
+  const response=await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(eventBody)});
+  if(!response.ok)throw new Error("HTTP "+response.status+" while saving event "+type);
+ }).catch(error=>{
+  eventLoggingFailed=true;console.error("event log failed",error);
+  $("status").textContent="Warning: an event could not be logged. Do not use this session as research data.";
+ });
+ await eventQueue;
 }
 function elapsed(){return trialStarted===null?0:Math.round(performance.now()-trialStarted)}
 function showCandidates(){
@@ -186,7 +251,7 @@ async function requestGeneration(){
  generationStartedAt=performance.now();modelInputText=$("own").value;
  await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
  try{
-  const req={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:modelInputText};
+  const req={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:modelInputText};
   const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(req)});
   if(!res.ok)throw Error("Generation request failed");
   const data=await res.json();generationMs=data.generation_ms;candidates=data.rationales;
@@ -202,21 +267,24 @@ async function requestGeneration(){
 }
 async function beginTrial(n){
  if(trialStarted!==null||trialBusy||trialSaved)return;
- if(!$("pid").value.trim()){$("status").textContent="Enter a synthetic participant code.";return}
+ if(!sessionStarted||!activeTrial||!taskFinished){$("status").textContent="Start a session and finish the assigned task first.";return}
  initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
  $("own").disabled=false;
- logEvent("rating_submitted",{rating:n,relative_ms:0});
- const required=($("condition").value==="A3")?0:15;
+ await logEvent("rating_submitted",{rating:n,relative_ms:0});
+ const required=15;
+ const guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection;
  const waitStart=performance.now();reflectionWaitMs=required*1000;
- if(required===0){
-  $("timer").textContent="No enforced reflection wait. Suggestions are being requested immediately; model generation time is measured separately.";
-  await requestGeneration();return;
- }
- let remaining=required;$("timer").textContent="Reflection interval: "+remaining+" seconds. You may write or leave the explanation blank.";
+ const cueText=guided
+  ? "Reflection prompt: consider which actions or information influenced your rating. You may write your optional explanation during this interval."
+  : "Please wait for the same interval. You may write your optional explanation; the interface does not prompt reflection on why you gave the rating.";
+ let remaining=required;
+ $("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";
+ await logEvent("reflection_interval_started",{required_seconds:required,guided_reflection:guided,relative_ms:elapsed()});
  timerHandle=setInterval(async()=>{
-  remaining--;if(remaining>0){$("timer").textContent="Reflection interval: "+remaining+" seconds. You may write or leave the explanation blank.";return}
+  remaining--;
+  if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
   clearInterval(timerHandle);timerHandle=null;reflectionWaitMs=Math.round(performance.now()-waitStart);
-  await logEvent("reflection_wait_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
+  await logEvent("reflection_interval_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
   await requestGeneration();
  },1000);
 }
@@ -225,23 +293,49 @@ $("own").addEventListener("input",()=>{
   firstCharacterAt=performance.now();logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
  }
 });
-$("item").addEventListener("change",renderItem);
-$("condition").addEventListener("change",()=>{if(trialStarted!==null&&!trialSaved){$("status").textContent="Condition changes reset an unsaved synthetic trial.";renderItem()}});
+$("startSession").addEventListener("click",startOrResumeSession);
 $("save").addEventListener("click",async()=>{
- if(initialRating===null||shownAt===null||trialSaved){$("status").textContent="Complete a trial with suggestions shown before saving.";return}
+ if(!activeTrial||initialRating===null||shownAt===null||trialSaved){$("status").textContent="Complete the assigned trial and wait for suggestions before saving.";return}
+ if(trialBusy){$("status").textContent="Wait until generation has completed.";return}
+ await eventQueue;
+ if(eventLoggingFailed){$("status").textContent="At least one event failed to save. Stop this test session and use synthetic data while investigating the issue.";return}
  const selected=candidates.filter((_,i)=>$("candidate-"+i)&&$("candidate-"+i).checked);
  const notSelected=candidates.filter((_,i)=>!$("candidate-"+i)||!$("candidate-"+i).checked);
  const outcomeRatings={};
  document.querySelectorAll("[data-outcome]").forEach(select=>{outcomeRatings[select.dataset.outcome]=select.value===""?null:(select.value==="NA"?"NA":Number(select.value))});
- const payload={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,pre_display_text:preDisplayText,final_text:$("finalText").value,selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,time_to_first_character_ms:firstCharacterAt===null?null:Math.round(firstCharacterAt-trialStarted),reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed()};
+ const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,pre_display_text:preDisplayText,final_text:$("finalText").value,selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,time_to_first_character_ms:firstCharacterAt===null?null:Math.round(firstCharacterAt-trialStarted),reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed(),task_actions:taskEvents,task_duration_ms:Math.round(performance.now()-taskStarted),trial_position:activeTrial.position};
  const response=await fetch("/api/response",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
  if(response.ok){
-  const data=await response.json();trialSaved=true;
-  await logEvent("item_completed",{total_elapsed_ms:payload.elapsed_ms,rationale_participation:data.derived.rationale_participation,final_text_present:data.derived.final_text_present,selected_count:selected.length,not_selected_count:notSelected.length,relative_ms:elapsed()});
-  $("save").disabled=true;$("status").textContent="Response saved. This prototype supports one item at a time; use the researcher controls to continue synthetic testing.";
- }else{$("status").textContent="Save failed. Do not assume the response was recorded."}
+  const data=await response.json();trialSaved=true;sessionData=data.session;
+  $("save").disabled=true;
+  $("status").textContent="Trial saved.";
+  $("sessionStatus").textContent="Saved trial "+sessionData.next_index+" of 5.";
+  loadCurrentTrial();
+ }else{
+  const info=await response.json().catch(()=>({detail:"unknown error"}));
+  $("status").textContent="Save failed: "+(info.detail||response.statusText)+". The response was not confirmed as saved.";
+ }
+});
+$("submitFeedback").addEventListener("click",async()=>{
+ if(!sessionData||!sessionData.complete){$("feedbackStatus").textContent="Finish all five assigned trials first.";return}
+ const answers={
+  helpful:$("fbHelpful").value,
+  influence:$("fbInfluence").value,
+  authenticity:$("fbAuthenticity").value,
+  issues:$("fbIssues").value,
+  other:$("fbOther").value
+ };
+ try{
+  const response=await fetch("/api/session/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),answers})});
+  if(!response.ok)throw new Error("Feedback save failed.");
+  $("feedbackStatus").textContent="Feedback saved. Session complete.";
+  $("submitFeedback").disabled=true;
+ }catch(error){$("feedbackStatus").textContent=String(error)}
 });
 $("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
-renderItem();
+resetItem();
+$("taskUI").replaceChildren();
+$("taskDone").disabled=true;
+$("sessionFeedback").hidden=true;
 </script>
 </body></html>

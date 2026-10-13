@@ -1,33 +1,40 @@
-# Condition matrix (design version 0.4)
+# Condition matrix (user-effects design version 0.5)
 
-This is a proposed, documented operationalization of the four design goals described by Shih et al. (2026). It is not a reproduction of the original prompts or source code.
+This is a documented experimental adaptation of the four design goals discussed by Shih et al. (2026), not a reproduction of the original software or study environment.
 
-| Condition | Manipulation | Held constant | Main user effects to examine |
-|---|---|---|---|
-| A0 Full Rationalizer | Rich context; behavior notes; explicit self-input prioritization; 15-second reflection wait | Same model, item/rating/scale, number of candidates, interface and outcome questions | Reference profile of participation, self-input, suggestion use, time, agency, authenticity, helpfulness, influence and effort |
-| A1 Reduced context | Omit the added study/task context from the model prompt | Visible item, rating, scale labels, behavior notes, self-input instruction, wait and UI | Does reduced context change whether/how the user contributes, selects suggestions, edits their final rationale, or reports a different experience? |
-| A2 No explicit self-input prioritization | Keep the participant's self-input in the prompt, but remove the explicit priority instruction | All other prompt inputs, model and UI | Does prioritizing self-input change self-expression, use of suggestions, final-text continuity, agency, or perceived influence? |
-| A3 No enforced reflection wait | Request generation immediately after rating, rather than adding a 15-second wait | Visible item, rating, model, candidate count, and post-task questions | Does removing the enforced pause change early writing, self-input availability before suggestions, suggestion adoption, time, effort, or agency? Record model latency because it still delays display. |
-| A4 No behavior notes | Omit behavior notes from the model prompt | Added study/task context, item, rating, scale, self-input instruction, wait and UI | Does providing behavior notes change user's writing/selection behaviors, final rationale, agency, perceived usefulness, or effort? |
+| Condition | Context | Behavior summary | Self-input priority | 15-second interval | User effect to examine |
+|---|---|---|---|---|---|
+| A0 Full | Rich context | Included | Explicit priority | Guided reflection cue | Reference profile of participation, self-input, suggestion use, user experience and time |
+| A1 Reduced context | Added task context omitted; item/rating/scale remain | Included | Explicit priority | Same guided cue | Does context alter participation, self-input, suggestion use or user experience? |
+| A2 No self-input priority | Rich context | Included | No explicit priority instruction; own text remains available | Same guided cue | Does explicit prioritization change user contributions, final-text continuity, agency or influence? |
+| A3 No guided reflection | Rich context | Included | Explicit priority | Neutral waiting cue, same duration and writing opportunity | Does prompting users to reflect change behavior/experience, beyond simply giving them more time? |
+| A4 No behavior grounding | Rich context | Omitted from prompt | Explicit priority | Same guided cue | Does grounding in actual task actions alter participation, suggestion use, final text or user experience? |
 
-## Source fidelity and limitations
+## Manipulation details
 
-The source paper describes four design goals: detailed study context with selective emphasis, grounding in observed behavior, prioritizing self-input rationales, and allowing reflection time before rationale presentation. The A0 vs. A1/A2/A3/A4 contrasts each remove one operationalized component.
+- Every participant completes five tasks, one under each condition.
+- Every task begins with a short interactive, fictional usability task. The UI logs the actions taken and creates a short summary from those real prototype interaction events.
+- After the task, the participant selects a 1-7 rating. The 15-second interval starts immediately when the rating is submitted.
+- In A0, A1, A2 and A4 the interface presents a guided reflection cue, such as considering which actions or information influenced the rating.
+- In A3 the interface presents a neutral waiting instruction and no prompt to reflect on the rating. The text field and available time are otherwise identical.
+- After the same 15-second interval, the app requests generation. The local model's generation latency adds time before suggestions are displayed; record it separately.
+- Self-input is optional. Participants are not forced to write to receive suggestions.
+- Keep number of candidates, model version, candidate-selection UI, self-report items and the rest of the task experience the same.
 
-The study's purpose is to estimate effects on users, not to select whichever version generates the highest-scoring text. Generated-candidate quality may be rated as a manipulation check, but user behavior and experience are the main outcomes.
+## Counterbalancing
 
-A4 validity note: the prototype now records participant interactions with a short task and derives behavior notes from these event logs. This is closer to the source design goal than scripted fictional-user notes, but it is a simplified web microtask. Supervisor review and a permitted pilot must establish that the observed actions are meaningful enough for the intended claim.
+Ten Williams-style condition sequences balance each condition's serial position and each first-order directed adjacent pair over the complete sequence set. The session allocator selects least-used sequences and item rotations. Each participant sees each condition and each task once; across participants, task-to-condition pairings rotate. This is intended to reduce order and item confounds, but the actual allocation counts and protocol must be inspected before analysis.
 
-## Timing and input rules
+## Primary outcome and contrasts
 
-- Participants may leave self-input blank; they must not be forced to write a rationale before suggestions.
-- The reflection clock begins when the participant selects a rating.
-- For A0, A1, A2 and A4, the app enforces a 15-second wait before requesting generation, allowing optional self-input during the wait.
-- For A3, generation is requested immediately after rating selection. Real model latency still exists and may allow typing before suggestions are displayed, but text entered after the request is not included in the model input; record the model-input snapshot and pre-display snapshot separately.
-- The A0-vs-A3 contrast estimates the complete interface affordance (a protected pre-generation window for self-input versus immediate generation), not cognitive reflection in isolation. The 15 seconds also gives users additional time to write before the model receives their text.
-- Store separately the self-input sent to the model and the text present immediately before suggestions are displayed.
-- Suggestions are then shown with optional select/deselect behavior, followed by an editable final rationale and the same user-experience questions in all conditions.
+Primary outcome candidate: binary final rationale participation, operationalized as non-empty final text OR at least one explicitly selected AI suggestion. Also analyze the four contribution categories: self-text only, suggestions only, both, or neither.
 
-## Analysis
+Planned contrasts: A0 versus A1, A2, A3 and A4. Report effect estimates, uncertainty intervals, and a pre-specified multiplicity adjustment. Do not use candidate quality as the primary outcome or collapse all user effects into an unvalidated component ranking.
 
-Plan the four contrasts A0-A1, A0-A2, A0-A3 and A0-A4. Report estimated differences and confidence intervals for user outcomes, correct for multiple planned contrasts, and avoid a single unvalidated aggregate "component importance" score.
+## Interpretation limits
+
+- A0-A3 isolates the guided reflection cue from the length of the interval. It does not establish a general causal effect of "reflection" as a psychological process.
+- A4 tests summaries generated from actions in a simplified interactive web task, not the full original Notetaker/mixed-reality implementation.
+- The primary participation definition counts the final contribution. The pre-display text indicator and first-character timing separately capture attempts to self-input.
+- One task per condition is a short session and makes item rotation across participants important. Five tasks per person does not itself ensure adequate statistical power.
+- Model outputs are an input to the interface, not the primary outcome. Candidate quality can be described as a manipulation check only if a suitable rating protocol is established.

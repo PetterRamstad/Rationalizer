@@ -1,51 +1,55 @@
 # Human-study materials (draft; not approved for recruitment)
 
-This is a starting draft for supervisor and institutional review. Do not use it for recruitment until all applicable requirements are confirmed.
+This is a draft for supervisor and institutional review. Do not use it for recruitment until applicable requirements and approvals are confirmed.
 
-## Participant information draft
+## Participant information outline
 
-You are invited to take part in a study about how people write explanations for ratings in short, fictional usability scenarios. You will read scenarios and rate statements. The interface may show optional AI-generated explanations that you can select, ignore, or edit. You do not have to write an explanation if you do not have one. The study compares interface designs and examines the interaction experience, not whether you produce a "correct" answer.
+You are invited to take part in a study about how people interact with different versions of an interface that offers optional text suggestions while they explain a rating. You will complete five short fictional usability tasks, rate a statement after each task, and may write an explanation. The interface may show optional suggestions, which you can select, ignore, edit or replace. You can leave both the initial and final explanation empty.
 
-The final information sheet must state the responsible institution/researcher, purpose, procedures, duration, foreseeable risks, collected data, access and retention, voluntary participation, withdrawal process, contacts, and applicable legal basis and review details.
+The study compares interface design choices and how participants interact with them. It is not a test of your skill, and there are no correct opinions you are expected to report. Some interface versions may prompt reflection while another uses a neutral waiting instruction; all versions use the same 15-second interval.
 
-## Consent checklist
+The final approved information sheet must state researcher/institution, purpose, procedures, duration, foreseeable risks, collected data, access/retention, voluntary participation, withdrawal process, contacts, and applicable legal basis/review details.
+
+## Consent checklist draft
 
 - I have read the participant information.
-- I understand participation is voluntary and I may stop under the approved procedure.
-- I understand what text and interaction data will be recorded and how they will be handled.
-- I understand whether AI is used and what data are sent to the model/runtime.
-- I know how to ask questions and exercise applicable rights.
+- I understand participation is voluntary and I may stop according to the approved procedure.
+- I understand what text, task interactions and ratings will be recorded.
+- I understand the model runs locally using Ollama for the planned version of the study, and how local data are stored/accessed.
+- I understand the retention/deletion process and know how to ask questions or exercise applicable rights.
 
-Convert this checklist to the institutionally required consent format. This draft is not a legally sufficient consent form.
+Convert to the institution's required format. This draft is not a legally sufficient consent form.
 
-## Task procedure
+## Five-trial procedure
 
-1. Present approved participant information and consent.
-2. Assign a pseudonymous participant code and a locked counterbalanced condition/item schedule.
-3. Give standardized instructions and a practice item excluded from analysis.
-4. For each item: complete the short interactive microtask first; the app records task actions such as opening information, clicking controls, and form validation. Then collect a rating; allow optional self-input; apply the assigned reflection timing; generate and display suggestions; record candidate selections/deselections; allow optional final editing; collect brief user-experience ratings; save events. Review and approve these task interactions as part of the protocol.
-5. Present fixed session-end open-ended questions.
-6. Debrief and provide contacts.
+1. Present the approved participant information and consent.
+2. Give a unique pseudonymous code from the researcher.
+3. Start/resume the server-assigned five-trial session.
+4. For each assigned task: complete the short interactive microtask; the app records task actions; press Done; select a 1-7 rating; optionally write during the next 15-second interval.
+5. In A0/A1/A2/A4, the interface offers a prompt to consider which actions/information influenced the rating. In A3, the interval length and writing field are identical but the interface gives a neutral wait instruction without a reflection prompt.
+6. After 15 seconds, the locally configured model generates three suggestions. Participants may select or leave them unselected, then optionally edit the final rationale.
+7. Collect the same brief user-experience ratings after each trial.
+8. After all five trials, show the same end-of-session open-ended questions and debrief.
 
-## Candidate post-item questions
+## Draft post-trial questions
 
-Use the same response scale across conditions, with an explicit N/A option where relevant:
+Use 1 = strongly disagree and 7 = strongly agree, plus an N/A option where suitable:
 - I felt in control of my final explanation.
 - My final explanation reflects my own view.
 - The suggestions helped me express my reasoning.
 - The suggestions influenced how I explained my rating.
 - Writing this explanation required mental effort.
 
-These are draft, project-specific items and must be piloted. Do not describe them as validated psychometric measures unless an established scale is selected and cited. Decide with the supervisor whether every item should be asked after every trial or whether a shorter design is more appropriate.
+These are project-specific candidate items, not validated scales unless established instruments are selected and cited. Review burden and wording with the supervisor.
 
-## End-of-study open-ended questions
+## End-of-session open-ended questions
 
 1. What made the suggestions useful or unhelpful?
-2. Did any suggestion influence how you explained a rating? Please describe without sharing private information.
-3. Did the final explanation still reflect your own view? Why or why not?
-4. Was any suggestion misleading, generic, or unsupported by the scenario?
-5. What would you change about the process?
+2. Did any suggestion influence how you explained a rating? How?
+3. Did the final explanations still reflect your own views? Why or why not?
+4. Was any suggestion confusing, generic, misleading, or unsupported by the task?
+5. What would you change about the interaction?
 
 ## Debrief
 
-Explain that suggestions can be generic or unsupported, that there are no correct personal opinions to defend, and that the study compares interfaces rather than evaluating participants. Include a contact for questions or concerns.
+Explain that suggestions may be generic or unsupported, there are no correct personal opinions to defend, and the project compares interface conditions rather than evaluating participants. Include contact details.

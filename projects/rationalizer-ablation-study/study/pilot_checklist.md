@@ -1,36 +1,43 @@
-# Pilot and technical validation checklist
+# Technical and feasibility pilot checklist
 
-## Software-only validation with synthetic data
+## Synthetic software tests
+- [ ] Python tests pass on the exact branch/commit.
+- [ ] Browser JavaScript syntax check passes.
+- [ ] Session starts/resumes with a pseudonymous code and server schedule.
+- [ ] Five assigned trials have each condition once and each item once.
+- [ ] Condition assignment and item mapping are not exposed in the participant-facing page.
+- [ ] Server rejects events and responses for the wrong condition, item, or trial position.
+- [ ] Trial response advances exactly one position; duplicate response is rejected.
+- [ ] Session feedback is rejected until all five trials are complete.
+- [ ] Condition order and item mapping satisfy the scheduling balance tests.
+- [ ] All conditions use the same 15-second interval.
+- [ ] A0/A1/A2/A4 show guided cue; A3 shows neutral cue; the writing field/time are otherwise equal.
+- [ ] Task actions are logged and the generated behavior summary is derived from those actions.
+- [ ] A4 omits behavior notes from the prompt but task events remain logged.
+- [ ] Initial/model-input/pre-display/final text snapshots are distinct fields.
+- [ ] Empty initial text and empty final text are accepted.
+- [ ] Candidate selection/deselection and outcome rating values preserve skipped vs. NA.
+- [ ] Generation timeout, malformed JSON, Ollama unavailable, uninstalled model and retry are recorded/handled.
+- [ ] Export includes condition, item, participant code, trial position and user outcomes.
+- [ ] Test only with synthetic codes and mock outputs.
 
-- [ ] Python unit and API tests pass in a clean environment.
-- [ ] Browser JavaScript passes a syntax check.
-- [ ] Each condition is tested to verify only the intended prompt feature changes.
-- [ ] A1 omits extra task context while retaining item, rating, scale, participant input and behavior note.
-- [ ] A2 retains self-input but removes explicit priority language.
-- [ ] A3 requests generation immediately after rating selection; other conditions impose the 15-second wait.
-- [ ] A4 omits the derived behavior summary from the generation prompt, while still recording task events.
-- [ ] Task actions are logged in order and summarized from real interactions with the prototype, not scripted fictional-user behavior.
-- [ ] Model-input text and text present immediately before suggestion display are recorded separately.
-- [ ] Initial input is optional and empty input does not block suggestion generation.
-- [ ] Selection/deselection, final text, post-item user-effect ratings, wait time, generation latency and total time are logged.
-- [ ] Generation timeout, invalid output, failed event logging and retry behavior are handled and recorded.
-- [ ] Exported events can be parsed and summarized without losing condition or item labels.
-- [ ] The local model/runtime and revision are logged.
-- [ ] No real participant data are used during software testing.
+## Ollama validation after model selection
+- [ ] Ollama runs locally at the configured base URL.
+- [ ] Exact model name from `ollama list` is configured; no placeholder remains.
+- [ ] The model returns valid JSON with exactly three non-empty rationale strings.
+- [ ] Context, self-input priority, and behavior-summary manipulations pass prompt tests.
+- [ ] Output format, inference duration and failure rate are recorded across synthetic cases.
+- [ ] Model tag/revision, Ollama version and generation settings are frozen.
+- [ ] Model and privacy/data-flow approach are reviewed before human pilot.
 
-## Design checks before authorized human piloting
+## Study design before an authorized pilot
+- [ ] Supervisor reviews the five microtasks, five-trial burden, participation definition and guided-reflection manipulation.
+- [ ] Primary outcome and missing-session rule are confirmed.
+- [ ] Item/condition rotation and first-order carryover balancing are reviewed.
+- [ ] Sample-size/power assumptions and multiple-contrast correction are documented.
+- [ ] User-report questions and single-rater content rubric are frozen or content rating is dropped.
+- [ ] Participant information, consent, data flow, withdrawal, retention/deletion and security are approved.
+- [ ] Required ethics and personal-data procedures are complete before recruitment.
 
-- [ ] Supervisor reviews whether the five small interactive tasks are appropriate and comparable.
-- [ ] The tasks do not ask for personal or sensitive information.
-- [ ] Each task is clear and supplies observable interaction opportunities without prescribing which actions must be taken.
-- [ ] Condition order and item mapping are counterbalanced across participants.
-- [ ] Participant assignment is locked; participants cannot manually change conditions.
-- [ ] Primary user outcome, planned contrasts, exclusions and power assumptions are specified.
-- [ ] Post-item questions and their scales are reviewed; distinguish skipped from not-applicable responses.
-- [ ] Rationale-quality rubric has scoring anchors and raters have calibration examples.
-- [ ] Data flows, legal basis, participant information, consent, security, retention, withdrawal, and required approvals are confirmed.
-- [ ] Required review/notification steps are complete before recruitment.
-
-## Feasibility pilot
-
-Only when authorized, use a small feasibility pilot (for example, 4-6 participants) to assess comprehension, task equivalence, timing, whether the mini-tasks produce meaningful behavior traces, condition fidelity, prompt inputs, logging, perceived burden, and system failures. Do not automatically pool pilot responses with the main sample or use the pilot to claim efficacy. Document changes and decide whether those changes require an updated protocol or approval.
+## Feasibility pilot (only after authorization)
+Check task clarity, timing, whether mini-tasks create meaningful action records, burden of five trials plus repeated ratings, condition cue comprehensibility, Ollama latency/failure, logging/export, and whether participants understand suggestions are optional. Pilot data do not automatically become main-study evidence; document changes and whether review must be updated.

@@ -1,29 +1,29 @@
+from types import SimpleNamespace
+
+import pytest
 from fastapi.testclient import TestClient
 
+from rationalizer_app import storage
 from rationalizer_app.main import app
 
 
-def test_conditions_endpoint_lists_five_conditions():
-    response = TestClient(app).get("/api/conditions")
-    assert response.status_code == 200
-    assert set(response.json()) == {"A0", "A1", "A2", "A3", "A4"}
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setattr(
+        storage,
+        "settings",
+        SimpleNamespace(database_path=str(tmp_path / "test-study.sqlite3")),
+    )
+    with TestClient(app) as test_client:
+        yield test_client
 
 
-def test_front_page_is_available_and_frames_user_outcomes():
-    response = TestClient(app).get("/")
-    assert response.status_code == 200
-    assert "user-effects study prototype" in response.text
-    assert "You may leave your initial explanation blank" in response.text
-    assert "Your experience (brief ratings)" in response.text
-
-
-def test_response_endpoint_stores_user_effects_payload():
-    client = TestClient(app)
+def _save_payload(participant_code, trial, **overrides):
     payload = {
-        "participant_code": "SYNTHETIC-API-001",
-        "condition": "A0",
-        "item_id": "Q1",
-        "item_text": "Statement",
+        "participant_code": participant_code,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "item_text": "Synthetic test item",
         "rating": 4,
         "self_input_to_model": "",
         "pre_display_text": "",
@@ -35,33 +35,111 @@ def test_response_endpoint_stores_user_effects_payload():
         "reflection_wait_ms": 15000,
         "generation_ms": 100,
         "elapsed_ms": 16000,
+        "task_actions": [{"action": "synthetic_action"}],
+        "task_duration_ms": 5000,
+        "trial_position": trial["position"],
     }
-    response = client.post("/api/response", json=payload)
+    payload.update(overrides)
+    return payload
+
+
+def test_conditions_endpoint_lists_five_equal_duration_conditions(client):
+    response = client.get("/api/conditions")
+    assert response.status_code == 200
+    conditions = response.json()
+    assert set(conditions) == {"A0", "A1", "A2", "A3", "A4"}
+    assert {item["reflection_seconds"] for item in conditions.values()} == {15}
+    assert conditions["A3"]["guided_reflection"] is False
+    assert all(conditions[code]["guided_reflection"] for code in ("A0", "A1", "A2", "A4"))
+
+
+def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    assert "user-effects study prototype" in response.text
+    assert "Start / resume session" in response.text
+    assert "You may leave your initial explanation blank" in response.text
+    assert "Your experience (brief ratings)" in response.text
+    assert 'id="condition"' not in response.text
+    assert 'id="item"' not in response.text
+
+
+def test_start_session_assigns_and_resumes_same_schedule(client):
+    first = client.post("/api/session/start", json={"participant_code": "SYNTH-API-01"})
+    assert first.status_code == 200
+    data = first.json()
+    assert len(data["schedule"]) == 5
+    assert data["next_index"] == 0
+    second = client.post("/api/session/start", json={"participant_code": "SYNTH-API-01"})
+    assert second.status_code == 200
+    assert second.json()["schedule"] == data["schedule"]
+    assert second.json()["next_index"] == 0
+
+
+def test_events_and_response_must_match_current_assigned_trial(client):
+    participant = "SYNTH-API-02"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    assert started.status_code == 200
+    trial = started.json()["schedule"][0]
+    wrong_condition = next(code for code in ("A0", "A1", "A2", "A3", "A4") if code != trial["condition_code"])
+    invalid_event = client.post("/api/event", json={
+        "participant_code": participant, "condition": wrong_condition,
+        "item_id": trial["item_id"], "event_type": "synthetic", "payload": {}
+    })
+    assert invalid_event.status_code == 409
+
+    invalid_response = client.post("/api/response", json=_save_payload(participant, trial, condition=wrong_condition))
+    assert invalid_response.status_code == 409
+
+    valid_event = client.post("/api/event", json={
+        "participant_code": participant, "condition": trial["condition_code"],
+        "item_id": trial["item_id"], "event_type": "synthetic", "payload": {}
+    })
+    assert valid_event.status_code == 200
+
+    response = client.post("/api/response", json=_save_payload(participant, trial))
     assert response.status_code == 200
     assert response.json()["derived"]["rationale_participation"] is True
-    assert response.json()["derived"]["selected_suggestion_count"] == 1
+    assert response.json()["derived"]["participation_category"] == "suggestions_only"
+    assert response.json()["session"]["next_index"] == 1
+
+    duplicate = client.post("/api/response", json=_save_payload(participant, trial))
+    assert duplicate.status_code == 409
 
 
-def test_blank_text_and_no_selected_suggestions_are_not_counted_as_participation():
-    client = TestClient(app)
-    payload = {
-        "participant_code": "SYNTHETIC-API-002",
-        "condition": "A3",
-        "item_id": "Q2",
-        "item_text": "Statement",
-        "rating": 3,
-        "self_input_to_model": "",
-        "pre_display_text": "",
-        "final_text": "",
-        "selected_rationales": [],
-        "not_selected_rationales": ["Candidate A", "Candidate B"],
-        "outcome_ratings": {"agency": "NA", "effort": None},
-        "time_to_first_character_ms": None,
-        "reflection_wait_ms": 0,
-        "generation_ms": 450,
-        "elapsed_ms": 1200,
-    }
-    response = client.post("/api/response", json=payload)
+def test_blank_text_and_no_selected_suggestions_are_not_counted_as_final_participation(client):
+    participant = "SYNTH-API-03"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    trial = started.json()["schedule"][0]
+    response = client.post("/api/response", json=_save_payload(
+        participant, trial, final_text="", selected_rationales=[],
+        not_selected_rationales=["Candidate A", "Candidate B"],
+        outcome_ratings={"agency": "NA", "effort": None},
+    ))
     assert response.status_code == 200
     assert response.json()["derived"]["rationale_participation"] is False
     assert response.json()["derived"]["selected_suggestion_count"] == 0
+
+
+def test_session_feedback_requires_all_five_trials(client):
+    participant = "SYNTH-API-04"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    assert started.status_code == 200
+    feedback = client.post("/api/session/feedback", json={"participant_code": participant, "answers": {"other": "synthetic"}})
+    assert feedback.status_code == 409
+    session = started.json()
+    for trial in session["schedule"]:
+        response = client.post("/api/response", json=_save_payload(participant, trial))
+        assert response.status_code == 200
+        session = response.json()["session"]
+    assert session["complete"] is True
+    feedback = client.post("/api/session/feedback", json={"participant_code": participant, "answers": {"other": "synthetic"}})
+    assert feedback.status_code == 200
+
+
+def test_model_status_endpoint_is_available_and_does_not_claim_research_readiness(client):
+    response = client.get("/api/model/status")
+    assert response.status_code == 200
+    payload = response.json()
+    assert "provider" in payload
+    assert payload["ready_for_research"] is False

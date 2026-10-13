@@ -1,69 +1,67 @@
-# Pre-registration template (user-effects ablation study)
+# Pre-registration template: five-condition user-effects ablation
 
-Complete this before confirmatory data collection. Blank fields indicate unresolved decisions.
+Complete and review before confirmatory participant data collection. Blank entries remain open decisions.
 
-## Project and versions
+## Project metadata
 - Study title:
-- Researchers/institution:
-- Protocol version/date:
-- Code commit:
-- Model/runtime/revision:
+- Researcher/institution:
+- Protocol/version date:
+- Repository commit:
+- Ollama version:
+- Exact model tag/revision (to be chosen):
 - Prompt-template version:
-- Item-bank and condition-mapping version:
+- Item-bank version:
+- Condition schedule version:
 
-## Main question
-How does removing each of Rationalizer's four design components affect users' rationale-writing behavior, use of self-input and AI suggestions, perceived agency/authenticity, workload and experience?
+## Research question
+How do Rationalizer's context, explicit self-input prioritization, guided reflection cue, and behavior grounding affect user participation and experience when providing questionnaire rationales?
 
-## Hypotheses
-Specify the direction, rationale and outcome for each ablation. Distinguish confirmatory hypotheses from exploratory questions. Do not make AI suggestion-quality ranking the primary goal.
+## Primary outcome
+Trial-level final rationale participation = 1 when final text is non-empty OR at least one AI suggestion is explicitly selected; otherwise 0.
+- Confirmed definition:
+- Unit and denominator:
+- Rule for missing/incomplete trials:
+- Minimum usable session rule:
+- Primary model:
+- Primary contrast / four planned contrasts:
+- Meaningful effect of practical interest:
+- Planned multiplicity adjustment:
+- Power calculation inputs and result:
 
-## Design
-Five within-participant conditions: A0 full, A1 reduced context, A2 no explicit self-input priority, A3 no enforced reflection wait, A4 no behavior notes. Specify sequence counterbalancing, item mapping, practice items, and session flow.
+## Design and conditions
+Within participant, five tasks total, one per condition. Ten Williams-style condition orders with rotated item-condition mapping. Every condition receives a 15-second interval. A0/A1/A2/A4 have a guided reflection prompt; A3 has a matched neutral wait. Confirm that the final design remains acceptable after supervisor review.
 
-## Primary user outcome
-- Candidate outcome: item-level rationale participation (any final self-input and/or selected generated rationale).
-- Confirm or replace with supervisor before power analysis:
-- Operational definition and missing-data rule:
-- Primary model/contrast:
-- Smallest meaningful effect:
-- Power assumptions/calculation:
+## Secondary outcomes
+- Initial/pre-display text presence and length.
+- Time to first character.
+- Final-text presence and length.
+- Contribution type: self text only / suggestions only / both / neither.
+- Candidate selection/deselection, not-selected candidates and editing behavior.
+- User-reported agency, authenticity, helpfulness, influence and effort.
+- Task action summary, task duration, reflection interval, generation latency and total trial time.
+- End-of-session free-text feedback.
+- Exploratory self-rated content-quality scores, if retained.
 
-## Planned contrasts
-A0 vs A1; A0 vs A2; A0 vs A3; A0 vs A4.
-Specify the multiplicity adjustment and the interpretation of all estimates. Report effect sizes and uncertainty intervals. Do not create an overall component score without justification.
-
-## Secondary user outcomes
-Define the operationalization, scale, timing, and analysis for:
-- Self-input initiation, time to first character, pre-display text length and final text length.
-- Rationale participation subtype: self-input, suggestion selection, or both.
-- Candidate selection/deselection and edits.
-- Perceived agency, authenticity, helpfulness, influence and mental effort.
-- Time, enforced reflection wait and generation latency.
-- Blinded coding of participant-authored/final rationales and open-ended session-end responses.
-
-Generated-candidate relevance/specificity may be used only as a manipulation check or explanatory secondary variable, not the primary definition of a component's effectiveness.
-
-## Behavioral grounding
-State whether this study supplies scripted behavior notes about fictional scenarios or observes actual participant behavior. These test different implementations and support different claims. Do not describe scripted fictional notes as the participant's observed behavior.
+Define scales, scoring, missingness and each analysis. Generated-candidate quality must not become the primary outcome.
 
 ## Sample and recruitment
-Eligibility:
-Recruitment channel:
-Planned sample size and power basis:
-Stopping rule:
-Compensation:
+- Population and eligibility:
+- Recruitment channel:
+- Target sample and power basis:
+- Compensation:
+- Stopping rule:
 
-## Exclusions and missing data
-Predefine incomplete sessions, duplicate participation, technical failure, missing items, unusable text, model failures and deviations.
+## Data quality and exclusions
+Define incomplete sessions, duplicate codes, technical failures, model failures, invalid outputs, missing ratings, and protocol deviations before examining condition effects.
 
 ## Statistical analysis
-Specify model family, participant/item effects, contrasts, effect sizes, confidence intervals, alpha, multiplicity correction and sensitivity analyses.
+Specify repeated-measures model, participant clustering, item/order adjustments, planned contrasts, confidence intervals, effect sizes, alpha, multiplicity adjustment, sensitivity analysis, and reporting rule.
 
 ## Qualitative analysis
-Define a coding framework for helpfulness, influence, agency/ownership, self-expression and effort. Specify coders, disagreement handling and integration with quantitative findings.
+Define the coding categories, whether coding is deductive/inductive, how contradictory responses will be handled, and how results will be integrated with quantitative findings.
 
-## Ethics, privacy and data handling
-Document approvals, Sikt notification if applicable, legal basis, participant information/consent, model data flow, access, retention/deletion, security and withdrawal procedures.
+## Ethics, privacy and consent
+Record required approvals/notifications, legal basis, participant information/consent, withdrawal procedure, data minimization, local model data flow, access, retention/deletion, and security. Do not recruit until required approvals are in place.
 
-## Deviations and reproducibility
-Record deviations, app commit, model/runtime, prompt version, item mapping, analysis version, and any exclusions. Share only what is permitted by the approved data plan.
+## Reproducibility and AI use
+Record code commit, model/runtime, prompt version/hash, schedule/item mappings, analysis version, exclusions/deviations, and relevant AI tools/prompts/purposes. Report only what the approved data plan and course rules permit.

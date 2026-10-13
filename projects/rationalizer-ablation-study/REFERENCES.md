@@ -9,3 +9,5 @@ Sikt. (n.d.). Legal bases for personal data processing in research. Retrieved Oc
 Sikt. (n.d.). Notification form for personal data. Retrieved October 13, 2026, from https://www.sikt.no/en/node/112
 
 Verify current institutional and Sikt guidance during protocol finalization. These are starting references, not a substitute for checking applicable requirements.
+
+Ollama. (n.d.). *API documentation*. GitHub. Retrieved October 13, 2026, from https://github.com/ollama/ollama/blob/main/docs/api.md

@@ -1,38 +1,51 @@
-# Resolved design choices and open issues (version 0.4)
+# Decisions and open issues (version 0.5)
 
-## Core research intention
+## User decisions carried forward
 
-This is a user-effects ablation study of Rationalizer's component design, not a contest to find which variant produces the best AI rationales. The main evidence concerns users' behavior and experience.
+- Main contribution: reproducible implementation and empirical evidence about effects on users.
+- Primary outcome selected by the user: rationale participation.
+- Five tasks per participant: one task per condition, within-participant.
+- Participant population: mixture of students and other adults.
+- Tasks: neutral fictional usability tasks with a short interactive activity.
+- Behavioral grounding: interactive task actions are recorded and summarized for model context; A4 omits the summary from the generation prompt.
+- Reflection manipulation: isolate the guided reflection cue from time by giving all conditions the same 15-second interval and same writing opportunity. A3 gets a neutral wait instruction, no guided reflection prompt.
+- User-experience ratings: after each condition/task. Because there is one task per condition, ratings are collected after each trial.
+- Rationale-content rater: the student will score content alone; document single-rater bias/no reliability estimate.
+- Local model: Ollama with Llama, exact model name chosen later.
+- Hardware reported: NVIDIA RTX 4070, 32 GB system RAM, 12 GB VRAM.
+- Supervisor/ethics status: review underway, not assumed approved.
+- Course deadline: 20 November 2026.
+- AI-use policy: write report in own words, do not copy AI output into report, and transparently log AI tools/prompts as required by the professor.
 
-## Current decisions
+## Completed development work evidenced in the branch (subject to tests)
 
-- Main contribution: reproducible app and evidence about how individual design components affect users.
-- Adaptation: preserve/document the source paper's four design goals without claiming exact replication.
-- Five conditions: A0 full, A1 reduced context, A2 no explicit self-input prioritization, A3 no enforced reflection wait, A4 no behavior notes.
-- Design: within-participant, with condition order and item-condition mapping counterbalanced.
-- Population: a justified mix of students and other adults.
-- Tasks: realistic, neutral rating items using non-sensitive scenarios.
-- Main outcomes focus on rationale participation, self-input behavior, suggestion use, user agency/authenticity, perceived helpfulness/influence/effort, and time.
-- AI generated-candidate quality is a manipulation check or explanatory secondary measure, not the main outcome.
-- Qualitative feedback: short standardized open-ended responses at session end.
-- Model: one selected and validated local open-weight model, unchanged across conditions.
-- Development: use synthetic data until requirements and approvals are confirmed.
+- Five condition definitions and prompt manipulations.
+- Optional initial explanation and separate text snapshots.
+- Local Ollama adapter alongside mock and optional OpenAI-compatible local adapters.
+- Server-side session record and five-trial assignment code.
+- Williams-style condition-order schedules and rotated item mapping.
+- Trial event and response checks against assigned condition/item/position.
+- Interactive task action logs and user-experience rating fields.
+- Equal-duration reflection interval with guided cue vs. neutral wait.
+- Research plans, condition matrix, preregistration, and deadline roadmap.
 
-## Blocking decisions before preregistration
+## Open decisions before preregistration
 
-1. Confirm the primary user-outcome variable with the supervisor. Provisional candidate: item-level rationale participation (self-input and/or selected suggestions).
-2. Finalize four planned contrasts and multiple-comparison approach.
-3. Decide how the behavior-grounding component will be operationalized. Current scripted fictional notes do not constitute observations of the participant. Either add standardized interactive microtasks with actual participant-behavior logs, or narrow the claim to scenario-level behavior notes.
-4. Verify whether five matched items per participant and cross-participant counterbalancing are sufficient, or whether more items are required after piloting.
-5. Select and validate the local model/runtime.
-6. Complete power analysis based on the selected primary outcome and planned contrasts.
-7. Freeze a participant-facing experience questionnaire and decide which items are exploratory vs. confirmatory.
-8. Finalize rater rubric, coding instructions, and reliability procedure for secondary content outcomes.
-9. Confirm supervisor/institution requirements for ethics, personal-data processing, notification where applicable, consent, withdrawal, access, retention/deletion, and security.
-10. Implement locked condition/item assignment; the current dropdown is development-only.
-11. Protect researcher export/admin endpoints before any non-local use.
-12. Complete end-to-end testing with synthetic data and a permitted feasibility pilot.
+1. Supervisor must confirm the exact primary participation definition: final text OR at least one selected suggestion, plus how incomplete trials are handled.
+2. Confirm whether the five tasks/items are comparable enough and whether one per condition is acceptable.
+3. Confirm guided reflection cue versus neutral wait as an acceptable component ablation.
+4. Confirm the interaction tasks operationalize behavioral grounding well enough for the intended claim.
+5. Confirm primary statistical model, multiplicity correction, and power assumptions.
+6. Choose exact Ollama Llama model tag and validate on synthetic inputs; keep the choice open until the researcher selects one.
+7. Confirm whether self-rated rationale-content coding is worth the time and describe its limitations.
+8. Complete applicable ethics/privacy process and any required approvals before recruitment.
+9. Protect researcher export/admin routes before any non-local use.
 
-## Main threats to validity
+## Important technical and scientific cautions
 
-Carryover/practice effects, item-condition confounding, model output variation, prompt drift, demand characteristics, limited coverage of participant behavior by the short prototype tasks, convenience-sample limits, rater bias, generation failures and timing error. Counterbalance order/items, freeze prompts/model config, log condition fidelity, and document deviations.
+- The UI session assignment is server-owned, but the local prototype is not hardened. Participant codes are not authentication and should be uniquely assigned by the researcher.
+- A0 vs A3 estimates the effect of a guided reflection cue against a matched neutral wait, not cognitive reflection in general.
+- Five trials per participant provide limited item-level evidence; sample size and item rotations matter.
+- Single-rater content scores do not estimate inter-rater reliability.
+- The specific local model has not yet been evaluated, and mock outputs must not be used for research.
+- Do not present code/test completion as evidence about user effects.

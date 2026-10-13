@@ -1,8 +1,12 @@
 from pydantic import BaseModel, Field
 
 
+class StartSessionRequest(BaseModel):
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
 class GenerateRequest(BaseModel):
-    participant_code: str = Field(min_length=1, max_length=64)
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     item_text: str = Field(min_length=1, max_length=2000)
@@ -16,7 +20,7 @@ class GenerateRequest(BaseModel):
 
 
 class SaveResponseRequest(BaseModel):
-    participant_code: str = Field(min_length=1, max_length=64)
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     item_text: str = Field(min_length=1, max_length=2000)
@@ -31,11 +35,19 @@ class SaveResponseRequest(BaseModel):
     reflection_wait_ms: int = Field(default=0, ge=0)
     generation_ms: int = Field(default=0, ge=0)
     elapsed_ms: int = Field(ge=0)
+    task_actions: list[dict] = Field(default_factory=list)
+    task_duration_ms: int = Field(default=0, ge=0)
+    trial_position: int = Field(ge=0, le=4)
 
 
 class EventRequest(BaseModel):
-    participant_code: str = Field(min_length=1, max_length=64)
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     event_type: str = Field(min_length=1, max_length=80)
     payload: dict = Field(default_factory=dict)
+
+
+class SessionFeedbackRequest(BaseModel):
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    answers: dict[str, str] = Field(default_factory=dict)

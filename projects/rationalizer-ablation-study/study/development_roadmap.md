@@ -1,74 +1,82 @@
-# Development roadmap: two coordinated workstreams
+# Development roadmap and project status
 
-## Project intention
+Deadline provided by the researcher: **20 November 2026**. This replaces the previous generic 12-week target. The actual feasible sample and data-collection schedule depend on supervisor review, institutional requirements, recruitment, and the power calculation.
 
-The study asks how each of Rationalizer's four design goals affects participants' behavior and experience. It is not primarily intended to identify which condition generates the highest-rated AI rationales. The main planned effect profile covers rationale participation, self-input behavior, suggestion adoption, perceived agency/authenticity/helpfulness/influence/effort, and time.
+## Study focus
 
-## Workstream A: AI-assisted work
+Estimate how each Rationalizer component affects **participant behavior and experience**, with final rationale participation as the selected primary-outcome candidate. AI suggestion quality is not the primary result.
 
-These tasks can be prepared or implemented in the repository with coding, research, analysis, and documentation support. They still need review and do not replace institutional or researcher decisions.
+## Workstream A: AI-assisted implementation and preparation
 
-- [x] Create the project skeleton and initial FastAPI/browser prototype.
-- [x] Define five conditions: A0 full and A1-A4 one-component ablations.
-- [x] Add user-effects research focus, a draft condition matrix, data dictionary, study materials, and preregistration template.
-- [x] Add optional self-input, separate model-input and pre-display text snapshots, user-experience rating fields, event logging, and a local-model adapter.
-- [x] Replace fictional-user behavior notes with a prototype that summarizes actions from interactive study tasks.
-- [x] Add a structured source evidence matrix and analysis starter.
-- [ ] Repair and pass repository CI, including Python tests and browser JavaScript syntax checks.
-- [ ] Perform end-to-end smoke tests with synthetic data and verify the event export.
-- [ ] Finish the evidence review with verified source metadata and citations.
-- [ ] Finalize primary outcome and planned contrasts in the protocol after supervisor feedback.
-- [ ] Implement locked participant assignment, five-condition sequence counterbalancing, and item-condition rotation.
-- [ ] Validate item/scenario equivalence and task-action summaries.
-- [ ] Evaluate and freeze one local open-weight model/runtime on a synthetic test suite.
-- [ ] Finalize the user-outcome analysis script, effect-size/CI reporting, planned multiplicity adjustment, and power-analysis code.
-- [ ] Freeze prompt templates, condition-fidelity tests, app version, model configuration, and analysis plan.
-- [ ] Consolidate the reproducibility package and final report template.
+- [x] Create the web app/backend, generation adapter and event log.
+- [x] Define the five conditions and document the user-effects research question.
+- [x] Add optional initial text, pre-display/final snapshots, suggestion selection events and experience ratings.
+- [x] Add interactive task-action logging for behavior grounding.
+- [x] Add the local Ollama API adapter without selecting a specific model.
+- [x] Implement server-side session storage, five-trial assignment and resume support.
+- [x] Implement ten Williams-style condition orders and rotated item mapping.
+- [x] Lock trial condition/item/position against event and response requests.
+- [x] Isolate reflection cue: same 15-second wait and same writing opportunity in all conditions; neutral cue in A3.
+- [x] Update data dictionary, research plan, condition matrix and preregistration template.
+- [ ] Commit the final implementation/docs and verify fresh CI on that commit.
+- [ ] Complete a local end-to-end synthetic session with all five trials and check CSV export.
+- [x] Add a local model-status endpoint that checks Ollama reachability and whether the configured model tag is installed; it does not claim research readiness.
+- [ ] Choose a specific local Llama model and run a synthetic format/manipulation test suite.
+- [ ] Finalize primary-outcome definition, model, power calculation and multiplicity approach after supervisor review.
+- [ ] Complete item/task equivalence review and test resume/duplicate-session behavior.
+- [ ] Finalize single-rater content rubric only if it is worth retaining as exploratory evidence.
+- [ ] Add AI-use log and final-report checklist.
+- [ ] Freeze code, model, prompts, item bank and analysis script before participant collection.
 
-## Workstream B: researcher / real-world work
+## Workstream B: researcher / external interactions
 
-These tasks require decisions, contact with people, institutional input, participant interaction, or human judgement. AI can prepare drafts and analyze outputs, but cannot do these activities in your place.
+- [ ] Discuss RQ, primary participation definition, reflection cue manipulation, and task-grounding design with supervisor.
+- [ ] Confirm whether existing review underway covers this precise protocol and data path; do not assume approval.
+- [ ] Confirm recruitment feasibility, sample eligibility, participant information/consent, data retention and withdrawal procedures.
+- [ ] Confirm the appropriate power-analysis assumptions and what to do if the deadline prevents a sufficiently powered study.
+- [ ] Select exact Llama model after checking local hardware and output quality. Hardware reported: RTX 4070, 12 GB VRAM, 32 GB RAM.
+- [ ] Review/approve task scenarios, user-experience questions and item rotations.
+- [ ] If approved, run a feasibility pilot and document comprehension, timing, task actions, burden and technical failures.
+- [ ] Revisit power, protocol and app changes after the permitted pilot.
+- [ ] Recruit and run the main study only if the approved timeline and data requirements allow it.
+- [ ] Complete end-of-session qualitative coding and self-rate anonymized response content only if retained in the finalized plan.
+- [ ] Interpret results against the RQ and literature; discuss limits and societal/ethical implications.
+- [ ] Write and revise the individual report personally, following the professor's AI-use instructions.
 
-- [ ] Discuss scope, research questions, behavioral-grounding tasks, and primary outcome with the supervisor.
-- [ ] Confirm applicable ethics review, personal-data processing, Sikt notification if applicable, legal basis, consent, withdrawal, security, retention, and deletion requirements with the institution.
-- [ ] Review and approve the scenario/task bank and participant-facing experience questions with the supervisor.
-- [ ] Confirm whether the interactive microtasks sufficiently represent the paper's observed-behavior grounding goal.
-- [ ] Confirm feasibility of the local model on available hardware and approve the data-flow plan.
-- [ ] Arrange recruitment channels, eligibility rules, participant information/consent, and compensation if applicable.
-- [ ] Identify and brief independent rationale raters; approve the rubric and disagreement procedure.
-- [ ] Only after required approvals, run a small feasibility pilot and decide whether changes are needed.
-- [ ] Review pilot burden, item equivalence, task interactions, model performance, logging fidelity, and user feedback.
-- [ ] Confirm the final sample-size assumptions and recruitment target before the main study.
-- [ ] Run the approved main study, document deviations and technical failures, and protect collected data.
-- [ ] Coordinate anonymized rationale rating and complete the study-end open-ended feedback analysis.
-- [ ] Discuss interpretation and limitations with the supervisor; approve the final report and permitted artifact/data sharing.
+## Deadline-focused schedule (provisional)
 
-## Dependency gates
+### 13-17 October: lock the question and check feasibility
+AI tasks: finalize session scheduler, test suite, Ollama adapter, condition spec, outcome data schema and report/AI-use templates.
+Researcher tasks: urgent supervisor discussion on primary outcome, five-task within-person design, matched reflection manipulation, behavior-grounding tasks, and review/approval status.
 
-### Gate 0: scope approved
-Supervisor agrees with the research question, contribution, conditions, intended participant population, and behavioral-grounding approach.
+### 18-24 October: protocol freeze and technical validation
+AI tasks: complete code fixes, run tests, validate schedule balance, run synthetic five-trial sessions and export, provide analysis/power template.
+Researcher tasks: confirm primary definition and missing-data rules, check recruitment availability, choose whether self-rated content scoring stays, and confirm model choice timing. Go/no-go discussion if approval/recruitment cannot fit the deadline.
 
-### Gate 1: protocol and data plan ready
-Primary outcome, planned contrasts, sample-size strategy, task bank, measures, rater procedure, consent materials, data flow, and applicable reviews are documented. Required approvals must be complete before recruitment.
+### 25-31 October: approved feasibility pilot, if permitted
+AI tasks: support pilot logging, data checks and revisions.
+Researcher tasks: only if authorized, conduct a small feasibility pilot, review results, and document whether protocol changes require updated approval. Do not skip pilot merely to keep schedule.
 
-### Gate 2: technical readiness
-Python tests and JavaScript syntax checks pass; all five conditions pass manipulation-fidelity checks; assignment/counterbalancing and export are validated using synthetic data; local model configuration is frozen.
+### 1-7 November: study start decision
+AI tasks: lock versioned software/prompts and prepare analysis scripts.
+Researcher tasks: confirm sample-size calculation and recruitment feasibility. Begin main data collection only if required approvals and safeguards are in place.
 
-### Gate 3: feasibility pilot complete
-Only run if authorized. Confirm task comprehension, timing, item comparability, condition fidelity, logging, data export, perceived burden, and failure recovery. Revise protocol and approvals if needed.
+### 8-14 November: data collection, if approved
+AI tasks: monitor synthetic/approved data integrity, prepare export and analysis, do not interpret incomplete data as final.
+Researcher tasks: run sessions, document failures and deviations, protect data, and complete any single-rater scoring.
 
-### Gate 4: main study ready
-Sample-size/power calculation is final, recruitment is complete enough to proceed, participant materials are approved, and the session workflow is locked. Do not begin until every required gate is satisfied.
+### 15-18 November: analysis and report drafting
+AI tasks: help validate analysis outputs, produce descriptive tables/figures, critique the user's draft and point out methodological/reporting gaps within course policy.
+Researcher tasks: review results, make interpretations, discuss limitations with supervisor, and write the report in their own words.
 
-### Gate 5: analysis and reporting
-Analyze according to the frozen plan, report estimates and uncertainty, interpret user effects rather than ranking candidate text quality, document deviations, and prepare the reproducibility package.
+### 19-20 November: final checks and submission
+AI tasks: checklist-based review for missing sections, citation metadata and reproducibility artifacts.
+Researcher tasks: final independent editing, confirm the current report limit/rules, AI-use transparency, appendices and submission.
 
-## Current cautions
+## Stop/go caveat
 
-- The user-experience questions are provisional, project-specific items, not validated scales.
-- The app's condition selector remains a development control until the locked session scheduler is implemented.
-- Task-action summaries are a simplified observation method, not a replication of the source paper's human Notetaker or mixed-reality environment.
-- The A0-vs-A3 contrast measures the protected pre-generation writing window plus delay, not cognitive reflection alone.
-- The model has not yet been selected and validated.
-- The GitHub Actions run previously failed on a Python syntax error; do not call CI healthy until a new run passes.
-- Use synthetic data until all applicable research and personal-data requirements have been confirmed and required approvals are in place.
+This timeline is very tight. Review is underway, but no approval is assumed. If institutional approval, a meaningful sample or valid data collection cannot be completed in time, consult the supervisor/instructor immediately about an acceptable adjustment to scope or assessment. Do not collect data without required approval or treat synthetic test data as participant evidence.
+
+## Professor presentation mapping
+
+The intended work sequence maps to the Week 2 presentation: finalize research question; identify and synthesize key literature; specify the method/experiment; collect/observe data; analyze; interpret; report. The report plan should confirm the stated 3,000-4,000 words excluding appendices, individual-report requirement, listed sections, APA references, and AI transparency rules against the current course instructions.

@@ -1,5 +1,5 @@
 from rationalizer_app.conditions import CONDITIONS, get_condition
-from rationalizer_app.generator import build_prompt
+from rationalizer_app.generator import build_prompt, parse_rationales
 from rationalizer_app.schemas import GenerateRequest, SaveResponseRequest
 
 
@@ -11,19 +11,19 @@ def sample_request():
         item_text="The booking process was easy to understand.",
         rating=5,
         task_context="RICH CONTEXT MARKER",
-        behavior_notes="BEHAVIOR NOTES MARKER",
+        behavior_notes="OBSERVED ACTION MARKER",
         self_input="INITIAL RATIONALE MARKER",
     )
 
 
-def test_five_conditions_and_reflection_timing():
+def test_five_conditions_share_same_wait_but_a3_has_no_guided_reflection():
     assert set(CONDITIONS) == {"A0", "A1", "A2", "A3", "A4"}
-    assert get_condition("A0").reflection_seconds == 15
-    assert get_condition("A3").reflection_seconds == 0
-    assert all(get_condition(code).reflection_seconds == 15 for code in ("A0", "A1", "A2", "A4"))
+    assert all(condition.reflection_seconds == 15 for condition in CONDITIONS.values())
+    assert all(CONDITIONS[code].guided_reflection for code in ("A0", "A1", "A2", "A4"))
+    assert CONDITIONS["A3"].guided_reflection is False
 
 
-def test_each_ablation_changes_one_component():
+def test_each_ablation_changes_one_intended_design_component():
     full = get_condition("A0")
     for code in ("A1", "A2", "A3", "A4"):
         condition = get_condition(code)
@@ -31,54 +31,72 @@ def test_each_ablation_changes_one_component():
             condition.rich_context != full.rich_context,
             condition.behavior_notes != full.behavior_notes,
             condition.prioritize_self_input != full.prioritize_self_input,
-            condition.reflection_seconds != full.reflection_seconds,
+            condition.guided_reflection != full.guided_reflection,
         ]
         assert sum(diffs) == 1, (code, diffs)
+        assert condition.reflection_seconds == full.reflection_seconds == 15
 
 
-def test_a1_removes_only_rich_context():
+def test_a1_removes_only_added_context():
     req = sample_request()
     assert "RICH CONTEXT MARKER" in build_prompt(req, get_condition("A0"))
-    assert "RICH CONTEXT MARKER" not in build_prompt(req, get_condition("A1"))
     prompt = build_prompt(req, get_condition("A1"))
+    assert "RICH CONTEXT MARKER" not in prompt
     assert req.item_text in prompt
     assert req.scale_labels in prompt
-    assert "BEHAVIOR NOTES MARKER" in prompt
+    assert "OBSERVED ACTION MARKER" in prompt
     assert "INITIAL RATIONALE MARKER" in prompt
 
 
-def test_a2_supplies_input_without_priority_instruction():
+def test_a2_retains_input_but_removes_explicit_priority_instruction():
     prompt = build_prompt(sample_request(), get_condition("A2"))
     assert "INITIAL RATIONALE MARKER" in prompt
     assert "ordinary context" in prompt
-    assert "Prioritize and build on" not in prompt
+    assert "Give explicit priority" not in prompt
 
 
-def test_a4_omits_behavior_notes():
+def test_a4_omits_behavior_summary():
     prompt = build_prompt(sample_request(), get_condition("A4"))
-    assert "BEHAVIOR NOTES MARKER" not in prompt
+    assert "OBSERVED ACTION MARKER" not in prompt
     assert "INITIAL RATIONALE MARKER" in prompt
 
 
-def test_prompt_asks_for_three_candidates():
-    assert "exactly three" in build_prompt(sample_request(), get_condition("A0"))
+def test_prompt_requests_three_optional_candidates():
+    prompt = build_prompt(sample_request(), get_condition("A0"))
+    assert "exactly three" in prompt
+    assert "optional rationale candidates" in prompt
 
 
-def test_participant_may_leave_initial_explanation_blank():
-    req = GenerateRequest(
+def test_initial_explanation_may_be_blank():
+    request = GenerateRequest(
         participant_code="SYNTHETIC-002", condition="A0", item_id="Q1",
         item_text="Statement", rating=4
     )
-    assert req.self_input == ""
+    assert request.self_input == ""
 
 
-def test_response_supports_user_effect_measures_and_optional_text():
-    req = SaveResponseRequest(
+def test_response_supports_participation_and_user_effect_measures():
+    response = SaveResponseRequest(
         participant_code="SYNTHETIC-003", condition="A1", item_id="Q1",
         item_text="Statement", rating=4, self_input_to_model="",
-        pre_display_text="", final_text="", outcome_ratings={"agency": 5},
+        pre_display_text="", final_text="", selected_rationales=[],
+        not_selected_rationales=["Candidate A"],
+        outcome_ratings={"agency": 5, "authenticity": "NA", "effort": None},
         time_to_first_character_ms=None, reflection_wait_ms=15000,
-        generation_ms=800, elapsed_ms=18000
+        generation_ms=800, elapsed_ms=18000, task_actions=[], task_duration_ms=12000,
+        trial_position=0,
     )
-    assert req.outcome_ratings["agency"] == 5
-    assert req.final_text == ""
+    assert response.outcome_ratings["agency"] == 5
+    assert response.outcome_ratings["authenticity"] == "NA"
+    assert response.final_text == ""
+    assert response.task_duration_ms == 12000
+
+
+def test_parse_rationales_accepts_exactly_three_nonempty_strings():
+    assert parse_rationales('{"rationales":["one","two","three"]}') == ["one", "two", "three"]
+
+
+def test_parse_rationales_rejects_invalid_shape():
+    import pytest
+    with pytest.raises(ValueError):
+        parse_rationales('{"rationales":["one","two"]}')

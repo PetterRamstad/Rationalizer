@@ -1,81 +1,92 @@
-# Research plan (design version 0.4)
+# Research plan (design version 0.5)
 
-## Contribution and scope
+## Contribution
 
-The main contribution is a reproducible, configurable research artifact and an ablation study of Rationalizer's individual design goals. The central question is how each component affects **users' behavior and experience**, rather than which condition produces the highest-scoring AI-generated rationales. This is a documented adaptation of Shih et al. (2026), not a reproduction of the original code or prompts.
-
-## Source-grounded motivation
-
-Shih et al. (2026) propose four design goals: detailed context with selective emphasis, grounding rationales in observed behavior, prioritizing self-input rationales, and allowing reflection time before rationale presentation. Their original evaluation compared the combined Rationalizer system against a traditional questionnaire. They examined response rates, response timing/duration, self-input behavior and text production, as well as rationale content. The paper's limitations identify the failure to isolate individual components as an open research direction, including effects on response rates, rationale quality, scaffolding, agency, and autonomy.
-
-The proposed study addresses this gap by comparing the full system with four single-component ablations and tracking how users respond to each variant.
+A reproducible prototype and a user-focused ablation study testing how four Rationalizer design components affect participant behavior and experience. It is not primarily a competition to identify the condition that produces the best AI-generated suggestions.
 
 ## Main research question
 
-How does removing each of Rationalizer's four design components affect users' rationale-writing behavior, use of self-input and AI suggestions, perceived agency/authenticity, effort, and overall experience?
+How do Rationalizer's context, self-input prioritization, guided reflection, and behavior-grounding components affect users' participation and experience when providing rationales for questionnaire ratings?
 
-## Research subquestions
+## Subquestions
 
-- RQ1: How does each ablation affect the likelihood that a participant contributes any rationale, and whether the contribution is self-written, selected from suggestions, or both?
-- RQ2: How does each ablation affect when users begin typing, the amount of self-input available before suggestions appear, the final text, and how users select or ignore suggestions?
-- RQ3: How does each ablation affect perceived agency, authenticity, helpfulness, influence, and mental effort?
-- RQ4: How do participants explain in open-ended responses why suggestions helped, were ignored, or seemed to influence their expression?
-- Secondary: Do generated candidates follow the assigned condition prompts and provide a sufficiently distinct manipulation for interpreting user outcomes?
+- RQ1: How does each component affect the probability that the participant contributes a final rationale, and the mix of self-authored text versus selected suggestions?
+- RQ2: How does each component affect whether and when users write their own text, and how that text differs between the pre-display and final versions?
+- RQ3: How does each component affect perceived agency, authenticity, helpfulness, influence and mental effort?
+- RQ4: What do participants say in session-end open-ended answers about helpfulness, influence and problems with the interaction?
 
-## Five conditions
+## Conditions
 
-- A0: Full Rationalizer.
-- A1: Reduced task context, while keeping the visible rating item, scale, behavior notes, and self-input unchanged.
-- A2: Participant self-input remains available, but the explicit prompt instruction to prioritize it is removed.
-- A3: No enforced 15-second reflection wait before generation. Suggestions are requested immediately; generation latency remains and must be measured.
-- A4: Behavioral notes are omitted while other specified prompt inputs remain unchanged.
+- A0: Full design.
+- A1: Reduced additional task context.
+- A2: No explicit instruction to prioritize the participant's own explanation.
+- A3: No guided reflection prompt, with the same neutral 15-second wait and writing opportunity as other conditions.
+- A4: Behavior summary omitted from the model prompt.
 
-The intended causal contrasts are A0 versus A1, A0 versus A2, A0 versus A3, and A0 versus A4. Additional baselines and model comparisons are out of scope for this version.
+All five conditions retain the item, rating, scale labels, three candidate suggestions, local model, same interaction UI, same 15-second interval, same self-report items, and same task. See condition_matrix.md.
 
-## Outcome hierarchy
+## Primary outcome candidate
 
-The primary focus is user effects. A provisional primary behavioral candidate is **item-level rationale participation**: whether the participant supplies any rationale by the end of an item (self-written text, selected suggestions, or both). This is closely aligned with the user-behavior outcomes in the source paper. The supervisor and researcher must confirm or replace this primary outcome before power analysis and preregistration.
+Trial-level final rationale participation: binary 1 if final text is non-empty OR the participant explicitly selects at least one AI suggestion; otherwise 0. Also preserve component behavior in separate variables:
+- any initial/pre-display self-text;
+- final text present;
+- number of suggestions explicitly selected;
+- participation category: self-text only, suggestions only, both, neither.
 
-Secondary behavioral outcomes: self-input initiation and length; time to first character; text present before suggestions; selected, deselected, and not-selected candidates; final-text length and change; total time; actual wait and model latency.
+The supervisor should confirm the operational definition before preregistration. Do not force initial text, as this would make participation artificially high.
 
-Secondary self-report outcomes: agency/control, authenticity, helpfulness, perceived influence, and mental effort, measured using the same brief questions after each condition/item. Treat study-specific items as unvalidated unless an established measure is adopted and cited.
+## Design and assignment
 
-Secondary content outcomes: blinded coding of participant-authored/final rationales and descriptive comparison of pre-suggestion versus final text. Generated candidate quality is only a manipulation check/context variable, not the primary outcome or the basis for component ranking.
+Within-participant study with five tasks total, one per condition. The server assigns a five-condition sequence from a ten-sequence Williams-style set and rotates the five item-to-condition mappings across participants. Participants cannot change the assigned condition or item through the interface. The session can be resumed using the same pseudonymous code.
 
-## Design
+The design is counterbalanced rather than cryptographically secure or fully randomized: sequence/rotation selection is marginally balanced using the least-used allocation plus a stable tie-break. Keep researcher-controlled enrollment limited to unique pseudonymous codes, inspect sequence allocations, and document any duplicate or interrupted sessions. If supervisor/course expectations require a stricter randomization scheme, revise before data collection.
 
-Within-participant five-condition design. Use matched, non-identical items, with item-condition mapping and condition order counterbalanced across participants. Each participant should encounter all five conditions and each item only once; across participants, rotate which item is paired with each condition so item effects are not confounded with condition. Implement a locked schedule before human data collection. A researcher-controlled condition dropdown is a development tool, not a valid participant assignment system.
+## Isolated reflection manipulation
 
-The current implementation allows optional self-input. The reflection period begins after the participant selects a rating. In A0/A1/A2/A4, the participant can type during the enforced wait before generation starts. In A3, generation is requested immediately; the actual generation latency still gives some time before suggestions are visible. Record the text sent to the model separately from the text present immediately before suggestions are displayed.
+All conditions have the same 15-second interval after rating submission and the same optional writing field. A0/A1/A2/A4 show a guided reflection prompt; A3 shows a neutral waiting instruction and no cue to reflect. This makes the manipulation the presence of the guided reflection cue, not the amount of time. The app still records the actual wait and model latency separately. This is an adaptation and should not be described as a pure test of the broad psychological construct of reflection.
 
-## Behavioral grounding in the prototype
+## Behavioral grounding
 
-The app now includes a short interactive task before the rating. Task action events are logged and converted into a summary of the participant's actual interactions with the prototype (for example, what information was opened, which controls were used, and whether form validation was triggered). This note is included in A0-A3 generation context and omitted for A4, while the interaction events remain available for user-behavior analysis across all conditions.
+Each item includes a short interactive microtask. The interface logs actual actions within this prototype and forms a succinct action summary. A0-A3 supply that summary to the local model; A4 omits it while action logging remains unchanged. This tests grounding in interaction actions within the study task, not full replication of the source paper's Notetaker/mixed-reality context.
 
-This operationalizes behavior grounding with direct interaction traces, but it is a simplified web microtask rather than the original paper's Notetaker observing a mixed-reality task. Review the tasks with the supervisor and test them in a permitted feasibility pilot. If the task interactions do not provide meaningful behavior differences, revise the tasks or narrow the claim.
+## Outcomes
 
-## Analysis strategy
+Primary: binary final rationale participation.
 
-For each of the four planned ablation contrasts, estimate condition differences on user-focused outcomes. Report effects and confidence intervals, with a pre-specified correction for multiple contrasts. Use models suited to the outcome scale: for example, mixed-effects logistic regression for rationale participation, mixed-effects models for continuous outcomes, and suitable ordinal models for single-item Likert outcomes where feasible. Include participant and item effects when supported by the design and data.
+Secondary behavioral measures: pre-display self-text present/length, time to first character, final text present/length, participation category, selected and not-selected suggestion counts, task actions, task duration, wait duration, generation latency and total trial time.
 
-Do not treat multiple candidate suggestions from one participant as independent user observations. Do not reduce all outcomes to one "best component" score unless a composite is justified and pre-registered. Present an effect profile, since features can have different benefits and costs.
+Secondary user-reported measures (same questions after each condition/task): agency/control, perceived authenticity, helpfulness, perceived influence, mental effort. These are project-specific, unvalidated candidate items unless replaced by established cited instruments.
 
-Power analysis must use the confirmed primary outcome, practically meaningful effect, repeated-measures dependence, planned contrasts, significance threshold, power target, and plausible incomplete-session rate. The study must not be sized simply to fit the 12-week plan.
+Secondary qualitative data: short open-ended feedback after the five-trial session.
 
-## Human rating and qualitative analysis
+Content-quality evaluation is exploratory only. The student plans to rate a set of anonymized, shuffled responses using a fixed rubric. Because it is a single rater, there is no inter-rater reliability estimate and potential evaluator bias must be acknowledged. Candidate quality is not the primary outcome.
 
-Use independent raters blinded to condition where feasible. Freeze the rubric, calibrate on separate examples, estimate inter-rater agreement, and document adjudication. Rationale quality is a secondary content outcome, not a proxy for user agency or the primary definition of component effectiveness.
+## Analysis
 
-Collect brief standardized open-ended responses at the end of the participant session. Develop a coding framework around helpfulness, perceived influence, control/ownership, self-expression, effort, and reasons for accepting or not selecting suggestions.
+Four planned comparisons: A0 vs A1, A2, A3, and A4. Report user-outcome effect estimates, confidence intervals, and multiplicity-adjusted p-values where inferential testing is appropriate. Because the primary outcome is binary and repeated within participant, a marginal logistic GEE or comparable repeated-measures model with participant clustering and item/order terms is a candidate analysis. Confirm the model, missing-session rule, sample-size assumptions and correction method before preregistration.
 
-## Model and artifact
+Power calculation cannot be finalized until the effect of practical interest and plausible control participation rate/within-person dependence are justified from literature or an authorized feasibility pilot. Five trials per participant does not eliminate the need for enough participants.
 
-Use one selected local open-weight model in every condition. Freeze and log its revision, runtime, prompts, and decoding parameters. Validate condition fidelity on synthetic cases. Mock output is for software tests only, never human-study data.
+## Participant population and session
+
+The intended population is a mixture of students and other adults, with appropriate eligibility rules and justified background measures. Each session includes participant information/consent, brief instruction, five task-rating trials, brief ratings after each trial, open-ended end-of-session feedback and debriefing. Recruitment must only start after the applicable institutional requirements are satisfied.
+
+## Rationale-content rating
+
+The student has selected self-rating. If retained, anonymize and shuffle content, hide condition labels where feasible, freeze rubric anchors before scoring, and treat ratings as exploratory. Document that a single rater limits reliability evidence. Consider excluding this measure if it distracts from the user-effects research question or cannot be completed within the deadline.
+
+## Model and reproducibility
+
+The selected provider for the first development stage is Ollama running locally. The specific Llama model will be chosen later. Mock generation remains the default for CI. Before piloting, select an exact installed model tag, validate output formatting and prompt compliance on synthetic inputs, record Ollama/model versions and generation settings, and freeze the configuration across all conditions.
 
 ## Ethics and privacy
 
-Continue synthetic-data development until supervisor/institutional requirements are clear and all required approvals and safeguards are in place. Confirm whether ethics review, personal-data notification, Sikt notification where applicable, and other procedures are required. Define legal basis, consent, withdrawal, data minimization, local model data flow, access, retention/deletion, and security. Local hosting alone does not establish compliance.
+Supervisor/institutional review is underway according to the researcher's report; this does not imply approval. Confirm applicable ethics and personal-data requirements, consent, withdrawal, retention/deletion, access controls and local model data flow. Continue synthetic-data testing until required decisions and approvals are in place.
 
-## Provisional 12-week plan
+## Report requirement
 
-Weeks 1-2: fix CI, review literature, and confirm research questions. Weeks 3-4: resolve primary outcome, behavioral-grounding approach, item bank, counterbalancing, protocol, and approvals preparation. Weeks 5-6: implement the locked participant workflow, user-outcome measures, logging, and local-model adapter. Week 7: synthetic integration and condition-fidelity tests. Week 8: authorized feasibility pilot if permitted. Weeks 9-10: main study only if approvals, recruitment, and power plan are ready. Week 11: analysis. Week 12: report and reproducibility package. Extend the timeline rather than bypass review or quality gates.
+The professor's Week 2 presentation states an individual report based on group work of 3,000-4,000 words excluding appendices, with a focused title, contributors/Credit statement, abstract, introduction, related work, method, results, discussion, conclusion, APA references and appendices. Confirm that these exact requirements apply to the current assessment. The student must write report prose independently and document AI use/prompts according to the slide guidance.
+
+## Deadline plan
+
+The stated deadline is 20 November 2026. The previous 12-week target is superseded by this actual course deadline. A compressed plan is in development_roadmap.md. If approvals or recruitment make a valid human study infeasible by the deadline, consult the supervisor/instructor about an approved scope adjustment; do not bypass approval or present synthetic data as participant evidence.
