@@ -39,3 +39,15 @@ This checklist is planning support, not report text. The student must write the 
 - [ ] No data were collected before required approval.
 - [ ] Analysis follows the pre-registered plan or deviations are documented.
 - [ ] Any self-rated content-quality scores are described as single-rater/exploratory.
+
+
+## Selected analysis and results table checks
+- [ ] Descriptive condition table includes combined participation and all four contribution patterns.
+- [ ] Report final-text-only patterns cautiously; do not assert unaided authorship from final text alone.
+- [ ] Include the four planned contrasts with effect estimates/intervals and Holm-adjusted p-values.
+- [ ] Include the candidate GEE and paired McNemar sensitivity outputs, without selecting whichever produces a preferred p-value.
+- [ ] Show condition-by-task and condition-by-position distribution; discuss task differences.
+- [ ] Label power scenarios and their assumptions; do not claim a justified sample size until inputs are justified.
+- [ ] State A0/A3 estimates the guided reflection cue under a duration-matched design, not reflection broadly.
+- [ ] Keep five project-specific UX items separate unless a justified validated scale is used.
+- [ ] If rationale self-ratings are reported, label them exploratory and single-rater.
