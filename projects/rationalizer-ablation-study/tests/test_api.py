@@ -147,7 +147,7 @@ def test_model_status_endpoint_is_available_and_does_not_claim_research_readines
     assert payload["ready_for_research"] is False
 
 
-def test_export_csv_contains_five_synthetic_response_rows(client):
+def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analysis(client, tmp_path):
     import csv
     import io
 
@@ -170,3 +170,14 @@ def test_export_csv_contains_five_synthetic_response_rows(client):
         if row["participant_code"] == participant and row["event_type"] == "response"
     ]
     assert len(response_rows) == 5
+
+    # Verify the real CSV-to-analysis ingestion path on synthetic test data.
+    from analysis.analysis_template import load_events, response_table
+
+    export_path = tmp_path / "synthetic_export.csv"
+    export_path.write_text(exported.text, encoding="utf-8")
+    events = load_events(export_path)
+    responses = response_table(events)
+    participant_responses = responses.loc[responses["participant_code"] == participant]
+    assert len(participant_responses) == 5
+    assert participant_responses["rationale_participation_derived"].notna().all()
