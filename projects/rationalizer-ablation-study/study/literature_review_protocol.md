@@ -1,35 +1,37 @@
-# Structured literature review protocol
+# Focused structured literature review protocol
 
-## Purpose
+## Aim and size
 
-Review work that helps explain how Rationalizer's design components may affect users' behavior and experience: rationale participation, self-input behavior, selection/adoption, timing, workload, agency/authenticity, and potential influence. The aim is not merely to optimize generated text quality.
+Target approximately 12-15 highly relevant papers on how AI rationale/writing assistance affects user participation, suggestion use, self-input, influence, agency/ownership, mental effort and critical oversight. Avoid broad model-benchmark literature unless it informs the user-effects question.
 
-## Anchor source
+## Source strands
 
-Shih, M. T., Wu, P. Y., Chang, Y. C., Yen, G. Y.-C., & Chan, L. (2026). Rationalizer: Leveraging LLM to support user providing the rationales behind the rating of Likert scale questionnaires. Proceedings of the 31st International Conference on Intelligent User Interfaces, 85-105. https://doi.org/10.1145/3742413.3789171
+1. The Rationalizer questionnaire-rationale task and its limitations.
+2. AI suggestions affecting expressed views, style or adoption.
+3. Agency, ownership and control in AI-assisted writing.
+4. Reflection/cognitive forcing and overreliance.
+5. Human-AI interaction guidelines and evaluation validity.
+6. Productivity and mental effort as context, not substitutes for participation.
 
-The paper describes four design goals and identifies the inability to isolate their causal contributions as a limitation. Extract exact claims from the full paper, and separate source findings from the new study's hypotheses.
+## Search and screening
 
-## Search sources
+Search ACM Digital Library, Google Scholar, Semantic Scholar, publisher sites and citation chains. Record exact query, database, date, source, inclusion rationale and full-text status. The current evidence matrix is a focused starter with bibliographic links and source-level findings; an abstract is not a substitute for reviewing the full paper. Verify sample sizes, methods, results and APA metadata before using claims in the report.
 
-Search ACM Digital Library, Google Scholar, Semantic Scholar, and relevant proceedings/journals. Use backward and forward citation chaining. Record date, exact query, database, and screening decisions.
+## Example queries
 
-## Example search strings
+- Rationalizer Likert questionnaire LLM rationale
+- LLM writing suggestions user agency ownership experiment
+- AI suggestions attitude influence controlled experiment
+- generative AI cognitive effort critical thinking study
+- cognitive forcing intervention overreliance AI decision support
+- human-AI interaction guidelines suggestions user control
+- AI writing assistant acceptance editing behavior
+- proxy tasks subjective measures user-AI evaluation
 
-- LLM-supported questionnaire response rate AND user behavior
-- AI-generated suggestions AND user agency OR authenticity
-- rationale adoption AND human-AI interaction
-- self-input prioritization AND AI writing assistance
-- reflection time AND AI suggestion influence
-- survey response quality AND cognitive effort
-- automation bias AND generative AI AND writing
-- within-subject ablation AND HCI
-- human evaluation AND rationale coding AND inter-rater agreement
+## Extraction fields
 
-## Extraction matrix
+For each paper, record citation, goal, participants, task, design, behavior measures, subjective outcomes, analysis, source-verified findings, limitations, relevance, full-text-review status and screening decision.
 
-Record citation, question, sample, task, conditions, user behavior measures, self-report outcomes, content measures, analysis, findings, limitations, relevance to each design goal, full-text review status, and screening decision.
+## Synthesis discipline
 
-## Synthesis
-
-Prioritize outcomes about user behavior/experience. Treat generated text quality papers as relevant where they explain a possible mechanism or manipulation check, not as a replacement for user-focused evidence. Separate evidence from inference. Verify full-text findings and bibliographic metadata; cite in APA 7.
+Group papers by mechanisms and outcomes rather than providing one isolated summary per paper. Separate published results from the new study's hypotheses and interpretations. Prioritize behavior and user experience; generated text quality alone cannot establish whether a user participated, retained agency or was influenced. The student writes all final report prose independently under the course's AI-use policy.
