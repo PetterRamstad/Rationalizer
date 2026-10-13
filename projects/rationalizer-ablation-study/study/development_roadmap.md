@@ -25,9 +25,10 @@
 - [x] Scenario-based power simulator.
 - [x] Synthetic-only Ollama benchmark and static prompt-manipulation checks.
 - [x] Update main research plan and condition matrix with selected design decisions.
-- [ ] Add and validate clarified task goals in the interface and task comparability note.
-- [ ] Review hybrid qualitative codebook and blind self-rating procedure.
-- [ ] Verify 12-15 literature candidates in full text; current matrix is a focused starter, not a finished review.
+- [x] Clarify task goals in the interface and document task comparability risks.
+- [x] Add hybrid qualitative codebook and blind self-rating procedure; researcher review remains.
+- [x] Populate a 13-source focused literature evidence matrix and extend APA references.
+- [ ] Verify 12-15 literature candidates in full text; the matrix is a screening starter, not a finished review.
 - [ ] Run complete synthetic five-trial session; check resume, event CSV export and analysis ingestion.
 - [ ] Run benchmark on the actual RTX 4070/12 GB VRAM/32 GB RAM machine, inspect outputs and select/freeze exact model tag/settings.
 - [ ] Justify power assumptions and freeze primary estimand, incomplete-session rule and multiplicity plan.
