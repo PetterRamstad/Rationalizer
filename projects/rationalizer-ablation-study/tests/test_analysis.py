@@ -3,6 +3,7 @@ import pandas as pd
 from analysis.analysis_template import (
     condition_descriptives,
     derive_participation,
+    fit_primary_gee,
     paired_mcnemar_comparisons,
     validate_sessions,
     response_table,
@@ -10,13 +11,18 @@ from analysis.analysis_template import (
 
 
 def synthetic_responses(participants=12):
+    import numpy as np
+
+    rng = np.random.default_rng(4200 + participants)
     rows = []
     conditions = ["A0", "A1", "A2", "A3", "A4"]
     for person in range(participants):
-        for position, condition in enumerate(conditions):
+        for condition_index, condition in enumerate(conditions):
+            # Rotate order/item mapping so condition is not perfectly aliased with position.
+            position = (condition_index + person) % 5
             item_index = (position + person) % 5
-            selected = ["candidate"] if (person + position) % 3 == 0 else []
-            final_text = "Synthetic explanation." if (person + position) % 2 == 0 else ""
+            selected = ["candidate"] if rng.random() < 0.35 else []
+            final_text = "Synthetic explanation." if rng.random() < 0.45 else ""
             rows.append({
                 "participant_code": f"SYNTH-{person:03d}",
                 "condition_code": condition,
@@ -37,7 +43,6 @@ def synthetic_responses(participants=12):
                 "outcome_ratings.effort": 3 + (person + position) % 4,
             })
     return pd.DataFrame(rows)
-
 
 def test_validates_five_trial_sessions_and_summarizes_four_patterns():
     responses = synthetic_responses()
@@ -106,3 +111,11 @@ def test_response_event_ingestion_rederives_primary_outcome():
     assert bool(result.iloc[0]["rationale_participation_derived"]) is True
     assert bool(result.iloc[0]["stored_primary_outcome_mismatch"]) is True
     assert result.iloc[0]["participation_pattern_derived"] == "self_text_only"
+
+
+def test_candidate_gee_fits_synthetic_five_trial_sessions_and_returns_four_contrasts():
+    fitted, contrasts, n_complete = fit_primary_gee(synthetic_responses(participants=60))
+    assert n_complete == 60
+    assert len(contrasts) == 4
+    assert set(contrasts["ablation_condition"]) == {"A1", "A2", "A3", "A4"}
+    assert contrasts["odds_ratio_ablation_vs_a0"].notna().all()
