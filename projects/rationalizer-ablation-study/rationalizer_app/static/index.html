@@ -101,7 +101,7 @@ function resetItem(){
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
  $("taskDone").disabled=false;$("taskUI").replaceChildren();
- $("own").disabled=false;$("own").value="";$("finalText").value="";$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
+ $("own").disabled=false;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
  $("status").textContent="";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>x.value="");
 }

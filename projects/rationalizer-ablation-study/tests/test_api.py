@@ -40,3 +40,28 @@ def test_response_endpoint_stores_user_effects_payload():
     assert response.status_code == 200
     assert response.json()["derived"]["rationale_participation"] is True
     assert response.json()["derived"]["selected_suggestion_count"] == 1
+
+
+def test_blank_text_and_no_selected_suggestions_are_not_counted_as_participation():
+    client = TestClient(app)
+    payload = {
+        "participant_code": "SYNTHETIC-API-002",
+        "condition": "A3",
+        "item_id": "Q2",
+        "item_text": "Statement",
+        "rating": 3,
+        "self_input_to_model": "",
+        "pre_display_text": "",
+        "final_text": "",
+        "selected_rationales": [],
+        "not_selected_rationales": ["Candidate A", "Candidate B"],
+        "outcome_ratings": {"agency": "NA", "effort": None},
+        "time_to_first_character_ms": None,
+        "reflection_wait_ms": 0,
+        "generation_ms": 450,
+        "elapsed_ms": 1200,
+    }
+    response = client.post("/api/response", json=payload)
+    assert response.status_code == 200
+    assert response.json()["derived"]["rationale_participation"] is False
+    assert response.json()["derived"]["selected_suggestion_count"] == 0
