@@ -1,0 +1,2 @@
+citation,year,venue,study_goal,participants,task_or_data,design,measures,analysis,main_findings,limitations,relevance_to_this_study,full_text_reviewed,screening_decision,notes
+Rationalizer (Shih et al.),2026,IUI,LLM support for Likert rationale writing,To extract,Questionnaire rating and rationale,To extract,To extract,To extract,To extract,To extract,Anchor paper; verify all claims against full text,yes,include,DOI 10.1145/3742413.3789171

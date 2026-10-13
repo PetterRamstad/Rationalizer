@@ -1,0 +1,27 @@
+name: Rationalizer study tests
+
+on:
+  push:
+    paths:
+      - "projects/rationalizer-ablation-study/**"
+      - ".github/workflows/rationalizer-study-tests.yml"
+  pull_request:
+    paths:
+      - "projects/rationalizer-ablation-study/**"
+      - ".github/workflows/rationalizer-study-tests.yml"
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: projects/rationalizer-ablation-study
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: projects/rationalizer-ablation-study/pyproject.toml
+      - run: python -m pip install -e ".[dev]"
+      - run: pytest -q

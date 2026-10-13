@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rationalizer study prototype</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+fieldset,section{border:1px solid #ddd;border-radius:10px;padding:1rem;margin:1rem 0}
+label{display:block;margin:.5rem 0}textarea{width:100%;min-height:90px;box-sizing:border-box}
+button{padding:.65rem 1rem;margin:.35rem 0;cursor:pointer}.muted{color:#555}.candidate{padding:.5rem;border:1px solid #eee;border-radius:8px;margin:.5rem 0}
+</style>
+</head>
+<body>
+<h1>Rationalizer study prototype</h1>
+<p class="muted">Development prototype only. Use synthetic data for testing. Do not enter names or sensitive information. The participant code and condition controls are researcher controls, not a participant-ready assignment workflow.</p>
+<fieldset><legend>Researcher session setup</legend>
+<label>Participant code <input id="pid" value="SYNTHETIC-001" maxlength="64"></label>
+<label>Condition <select id="condition">
+<option value="A0">A0 Full Rationalizer</option><option value="A1">A1 Reduced context</option>
+<option value="A2">A2 No self-input prioritization</option><option value="A3">A3 No mandatory reflection</option><option value="A4">A4 No behavioral grounding</option></select></label>
+<label>Question <select id="item"><option value="Q1">Q1</option><option value="Q2">Q2</option><option value="Q3">Q3</option><option value="Q4">Q4</option><option value="Q5">Q5</option></select></label>
+</fieldset>
+<section>
+<h2 id="title"></h2><p id="scenario"></p><p>Rate how strongly you agree with the statement in the context of the scenario.</p>
+<div id="ratings"></div>
+<label>Your initial explanation (write this before seeing AI suggestions)<textarea id="own" placeholder="Explain the rating in your own words."></textarea></label>
+<p id="timer" aria-live="polite"></p><button id="generate">Submit initial explanation and continue</button>
+<div id="suggestions"></div>
+<label id="finalLabel" hidden>Optional final explanation<textarea id="finalText" placeholder="Keep, edit, or replace your explanation."></textarea></label>
+<button id="save" disabled>Save response</button><p id="status" aria-live="polite"></p>
+</section>
+<script>
+const items={
+ Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel website: destination, dates, and total price are shown before confirmation; the cancellation policy is a separate link.",context:"Fictional travel-booking usability scenario. Evaluate understandability from the description. Do not assume the participant personally used this site.",behavior:"In a scripted walkthrough, the user found destination and dates immediately, paused to locate total price, and opened the cancellation policy before continuing."},
+ Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library website: title, author, publication year, availability, and pickup location are shown, but reader reviews are absent.",context:"Fictional library catalogue scenario. Evaluate whether the information supports a reservation decision. Do not assume personal use.",behavior:"In a scripted walkthrough, the user checked availability and pickup location, then looked for unavailable reviews before deciding whether to reserve."},
+ Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration: after entering an email, a confirmation says a verification link was sent; the resend button is below the message.",context:"Fictional event-registration scenario. Evaluate clarity of the next step. Do not assume personal use.",behavior:"In a scripted walkthrough, the user read the confirmation, checked the inbox, and noticed the resend button only after scrolling."},
+ Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page: after Add to order, the basket count changes from 0 to 1, but no nearby confirmation message appears.",context:"Fictional food-ordering scenario. Evaluate feedback after adding an item. Do not assume personal use.",behavior:"In a scripted walkthrough, the user noticed the count change but clicked twice because no message appeared near the item."},
+ Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form: fields have labels, required fields have an asterisk, and a message appears at the top when a required field is missing.",context:"Fictional online-form scenario. Evaluate clarity of instructions. Do not assume personal use.",behavior:"In a scripted walkthrough, the user completed labelled fields, missed one required field, and had to scroll up to find the error message."}
+};
+const scale=["Strongly disagree","Disagree","Somewhat disagree","Neither agree nor disagree","Somewhat agree","Agree","Strongly agree"];
+const $=id=>document.getElementById(id);
+let candidates=[],started=Date.now(),reflectionStarted=null,activeItem=null,initialText="",initialRating=null,shownAt=null;
+for(let n=1;n<=7;n++){const l=document.createElement("label"),r=document.createElement("input");r.type="radio";r.name="rating";r.value=n;l.append(r,document.createTextNode(" "+n+" "+scale[n-1]));$("ratings").append(l)}
+function rating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
+function resetItem(){candidates=[];initialText="";initialRating=null;reflectionStarted=null;shownAt=null;$("own").disabled=false;$("own").value="";$("finalText").value="";$("finalLabel").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="";$("status").textContent="";$("generate").disabled=false;$("save").disabled=true;document.querySelectorAll('input[name="rating"]').forEach(x=>x.checked=false);started=Date.now()}
+function renderItem(){activeItem=items[$("item").value];$("title").textContent=activeItem.title;$("scenario").textContent=activeItem.scenario;resetItem()}
+async function logEvent(type,payload){try{await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,event_type:type,payload:payload||{}})})}catch(e){console.error("event log failed",e)}}
+function showCandidates(){const wrap=$("suggestions");wrap.replaceChildren();const h=document.createElement("h3");h.textContent="Possible rationales";wrap.append(h);candidates.forEach((text,i)=>{const d=document.createElement("div");d.className="candidate";const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.id="c"+i;c.addEventListener("change",()=>logEvent(c.checked?"candidate_selected":"candidate_deselected",{candidate_id:"C"+(i+1),candidate_text:text,relative_ms:Date.now()-shownAt}));l.append(c,document.createTextNode(" "+text));d.append(l);wrap.append(d)});shownAt=Date.now();$("finalLabel").hidden=false;$("finalText").value=initialText;$("save").disabled=false;logEvent("suggestions_displayed",{candidate_count:candidates.length,relative_ms:Date.now()-started})}
+$("item").onchange=renderItem;
+$("generate").onclick=async()=>{
+ if(!$("pid").value.trim()){$("status").textContent="Enter a synthetic participant code.";return}
+ if(!rating()){$("status").textContent="Select a rating first.";return}
+ initialRating=rating();initialText=$("own").value.trim();if(initialText.length<5){$("status").textContent="Write a short initial explanation before continuing.";return}
+ reflectionStarted=Date.now();$("own").disabled=true;$("generate").disabled=true;
+ await logEvent("initial_response_submitted",{rating:initialRating,initial_text:initialText,relative_ms:reflectionStarted-started});
+ const condition=$("condition").value,wait=condition==="A3"?0:15;
+ if(wait>0){let remaining=wait;$("timer").textContent="Reflection period: "+remaining+" seconds";await new Promise(resolve=>{const tick=()=>{remaining--;$("timer").textContent=remaining>0?"Reflection period: "+remaining+" seconds":"Reflection complete";if(remaining<=0)resolve();else setTimeout(tick,1000)};setTimeout(tick,1000)})}
+ const reflectionMs=Date.now()-reflectionStarted;await logEvent("reflection_completed",{required_seconds:wait,actual_ms:reflectionMs});
+ $("status").textContent="Generating suggestions...";
+ try{
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:condition,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:activeItem.behavior,self_input:initialText})});
+  if(!res.ok)throw Error("Generation request failed");const data=await res.json();candidates=data.rationales;
+  if(data.generator&&data.generator.provider==="mock")$("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
+  await logEvent("generation_completed",{generation_ms:data.generation_ms,generator:data.generator,reflection_ms:reflectionMs});showCandidates();
+  $("status").textContent=data.generator&&data.generator.provider==="mock"?"MOCK OUTPUT: development testing only. Suggestions ready.":"Suggestions ready. Select any that are useful, then edit or replace your explanation.";
+ }catch(e){$("status").textContent="Generation failed. Record the failure and retry only according to the study protocol.";await logEvent("generation_failed",{message:String(e).slice(0,300)});$("generate").disabled=false}
+};
+$("save").onclick=async()=>{
+ if(initialRating===null){$("status").textContent="Submit an initial explanation first.";return}
+ const selected=candidates.filter((_,i)=>$("c"+i)&&$("c"+i).checked),ignored=candidates.filter((_,i)=>!$("c"+i)||!$("c"+i).checked);
+ const payload={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,self_input:initialText,final_text:$("finalText").value,selected_rationales:selected,rejected_rationales:[],ignored_rationales:ignored,elapsed_ms:Date.now()-started,reflection_ms:reflectionStarted?Date.now()-reflectionStarted:0};
+ const response=await fetch("/api/response",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ if(response.ok){await logEvent("item_completed",{total_elapsed_ms:payload.elapsed_ms,selected_count:selected.length,ignored_count:ignored.length});$("status").textContent="Response saved. For this prototype, change the item manually to continue.";$("save").disabled=true}else{$("status").textContent="Save failed."}
+};
+renderItem();
+</script>
+</body></html>

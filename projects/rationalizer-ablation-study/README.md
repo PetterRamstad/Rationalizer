@@ -4,34 +4,34 @@ A research prototype inspired by Shih et al. (2026), DOI: 10.1145/3742413.378917
 
 ## Design
 
-Five within-participant conditions are specified:
+Five within-participant conditions:
 - A0: full system.
 - A1: reduced task context.
 - A2: no explicit prioritization of the participant's own explanation.
 - A3: no mandatory 15-second reflection interval before generation.
 - A4: no behavioral notes.
 
-See study/condition_matrix.md for operational definitions, rationale, and validity risks.
+See study/condition_matrix.md for operational definitions and validity risks.
 
 ## Run locally
 
 Requires Python 3.11 or later.
 1. Create and activate a virtual environment.
-2. Install the project with editable mode: pip install -e .
+2. Install the project: pip install -e .
 3. Start the server: uvicorn rationalizer_app.main:app --reload
 4. Open http://127.0.0.1:8000.
 
-The default mock generator is only for interface and logging tests. It must never be used for study data.
+The default mock generator is for interface and logging tests only. Never use mock output as study data.
 
 ## Local model configuration
 
-The optional OpenAI-compatible chat-completions adapter can point to a local inference server. Copy .env.example to .env and set RATIONALIZER_GENERATOR=openai_compatible, LLM_BASE_URL, LLM_API_KEY if required, and LLM_MODEL. Environment variables are read by the settings object, so configure them before starting the app. The selected model and runtime have not yet been evaluated.
+The optional OpenAI-compatible chat-completions adapter can point to a local inference server. .env.example documents configuration values, but this project does not automatically load a .env file. Set the environment variables in your shell or development environment before starting the app. The model and runtime have not yet been selected or validated.
 
 Confirm API compatibility, model revision, prompts, decoding configuration, and data flow before piloting. Do not send participant data to an external service before institutional approval and a documented data-flow assessment.
 
 ## Important limitations
 
-- The condition selector is a researcher/development control. The app is not participant-ready: locked counterbalanced sessions, multi-item orchestration, and authenticated researcher administration are not implemented.
+- The condition selector is a researcher/development control. Locked counterbalanced sessions, multi-item orchestration, and authenticated researcher administration are not implemented.
 - The scenario bank is a starting draft and needs piloting and item-equivalence review.
 - The reflection interval occurs before generation begins, but browser timing is approximate and must be validated.
 - Event logs include text and model outputs. Confirm data minimization, retention, access, and deletion before real collection.
