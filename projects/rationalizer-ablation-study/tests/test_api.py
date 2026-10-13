@@ -60,6 +60,8 @@ def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
     assert "Start / resume session" in response.text
     assert "You may leave your initial explanation blank" in response.text
     assert "Your experience (brief ratings)" in response.text
+    assert "Task goal:" in response.text
+    assert "condition selector is a researcher control" not in response.text
     assert 'id="condition"' not in response.text
     assert 'id="item"' not in response.text
 
@@ -143,3 +145,28 @@ def test_model_status_endpoint_is_available_and_does_not_claim_research_readines
     payload = response.json()
     assert "provider" in payload
     assert payload["ready_for_research"] is False
+
+
+def test_export_csv_contains_five_synthetic_response_rows(client):
+    import csv
+    import io
+
+    participant = "SYNTH-API-EXPORT"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    assert started.status_code == 200
+    for trial in started.json()["schedule"]:
+        response = client.post("/api/response", json=_save_payload(
+            participant,
+            trial,
+            final_text="Synthetic final text" if trial["position"] % 2 == 0 else "",
+            selected_rationales=["Synthetic suggestion"] if trial["position"] % 2 == 1 else [],
+        ))
+        assert response.status_code == 200
+    exported = client.get("/researcher/export.csv")
+    assert exported.status_code == 200
+    rows = list(csv.DictReader(io.StringIO(exported.text)))
+    response_rows = [
+        row for row in rows
+        if row["participant_code"] == participant and row["event_type"] == "response"
+    ]
+    assert len(response_rows) == 5
