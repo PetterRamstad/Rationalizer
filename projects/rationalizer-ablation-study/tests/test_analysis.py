@@ -5,6 +5,7 @@ from analysis.analysis_template import (
     derive_participation,
     paired_mcnemar_comparisons,
     validate_sessions,
+    response_table,
 )
 
 
@@ -84,3 +85,24 @@ def test_paired_comparisons_use_same_complete_sessions_and_holm_adjustment():
     assert list(result["ablation_condition"]) == ["A1", "A2", "A3", "A4"]
     assert result["p_holm_adjusted"].between(0, 1).all()
     assert result["risk_difference_bootstrap_ci_low"].notna().all()
+
+
+def test_response_event_ingestion_rederives_primary_outcome():
+    events = pd.DataFrame([{
+        "event_id": 1,
+        "timestamp_utc": "2026-01-01T00:00:00Z",
+        "participant_code": "SYNTH-CSV-01",
+        "condition_code": "A0",
+        "item_id": "Q1",
+        "event_type": "response",
+        "payload": {
+            "final_text": "Written by test",
+            "selected_rationales": [],
+            "rationale_participation": False,
+            "trial_position": 0,
+        },
+    }])
+    result = response_table(events)
+    assert bool(result.iloc[0]["rationale_participation_derived"]) is True
+    assert bool(result.iloc[0]["stored_primary_outcome_mismatch"]) is True
+    assert result.iloc[0]["participation_pattern_derived"] == "self_text_only"
