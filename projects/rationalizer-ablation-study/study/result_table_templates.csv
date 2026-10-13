@@ -1,0 +1,7 @@
+table,contrast_or_condition,n,effect_measure,estimate,ci_low,ci_high,p_unadjusted,p_holm_adjusted,notes
+condition_descriptives,A0,,,,,,,,Participation rate plus four contribution patterns, self-input, selections, timing and UX ratings
+primary_contrasts,A0_vs_A1,,,,,,,,Four planned contrasts reported in one family with Holm adjustment
+primary_contrasts,A0_vs_A2,,,,,,,,Four planned contrasts reported in one family with Holm adjustment
+primary_contrasts,A0_vs_A3,,,,,,,,A0/A3 estimates the guided cue effect under equal time, not reflection broadly
+primary_contrasts,A0_vs_A4,,,,,,,,Four planned contrasts reported in one family with Holm adjustment
+power_sensitivity,scenario,,,,,,,,Label assumptions illustrative until justified; show sample size baseline odds ratio and latent rho
