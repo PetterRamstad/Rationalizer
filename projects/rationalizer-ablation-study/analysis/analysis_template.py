@@ -89,6 +89,9 @@ def response_table(events):
         ("event_id", "timestamp_utc", "participant_code", "condition_code", "item_id")
         if column in rows.columns
     ]
+    # Event-level identity and assignment fields are canonical; the payload can
+    # repeat these values. Keep only one copy of each column for CSV ingestion.
+    payloads = payloads.drop(columns=[column for column in base_columns if column in payloads.columns])
     data = pd.concat([rows[base_columns], payloads], axis=1)
     # Keep a copy of the app's stored flag so a mismatch can be audited.
     stored = data["rationale_participation"].copy() if "rationale_participation" in data else None
