@@ -1,4 +1,4 @@
-# Pre-registration template: five-condition user-effects ablation
+# Preregistration template: five-condition user-effects ablation (design v0.6)
 
 Complete and review before confirmatory participant data collection. Blank entries remain open decisions.
 
@@ -17,11 +17,14 @@ Complete and review before confirmatory participant data collection. Blank entri
 How do Rationalizer's context, explicit self-input prioritization, guided reflection cue, and behavior grounding affect user participation and experience when providing questionnaire rationales?
 
 ## Primary outcome
-Trial-level final rationale participation = 1 when final text is non-empty OR at least one AI suggestion is explicitly selected; otherwise 0.
+Trial-level combined participation = 1 when final text is non-empty OR at least one AI suggestion is explicitly selected; otherwise 0. Recompute from the raw final-text and selection fields in analysis. Report four response patterns (final text only, suggestions only, both, neither); final text only does not prove unaided authorship.
 - Confirmed definition:
 - Unit and denominator:
 - Rule for missing/incomplete trials:
 - Minimum usable session rule:
+- Candidate primary analysis: marginal logistic GEE with participant clustering and item/trial-position terms.
+- Sensitivity analysis: paired exact McNemar contrasts for A0 vs A1-A4 on the same complete-session set, with participant-bootstrap risk-difference intervals.
+- Apply Holm adjustment to the four planned condition contrasts; freeze primary/sensitivity hierarchy before collection.
 - Primary model:
 - Primary contrast / four planned contrasts:
 - Meaningful effect of practical interest:
@@ -65,3 +68,11 @@ Record required approvals/notifications, legal basis, participant information/co
 
 ## Reproducibility and AI use
 Record code commit, model/runtime, prompt version/hash, schedule/item mappings, analysis version, exclusions/deviations, and relevant AI tools/prompts/purposes. Report only what the approved data plan and course rules permit.
+
+
+## Local model benchmark
+- Candidate tags: llama3.2:3b and llama3.1:8b, evaluated with synthetic cases:
+- Exact selected Ollama tag/version (researcher choice):
+- Generation settings and prompt version/hash:
+- Freeze date:
+- Synthetic benchmark output path and manual inspection decision:
