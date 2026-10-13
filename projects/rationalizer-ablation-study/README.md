@@ -2,16 +2,19 @@
 
 A research prototype inspired by Shih et al. (2026), DOI: 10.1145/3742413.3789171. This is a documented adaptation, not the original authors' implementation, prompts, or study materials.
 
-## Design
+## Purpose
 
-Five within-participant conditions:
+The project asks how Rationalizer's design components affect users' behavior and experience. It is not primarily a contest to identify which condition generates the highest-rated AI suggestions. Main outcomes concern rationale participation, self-input behavior, suggestion adoption, final-text changes, perceived agency/authenticity/helpfulness/influence, mental effort, and time. Generated text quality is secondary and may be used as a manipulation check.
+
+## Five conditions
+
 - A0: full system.
-- A1: reduced task context.
-- A2: no explicit prioritization of the participant's own explanation.
-- A3: no mandatory 15-second reflection interval before generation.
+- A1: reduced added task context.
+- A2: no explicit instruction to prioritize participant self-input.
+- A3: no enforced 15-second reflection wait before generation.
 - A4: no behavioral notes.
 
-See study/condition_matrix.md for operational definitions and validity risks.
+See study/condition_matrix.md and study/user_effects_research_focus.md.
 
 ## Run locally
 
@@ -21,26 +24,27 @@ Requires Python 3.11 or later.
 3. Start the server: uvicorn rationalizer_app.main:app --reload
 4. Open http://127.0.0.1:8000.
 
-The default mock generator is for interface and logging tests only. Never use mock output as study data.
+The mock generator is only for interface and logging tests. Never use mock outputs as study data.
 
 ## Local model configuration
 
-The optional OpenAI-compatible chat-completions adapter can point to a local inference server. .env.example documents configuration values, but this project does not automatically load a .env file. Set the environment variables in your shell or development environment before starting the app. The model and runtime have not yet been selected or validated.
-
-Confirm API compatibility, model revision, prompts, decoding configuration, and data flow before piloting. Do not send participant data to an external service before institutional approval and a documented data-flow assessment.
+The optional OpenAI-compatible chat-completions adapter can point to a local inference server. Environment variables are read at process startup; .env.example documents variables but the app does not automatically load .env. Set RATIONALIZER_GENERATOR, LLM_BASE_URL, LLM_API_KEY if needed, and LLM_MODEL in your shell before starting the app. The model/runtime is not yet selected or validated.
 
 ## Important limitations
 
-- The condition selector is a researcher/development control. Locked counterbalanced sessions, multi-item orchestration, and authenticated researcher administration are not implemented.
-- The scenario bank is a starting draft and needs piloting and item-equivalence review.
-- The reflection interval occurs before generation begins, but browser timing is approximate and must be validated.
-- Event logs include text and model outputs. Confirm data minimization, retention, access, and deletion before real collection.
-- The CSV export endpoint has no authentication. Bind the server to localhost only; do not deploy it to a network or public host.
-- The prototype has not been end-to-end validated with a real local model. Syntax and unit tests do not establish study readiness.
-- Do not recruit or collect research data until the supervisor/institution confirms all applicable ethics and privacy requirements.
+- The condition/item selector is a researcher control. Locked participant assignment, counterbalancing, and session orchestration are not implemented. This is a development prototype, not a participant-ready study app.
+- The prototype now has a short interactive task per item and derives behavior notes from participant actions logged in the interface. This is a simplified observation method, not an exact replication of the source paper's Notetaker. Have the supervisor review it and validate it in a permitted pilot.
+- The participant can leave self-input and the final rationale blank. The interface measures participation and selection rather than forcing written text.
+- Post-item experience questions are project-specific candidate items, not validated scales.
+- Event logs include text and model inputs/outputs. Confirm data minimization, retention, access, withdrawal, and deletion before real collection.
+- CSV export is unauthenticated. Bind the server to localhost only; do not deploy publicly or to a shared network.
+- The real local model has not been end-to-end validated. CI passing does not establish study readiness.
+- Do not recruit or collect research data until supervisor/institution confirms all applicable ethics and privacy requirements.
 
-## Contents
+## Project contents
 
-FastAPI prototype, configurable five-condition prompt logic, SQLite event logging, CSV export, condition matrix, study plan, participant-material draft, data dictionary, pilot checklist, preregistration template, analysis starter, literature-review evidence matrix, and tests.
+FastAPI web prototype, five-condition prompt logic, SQLite event logging, data dictionary, condition matrix, research focus, participant materials, pre-registration, analysis starter, evidence matrix, and tests.
 
-Before any human study, complete counterbalanced session assignment, scenario equivalence checks, manipulation-fidelity tests, primary outcome and power analysis, rater rubric calibration, data-protection review, and authorized feasibility piloting. See study/design_decisions_and_open_issues.md.
+## Required before a human study
+
+Confirm primary user outcome, power analysis, counterbalanced assignment, item-bank equivalence, behavior-grounding operationalization, validated local model, rater rubric, survey measures, and applicable ethics/privacy requirements. Document deviations and freeze versions before data collection.

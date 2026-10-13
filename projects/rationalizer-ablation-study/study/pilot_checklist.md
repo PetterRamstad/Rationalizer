@@ -2,28 +2,35 @@
 
 ## Software-only validation with synthetic data
 
-- [ ] Unit tests pass in a clean environment.
-- [ ] Prompts are versioned and each condition changes only its intended feature.
-- [ ] A1 removes added context but retains item, scale, rating, behavior notes, and participant input.
-- [ ] A2 retains participant input but changes only the explicit priority instruction.
-- [ ] A3 has no required wait and starts generation after initial response; other conditions enforce the delay.
-- [ ] A4 omits behavior notes and retains other inputs.
-- [ ] Generation timeout, malformed output, failure, and retry behavior are logged and tested.
-- [ ] Initial/final text, candidate interactions, and timestamps are logged.
-- [ ] Export parses into an event-level table without loss.
-- [ ] Local model/runtime and revision can be reproduced.
-- [ ] No real participant data are used.
+- [ ] Python unit and API tests pass in a clean environment.
+- [ ] Browser JavaScript passes a syntax check.
+- [ ] Each condition is tested to verify only the intended prompt feature changes.
+- [ ] A1 omits extra task context while retaining item, rating, scale, participant input and behavior note.
+- [ ] A2 retains self-input but removes explicit priority language.
+- [ ] A3 requests generation immediately after rating selection; other conditions impose the 15-second wait.
+- [ ] A4 omits the derived behavior summary from the generation prompt, while still recording task events.
+- [ ] Task actions are logged in order and summarized from real interactions with the prototype, not scripted fictional-user behavior.
+- [ ] Model-input text and text present immediately before suggestion display are recorded separately.
+- [ ] Initial input is optional and empty input does not block suggestion generation.
+- [ ] Selection/deselection, final text, post-item user-effect ratings, wait time, generation latency and total time are logged.
+- [ ] Generation timeout, invalid output, failed event logging and retry behavior are handled and recorded.
+- [ ] Exported events can be parsed and summarized without losing condition or item labels.
+- [ ] The local model/runtime and revision are logged.
+- [ ] No real participant data are used during software testing.
 
-## Before an authorized human pilot
+## Design checks before authorized human piloting
 
-- [ ] Matched non-identical item bank reviewed for clarity/equivalence.
-- [ ] Participant schedule counterbalances condition order and item assignment.
-- [ ] Participant cannot change condition after assignment.
-- [ ] Primary outcome, planned contrasts, exclusions, and power assumptions are specified.
-- [ ] Rationale-quality rubric has anchors; raters have calibration examples.
-- [ ] Data flows, legal basis, information sheet, consent, security, retention, withdrawal, and approval requirements are confirmed.
-- [ ] Required approvals/notifications are complete before recruitment.
+- [ ] Supervisor reviews whether the five small interactive tasks are appropriate and comparable.
+- [ ] The tasks do not ask for personal or sensitive information.
+- [ ] Each task is clear and supplies observable interaction opportunities without prescribing which actions must be taken.
+- [ ] Condition order and item mapping are counterbalanced across participants.
+- [ ] Participant assignment is locked; participants cannot manually change conditions.
+- [ ] Primary user outcome, planned contrasts, exclusions and power assumptions are specified.
+- [ ] Post-item questions and their scales are reviewed; distinguish skipped from not-applicable responses.
+- [ ] Rationale-quality rubric has scoring anchors and raters have calibration examples.
+- [ ] Data flows, legal basis, participant information, consent, security, retention, withdrawal, and required approvals are confirmed.
+- [ ] Required review/notification steps are complete before recruitment.
 
 ## Feasibility pilot
 
-Only when authorized, use a small feasibility pilot (for example, 4-6 people) to assess comprehension, timing, item equivalence, manipulation fidelity, logs, usability, and generation failures. Do not automatically pool pilot responses with the main sample or use the pilot to claim efficacy.
+Only when authorized, use a small feasibility pilot (for example, 4-6 participants) to assess comprehension, task equivalence, timing, whether the mini-tasks produce meaningful behavior traces, condition fidelity, prompt inputs, logging, perceived burden, and system failures. Do not automatically pool pilot responses with the main sample or use the pilot to claim efficacy. Document changes and decide whether those changes require an updated protocol or approval.

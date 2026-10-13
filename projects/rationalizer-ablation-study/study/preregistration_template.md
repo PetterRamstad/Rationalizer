@@ -1,61 +1,69 @@
-# Pre-registration template (draft)
+# Pre-registration template (user-effects ablation study)
 
-Complete and review this before confirmatory data collection. Blank sections represent unresolved decisions.
+Complete this before confirmatory data collection. Blank fields indicate unresolved decisions.
 
-## Project and version
-
+## Project and versions
 - Study title:
 - Researchers/institution:
 - Protocol version/date:
 - Code commit:
 - Model/runtime/revision:
 - Prompt-template version:
-- Item-bank version:
+- Item-bank and condition-mapping version:
 
-## Research questions and hypotheses
+## Main question
+How does removing each of Rationalizer's four design components affect users' rationale-writing behavior, use of self-input and AI suggestions, perceived agency/authenticity, workload and experience?
 
-State each question and hypothesis; distinguish confirmatory from exploratory analyses.
+## Hypotheses
+Specify the direction, rationale and outcome for each ablation. Distinguish confirmatory hypotheses from exploratory questions. Do not make AI suggestion-quality ranking the primary goal.
 
 ## Design
+Five within-participant conditions: A0 full, A1 reduced context, A2 no explicit self-input priority, A3 no enforced reflection wait, A4 no behavior notes. Specify sequence counterbalancing, item mapping, practice items, and session flow.
 
-Within-participant, five-condition design: A0 full; A1 reduced context; A2 no explicit self-input priority; A3 no mandatory reflection; A4 no behavior notes. Specify counterbalancing, item assignment, practice item, and session flow.
+## Primary user outcome
+- Candidate outcome: item-level rationale participation (any final self-input and/or selected generated rationale).
+- Confirm or replace with supervisor before power analysis:
+- Operational definition and missing-data rule:
+- Primary model/contrast:
+- Smallest meaningful effect:
+- Power assumptions/calculation:
 
-## Primary outcome and contrast
+## Planned contrasts
+A0 vs A1; A0 vs A2; A0 vs A3; A0 vs A4.
+Specify the multiplicity adjustment and the interpretation of all estimates. Report effect sizes and uncertainty intervals. Do not create an overall component score without justification.
 
-- Outcome definition/scoring:
-- Primary contrast:
-- Smallest effect of practical interest:
-- Power-analysis inputs/calculation:
-- Multiplicity approach for other planned contrasts:
+## Secondary user outcomes
+Define the operationalization, scale, timing, and analysis for:
+- Self-input initiation, time to first character, pre-display text length and final text length.
+- Rationale participation subtype: self-input, suggestion selection, or both.
+- Candidate selection/deselection and edits.
+- Perceived agency, authenticity, helpfulness, influence and mental effort.
+- Time, enforced reflection wait and generation latency.
+- Blinded coding of participant-authored/final rationales and open-ended session-end responses.
 
-## Secondary and exploratory outcomes
+Generated-candidate relevance/specificity may be used only as a manipulation check or explanatory secondary variable, not the primary definition of a component's effectiveness.
 
-Define scales, scoring, units, and analyses for rationale quality, pre-AI/final text changes, agency/control, usability/helpfulness, suggestion adoption, time/effort, and open-ended feedback.
+## Behavioral grounding
+State whether this study supplies scripted behavior notes about fictional scenarios or observes actual participant behavior. These test different implementations and support different claims. Do not describe scripted fictional notes as the participant's observed behavior.
 
 ## Sample and recruitment
-
-- Target population and eligibility:
-- Recruitment channel:
-- Planned N and basis:
-- Stopping rule:
-- Compensation, if any:
+Eligibility:
+Recruitment channel:
+Planned sample size and power basis:
+Stopping rule:
+Compensation:
 
 ## Exclusions and missing data
-
-Predefine incomplete sessions, duplicate participation, technical failure, unusable text, model failures, and protocol deviations. Do not choose exclusions after seeing condition effects.
+Predefine incomplete sessions, duplicate participation, technical failure, missing items, unusable text, model failures and deviations.
 
 ## Statistical analysis
-
-Specify model family, contrasts, participant/item grouping, effect sizes, confidence intervals, alpha, multiplicity correction, assumptions, and sensitivity analyses.
+Specify model family, participant/item effects, contrasts, effect sizes, confidence intervals, alpha, multiplicity correction and sensitivity analyses.
 
 ## Qualitative analysis
+Define a coding framework for helpfulness, influence, agency/ownership, self-expression and effort. Specify coders, disagreement handling and integration with quantitative findings.
 
-Define coding approach, codebook, negative-case handling, and integration with quantitative results. State number of coders.
-
-## Ethics, privacy, and data management
-
-Document approvals, Sikt notification if applicable, legal basis, participant information, local model data flow, access, retention/deletion, security, and withdrawal.
+## Ethics, privacy and data handling
+Document approvals, Sikt notification if applicable, legal basis, participant information/consent, model data flow, access, retention/deletion, security and withdrawal procedures.
 
 ## Deviations and reproducibility
-
-Record deviations, app commit, model/runtime, prompt hashes, item-bank version, and analysis-code version. Share only materials permitted by approved consent and data plan.
+Record deviations, app commit, model/runtime, prompt version, item mapping, analysis version, and any exclusions. Share only what is permitted by the approved data plan.

@@ -2,43 +2,34 @@
 
 ## Purpose
 
-Build an evidence matrix for LLM rationale generation, survey response quality, human-AI co-writing, cognitive reflection, behavioral grounding, automation bias, and repeated-measures experimental design.
+Review work that helps explain how Rationalizer's design components may affect users' behavior and experience: rationale participation, self-input behavior, selection/adoption, timing, workload, agency/authenticity, and potential influence. The aim is not merely to optimize generated text quality.
+
+## Anchor source
+
+Shih, M. T., Wu, P. Y., Chang, Y. C., Yen, G. Y.-C., & Chan, L. (2026). Rationalizer: Leveraging LLM to support user providing the rationales behind the rating of Likert scale questionnaires. Proceedings of the 31st International Conference on Intelligent User Interfaces, 85-105. https://doi.org/10.1145/3742413.3789171
+
+The paper describes four design goals and identifies the inability to isolate their causal contributions as a limitation. Extract exact claims from the full paper, and separate source findings from the new study's hypotheses.
 
 ## Search sources
 
-Search ACM Digital Library, Google Scholar, Semantic Scholar, and relevant proceedings/journals. Use backward and forward citation chaining from Rationalizer and high-relevance work. Record search date, exact query, database, and screening decisions.
+Search ACM Digital Library, Google Scholar, Semantic Scholar, and relevant proceedings/journals. Use backward and forward citation chaining. Record date, exact query, database, and screening decisions.
 
 ## Example search strings
 
-- "LLM-generated rationales" AND survey
-- "large language models" AND "Likert scale" AND explanation
-- "AI writing suggestions" AND agency OR ownership
-- "human-AI co-writing" AND influence OR authenticity
-- "reflection time" AND AI suggestions
-- "behavior grounding" AND rationale generation
-- "ablation study" AND human-computer interaction
-- "human evaluation" AND generated text AND inter-rater agreement
-- "automation bias" AND generative AI AND writing
+- LLM-supported questionnaire response rate AND user behavior
+- AI-generated suggestions AND user agency OR authenticity
+- rationale adoption AND human-AI interaction
+- self-input prioritization AND AI writing assistance
+- reflection time AND AI suggestion influence
+- survey response quality AND cognitive effort
+- automation bias AND generative AI AND writing
+- within-subject ablation AND HCI
+- human evaluation AND rationale coding AND inter-rater agreement
 
-## Inclusion criteria
+## Extraction matrix
 
-- Research informs system design, measures, or study methods.
-- Peer-reviewed work preferred; high-quality preprints may be included and labeled.
-- Enough methodological detail is available to extract sample, task, measures, conditions, and limitations.
-- Initial review is limited to English-language publications; document the restriction.
+Record citation, question, sample, task, conditions, user behavior measures, self-report outcomes, content measures, analysis, findings, limitations, relevance to each design goal, full-text review status, and screening decision.
 
-## Exclusion criteria
+## Synthesis
 
-- Promotional content without methods or evidence.
-- Work unrelated to rationale generation, surveys, human-AI interaction, reflection, or evaluation methods.
-- Duplicate versions unless a version contains materially more detailed methods.
-
-## Screening and synthesis
-
-Screen titles/abstracts, then full texts when accessible. For each included study record full APA reference, question, sample/setting, task/data, conditions, measures, analysis, results, limitations, relevance, full-text status, and screening decision. Do not infer results from abstracts when full papers are unavailable.
-
-Assess methodological relevance and reporting completeness. Separate claims stated by a source from your interpretation. Group results by design component, influence/authenticity, rationale quality, measurement, and methodology.
-
-## Reproducibility
-
-Save exact query logs, screening decisions, and completed matrix. Verify bibliographic metadata and use APA 7. Share database exports only where licensing permits.
+Prioritize outcomes about user behavior/experience. Treat generated text quality papers as relevant where they explain a possible mechanism or manipulation check, not as a replacement for user-focused evidence. Separate evidence from inference. Verify full-text findings and bibliographic metadata; cite in APA 7.

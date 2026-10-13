@@ -1,32 +1,38 @@
-# Resolved design choices and open issues
+# Resolved design choices and open issues (version 0.4)
 
-## Resolved decisions
+## Core research intention
 
-- Main contribution: reproducible, configurable application and experimental artifact.
-- Adaptation: preserve core design ideas and document differences from the original paper.
-- Conditions: A0 full plus A1 reduced context, A2 no explicit self-input priority, A3 no mandatory reflection, A4 no behavior notes.
-- Design: within-participant, conditional on a viable matched item bank and counterbalanced schedule.
-- Population: a justified mixture of students and other adults.
-- Tasks: realistic but neutral, non-sensitive fictional rating scenarios.
-- Outcomes: rationale quality, authenticity/influence, agency/control, usability/helpfulness, suggestion adoption, time/effort.
-- Qualitative component: brief open-ended responses at the end; no interviews in current plan.
-- Model strategy: choose and validate one local open-weight model; no model comparison.
-- Development safety: synthetic data only until approvals and data-handling decisions are complete.
-- Target: approximately 12 weeks, extended if review or recruitment requires it.
+This is a user-effects ablation study of Rationalizer's component design, not a contest to find which variant produces the best AI rationales. The main evidence concerns users' behavior and experience.
 
-## Blocking issues before human data collection
+## Current decisions
 
-1. Define one primary outcome and one primary contrast, or justified co-primary outcomes.
-2. Complete power analysis based on scale, smallest meaningful effect, repeated-measures correlation, alpha, power, and planned contrasts.
-3. Implement a locked participant-session scheduler with condition/item counterbalancing and server-side assignment validation.
-4. Evaluate a sufficient bank of matched, non-identical scenarios.
-5. Select and validate the local model; freeze model revision, runtime, prompt templates, sampling settings, and candidate count.
-6. Freeze the rater rubric; train independent raters and define agreement/adjudication procedures.
-7. Confirm institutional ethics and personal-data requirements, Sikt notification if applicable, legal basis, consent, withdrawal, retention, and deletion.
-8. Protect unauthenticated export/admin routes before any non-local use.
-9. End-to-end test timing, logging, recovery, and export with synthetic data.
-10. Complete preregistration and version the code/protocol.
+- Main contribution: reproducible app and evidence about how individual design components affect users.
+- Adaptation: preserve/document the source paper's four design goals without claiming exact replication.
+- Five conditions: A0 full, A1 reduced context, A2 no explicit self-input prioritization, A3 no enforced reflection wait, A4 no behavior notes.
+- Design: within-participant, with condition order and item-condition mapping counterbalanced.
+- Population: a justified mix of students and other adults.
+- Tasks: realistic, neutral rating items using non-sensitive scenarios.
+- Main outcomes focus on rationale participation, self-input behavior, suggestion use, user agency/authenticity, perceived helpfulness/influence/effort, and time.
+- AI generated-candidate quality is a manipulation check or explanatory secondary measure, not the main outcome.
+- Qualitative feedback: short standardized open-ended responses at session end.
+- Model: one selected and validated local open-weight model, unchanged across conditions.
+- Development: use synthetic data until requirements and approvals are confirmed.
 
-## Threats to validity
+## Blocking decisions before preregistration
 
-Carryover/practice effects, item-condition confounding, stochastic output, prompt drift, demand characteristics, convenience-sample limits, rater bias, model failures, and timing error. Counterbalance order, freeze prompts/model configuration, use matched non-identical items, and document deviations.
+1. Confirm the primary user-outcome variable with the supervisor. Provisional candidate: item-level rationale participation (self-input and/or selected suggestions).
+2. Finalize four planned contrasts and multiple-comparison approach.
+3. Decide how the behavior-grounding component will be operationalized. Current scripted fictional notes do not constitute observations of the participant. Either add standardized interactive microtasks with actual participant-behavior logs, or narrow the claim to scenario-level behavior notes.
+4. Verify whether five matched items per participant and cross-participant counterbalancing are sufficient, or whether more items are required after piloting.
+5. Select and validate the local model/runtime.
+6. Complete power analysis based on the selected primary outcome and planned contrasts.
+7. Freeze a participant-facing experience questionnaire and decide which items are exploratory vs. confirmatory.
+8. Finalize rater rubric, coding instructions, and reliability procedure for secondary content outcomes.
+9. Confirm supervisor/institution requirements for ethics, personal-data processing, notification where applicable, consent, withdrawal, access, retention/deletion, and security.
+10. Implement locked condition/item assignment; the current dropdown is development-only.
+11. Protect researcher export/admin endpoints before any non-local use.
+12. Complete end-to-end testing with synthetic data and a permitted feasibility pilot.
+
+## Main threats to validity
+
+Carryover/practice effects, item-condition confounding, model output variation, prompt drift, demand characteristics, limited coverage of participant behavior by the short prototype tasks, convenience-sample limits, rater bias, generation failures and timing error. Counterbalance order/items, freeze prompts/model config, log condition fidelity, and document deviations.

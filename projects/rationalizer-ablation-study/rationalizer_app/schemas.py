@@ -18,16 +18,19 @@ class GenerateRequest(BaseModel):
 class SaveResponseRequest(BaseModel):
     participant_code: str = Field(min_length=1, max_length=64)
     condition: str
-    item_id: str
-    item_text: str
+    item_id: str = Field(min_length=1, max_length=64)
+    item_text: str = Field(min_length=1, max_length=2000)
     rating: int = Field(ge=1, le=7)
-    self_input: str = ""
-    final_text: str = ""
+    self_input_to_model: str = Field(default="", max_length=5000)
+    pre_display_text: str = Field(default="", max_length=5000)
+    final_text: str = Field(default="", max_length=5000)
     selected_rationales: list[str] = Field(default_factory=list)
-    rejected_rationales: list[str] = Field(default_factory=list)
-    ignored_rationales: list[str] = Field(default_factory=list)
+    not_selected_rationales: list[str] = Field(default_factory=list)
+    outcome_ratings: dict[str, int | str | None] = Field(default_factory=dict)
+    time_to_first_character_ms: int | None = Field(default=None, ge=0)
+    reflection_wait_ms: int = Field(default=0, ge=0)
+    generation_ms: int = Field(default=0, ge=0)
     elapsed_ms: int = Field(ge=0)
-    reflection_ms: int = Field(ge=0, default=0)
 
 
 class EventRequest(BaseModel):

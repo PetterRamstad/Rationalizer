@@ -2,76 +2,245 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rationalizer study prototype</title>
+<title>Rationalizer user-effects study prototype</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:820px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+:root{font-family:system-ui,sans-serif;color:#222;background:#fff}
+body{max-width:900px;margin:2rem auto;padding:0 1rem;line-height:1.5}
 fieldset,section{border:1px solid #ddd;border-radius:10px;padding:1rem;margin:1rem 0}
-label{display:block;margin:.5rem 0}textarea{width:100%;min-height:90px;box-sizing:border-box}
-button{padding:.65rem 1rem;margin:.35rem 0;cursor:pointer}.muted{color:#555}.candidate{padding:.5rem;border:1px solid #eee;border-radius:8px;margin:.5rem 0}
+label{display:block;margin:.45rem 0}textarea{width:100%;min-height:86px;box-sizing:border-box}
+button{padding:.65rem 1rem;margin:.35rem 0;cursor:pointer}
+input,select,textarea,button{font:inherit}.muted{color:#555;font-size:.93rem}
+.candidate{padding:.6rem;border:1px solid #eee;border-radius:8px;margin:.5rem 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:.6rem}
+.metric{border:1px solid #e4e4e4;padding:.6rem;border-radius:8px}
+.status{padding:.6rem;border-radius:6px;background:#f5f5f5}
 </style>
 </head>
 <body>
-<h1>Rationalizer study prototype</h1>
-<p class="muted">Development prototype only. Use synthetic data for testing. Do not enter names or sensitive information. The participant code and condition controls are researcher controls, not a participant-ready assignment workflow.</p>
-<fieldset><legend>Researcher session setup</legend>
+<h1>Rationalizer user-effects study prototype</h1>
+<p class="muted"><strong>Development prototype only.</strong> Use synthetic data. Do not enter names or sensitive information. The condition selector is a researcher control; participant assignment/counterbalancing is not implemented yet.</p>
+<p>The study examines how design components affect participant behavior and experience. AI suggestion quality is not the primary outcome.</p>
+
+<fieldset><legend>Researcher / synthetic test setup</legend>
 <label>Participant code <input id="pid" value="SYNTHETIC-001" maxlength="64"></label>
 <label>Condition <select id="condition">
 <option value="A0">A0 Full Rationalizer</option><option value="A1">A1 Reduced context</option>
-<option value="A2">A2 No self-input prioritization</option><option value="A3">A3 No mandatory reflection</option><option value="A4">A4 No behavioral grounding</option></select></label>
+<option value="A2">A2 No self-input prioritization</option><option value="A3">A3 No enforced reflection wait</option><option value="A4">A4 No behavior notes</option></select></label>
 <label>Question <select id="item"><option value="Q1">Q1</option><option value="Q2">Q2</option><option value="Q3">Q3</option><option value="Q4">Q4</option><option value="Q5">Q5</option></select></label>
 </fieldset>
+
 <section>
-<h2 id="title"></h2><p id="scenario"></p><p>Rate how strongly you agree with the statement in the context of the scenario.</p>
-<div id="ratings"></div>
-<label>Your initial explanation (write this before seeing AI suggestions)<textarea id="own" placeholder="Explain the rating in your own words."></textarea></label>
-<p id="timer" aria-live="polite"></p><button id="generate">Submit initial explanation and continue</button>
+<h2 id="title"></h2>
+<p id="scenario"></p>
+<div class="metric" id="taskPanel">
+<h3>Complete the short task</h3>
+<p id="taskInstruction"></p>
+<div id="taskUI" class="grid"></div>
+<button id="taskDone" type="button">Done with task, continue to rating</button>
+<p class="muted">Your interactions in this fictional task are recorded as task behavior. Do not enter real personal information.</p>
+</div>
+<p>Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. In conditions with a reflection interval, the 15-second interval begins after you select a rating; you can write during the interval.</p>
+<div id="ratings" class="grid"></div>
+<div class="metric">
+<label for="own"><strong>Initial explanation (optional)</strong></label>
+<textarea id="own" placeholder="Write your own explanation if you have one. You do not have to write anything to see suggestions."></textarea>
+<p class="muted">The app records the text sent to the model and the text present immediately before suggestions appear as separate snapshots.</p>
+</div>
+<p id="timer" class="status" aria-live="polite">Select a rating to begin.</p>
+<button id="generateRetry" hidden>Retry generation (development only)</button>
 <div id="suggestions"></div>
-<label id="finalLabel" hidden>Optional final explanation<textarea id="finalText" placeholder="Keep, edit, or replace your explanation."></textarea></label>
-<button id="save" disabled>Save response</button><p id="status" aria-live="polite"></p>
+<div id="finalArea" hidden>
+<label for="finalText"><strong>Final explanation</strong></label>
+<textarea id="finalText" placeholder="Keep, edit, replace, or leave blank. This is your final response."></textarea>
+<h3>Your experience (brief ratings)</h3>
+<p class="muted">These questions measure your experience, not whether the AI generated a good suggestion. Use 1 = strongly disagree and 7 = strongly agree; select N/A where the statement does not apply.</p>
+<div id="outcomes" class="grid"></div>
+<button id="save">Save item response</button>
+</div>
+<p id="status" class="status" aria-live="polite"></p>
 </section>
+
 <script>
 const items={
- Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel website: destination, dates, and total price are shown before confirmation; the cancellation policy is a separate link.",context:"Fictional travel-booking usability scenario. Evaluate understandability from the description. Do not assume the participant personally used this site.",behavior:"In a scripted walkthrough, the user found destination and dates immediately, paused to locate total price, and opened the cancellation policy before continuing."},
- Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library website: title, author, publication year, availability, and pickup location are shown, but reader reviews are absent.",context:"Fictional library catalogue scenario. Evaluate whether the information supports a reservation decision. Do not assume personal use.",behavior:"In a scripted walkthrough, the user checked availability and pickup location, then looked for unavailable reviews before deciding whether to reserve."},
- Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration: after entering an email, a confirmation says a verification link was sent; the resend button is below the message.",context:"Fictional event-registration scenario. Evaluate clarity of the next step. Do not assume personal use.",behavior:"In a scripted walkthrough, the user read the confirmation, checked the inbox, and noticed the resend button only after scrolling."},
- Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page: after Add to order, the basket count changes from 0 to 1, but no nearby confirmation message appears.",context:"Fictional food-ordering scenario. Evaluate feedback after adding an item. Do not assume personal use.",behavior:"In a scripted walkthrough, the user noticed the count change but clicked twice because no message appeared near the item."},
- Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form: fields have labels, required fields have an asterisk, and a message appears at the top when a required field is missing.",context:"Fictional online-form scenario. Evaluate clarity of instructions. Do not assume personal use.",behavior:"In a scripted walkthrough, the user completed labelled fields, missed one required field, and had to scroll up to find the error message."}
+ Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel-booking page.",context:"Usability study of a fictional travel-booking task. Interpret the item in light of the task and displayed process, without assuming experiences not recorded.",task:"Find the total trip price and inspect the cancellation terms before continuing.",taskType:"booking"},
+ Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library catalogue.",context:"Usability study of a fictional library catalogue task. Interpret the item in light of the information shown and actions actually recorded.",task:"Decide whether to reserve a book. You can inspect its availability, pickup details, and the reviews area.",taskType:"library"},
+ Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration.",context:"Usability study of a fictional event-registration task. Interpret the item in light of the displayed confirmation and actions actually recorded.",task:"Work out how to proceed after the page says a verification link was sent.",taskType:"registration"},
+ Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page.",context:"Usability study of a fictional food-ordering task. Interpret the item in light of the feedback displayed after actions.",task:"Add the item to the basket and decide whether the interface makes the result clear.",taskType:"basket"},
+ Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form.",context:"Usability study of a fictional form task. Interpret the item in light of instructions, validation feedback, and actions actually recorded.",task:"Complete the form using a pickup location. The form uses no personal details.",taskType:"form"}
 };
 const scale=["Strongly disagree","Disagree","Somewhat disagree","Neither agree nor disagree","Somewhat agree","Agree","Strongly agree"];
+const outcomeItems=[
+ ["agency","I felt in control of my final explanation."],
+ ["authenticity","My final explanation reflects my own view."],
+ ["helpfulness","The suggestions helped me express my reasoning."],
+ ["influence","The suggestions influenced how I explained my rating."],
+ ["effort","Writing this explanation required mental effort."]
+];
 const $=id=>document.getElementById(id);
-let candidates=[],started=Date.now(),reflectionStarted=null,activeItem=null,initialText="",initialRating=null,shownAt=null;
-for(let n=1;n<=7;n++){const l=document.createElement("label"),r=document.createElement("input");r.type="radio";r.name="rating";r.value=n;l.append(r,document.createTextNode(" "+n+" "+scale[n-1]));$("ratings").append(l)}
-function rating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
-function resetItem(){candidates=[];initialText="";initialRating=null;reflectionStarted=null;shownAt=null;$("own").disabled=false;$("own").value="";$("finalText").value="";$("finalLabel").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="";$("status").textContent="";$("generate").disabled=false;$("save").disabled=true;document.querySelectorAll('input[name="rating"]').forEach(x=>x.checked=false);started=Date.now()}
-function renderItem(){activeItem=items[$("item").value];$("title").textContent=activeItem.title;$("scenario").textContent=activeItem.scenario;resetItem()}
-async function logEvent(type,payload){try{await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,event_type:type,payload:payload||{}})})}catch(e){console.error("event log failed",e)}}
-function showCandidates(){const wrap=$("suggestions");wrap.replaceChildren();const h=document.createElement("h3");h.textContent="Possible rationales";wrap.append(h);candidates.forEach((text,i)=>{const d=document.createElement("div");d.className="candidate";const l=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.id="c"+i;c.addEventListener("change",()=>logEvent(c.checked?"candidate_selected":"candidate_deselected",{candidate_id:"C"+(i+1),candidate_text:text,relative_ms:Date.now()-shownAt}));l.append(c,document.createTextNode(" "+text));d.append(l);wrap.append(d)});shownAt=Date.now();$("finalLabel").hidden=false;$("finalText").value=initialText;$("save").disabled=false;logEvent("suggestions_displayed",{candidate_count:candidates.length,relative_ms:Date.now()-started})}
-$("item").onchange=renderItem;
-$("generate").onclick=async()=>{
- if(!$("pid").value.trim()){$("status").textContent="Enter a synthetic participant code.";return}
- if(!rating()){$("status").textContent="Select a rating first.";return}
- initialRating=rating();initialText=$("own").value.trim();if(initialText.length<5){$("status").textContent="Write a short initial explanation before continuing.";return}
- reflectionStarted=Date.now();$("own").disabled=true;$("generate").disabled=true;
- await logEvent("initial_response_submitted",{rating:initialRating,initial_text:initialText,relative_ms:reflectionStarted-started});
- const condition=$("condition").value,wait=condition==="A3"?0:15;
- if(wait>0){let remaining=wait;$("timer").textContent="Reflection period: "+remaining+" seconds";await new Promise(resolve=>{const tick=()=>{remaining--;$("timer").textContent=remaining>0?"Reflection period: "+remaining+" seconds":"Reflection complete";if(remaining<=0)resolve();else setTimeout(tick,1000)};setTimeout(tick,1000)})}
- const reflectionMs=Date.now()-reflectionStarted;await logEvent("reflection_completed",{required_seconds:wait,actual_ms:reflectionMs});
- $("status").textContent="Generating suggestions...";
+let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
+let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
+for(let n=1;n<=7;n++){
+ const label=document.createElement("label"),radio=document.createElement("input");
+ radio.type="radio";radio.name="rating";radio.value=n;radio.addEventListener("change",()=>beginTrial(n));
+ label.append(radio,document.createTextNode(" "+n+" "+scale[n-1]));$("ratings").append(label);
+}
+for(const [key,question] of outcomeItems){
+ const wrap=document.createElement("label");wrap.className="metric";wrap.htmlFor="outcome-"+key;
+ const title=document.createElement("strong");title.textContent=question;wrap.append(title);
+ const select=document.createElement("select");select.id="outcome-"+key;select.dataset.outcome=key;
+ const empty=document.createElement("option");empty.value="";empty.textContent="Choose a response";select.append(empty);
+ for(let n=1;n<=7;n++){const op=document.createElement("option");op.value=n;op.textContent=n+" - "+scale[n-1];select.append(op)}
+ const na=document.createElement("option");na.value="NA";na.textContent="Not applicable";select.append(na);
+ wrap.append(select);$("outcomes").append(wrap);
+}
+function ratingLabel(n){return n+" - "+scale[n-1]}
+function currentRating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
+function resetItem(){
+ $("generateRetry").hidden=true;
+ if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
+ candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
+ taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
+ $("taskDone").disabled=false;$("taskUI").replaceChildren();
+ $("own").disabled=false;$("own").value="";$("finalText").value="";$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent="Complete the short task, then select a rating.";
+ $("status").textContent="";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
+ document.querySelectorAll("[data-outcome]").forEach(x=>x.value="");
+}
+function renderTask(){
+ $("taskInstruction").textContent=activeItem.task;
+ const surfaces={
+ booking:`<div class="metric"><strong>Trip overview</strong><p>Oslo to Bergen · 2 nights · One passenger</p><p>Total price and cancellation details are available below.</p><button data-action="show_total">Show total price</button><p id="totalReveal" hidden>Total price: NOK 1,200</p><button data-action="view_cancellation">Read cancellation policy</button><p id="cancelReveal" hidden>Cancellation is permitted until 24 hours before departure.</p><button data-action="continue_booking">Continue to booking</button><p id="bookingReveal" hidden>Booking summary opened.</p></div>`,
+ library:`<div class="metric"><strong>Book: Practical Interface Design</strong><p>Author: A. Example · Year: 2024</p><button data-action="check_availability">Check availability</button><p id="availabilityReveal" hidden>Two copies are available.</p><button data-action="check_pickup">Check pickup location</button><p id="pickupReveal" hidden>Pickup: Central Library.</p><button data-action="check_reviews">Look for reader reviews</button><p id="reviewsReveal" hidden>No reader reviews are available.</p><button data-action="reserve_book">Reserve this book</button><p id="reserveReveal" hidden>Reservation request recorded in this prototype.</p></div>`,
+ registration:`<div class="metric"><strong>Registration confirmation</strong><p>We've sent a verification link to the address entered in the previous step.</p><button data-action="open_next_steps">Show next-step instructions</button><p id="nextStepsReveal" hidden>Check the inbox for the verification link. The link expires after 30 minutes.</p><p style="margin-top:1.5rem">Didn't receive the message?</p><button data-action="resend_confirmation">Resend confirmation</button><p id="resendReveal" hidden>A resend request was recorded.</p></div>`,
+ basket:`<div class="metric"><strong>Tomato soup · NOK 89</strong><p>Basket count: <strong id="basketCount">0</strong></p><button data-action="add_to_basket">Add soup to basket</button><p class="muted">The basket count updates, but no confirmation toast is shown.</p></div>`,
+ form:`<div class="metric"><strong>Pickup request</strong><label>Pickup location <select id="pickupSelect"><option value="">Choose a location</option><option value="central">Central Library</option><option value="west">West Library</option></select></label><p class="muted">Location is required. No name, email, or other personal details are requested.</p><button data-action="submit_form">Submit form</button><p id="formMessage" role="status"></p></div>`
+ };
+ $("taskUI").innerHTML=surfaces[activeItem.taskType];
+}
+function describeTaskEvents(){
+ if(!taskEvents.length)return "Observed task behavior: no interaction actions were recorded before the participant marked the task complete.";
+ const labels={show_total:"viewed total price",view_cancellation:"opened cancellation policy",continue_booking:"continued to booking",check_availability:"checked availability",check_pickup:"checked pickup location",check_reviews:"looked for reader reviews",reserve_book:"selected reserve",open_next_steps:"opened next-step instructions",resend_confirmation:"requested another confirmation",add_to_basket:"clicked add to basket",select_pickup_location:"selected a pickup location",submit_form:"submitted the form",validation_error:"encountered a required-field validation message"};
+ const counts={};for(const e of taskEvents)counts[e.action]=(counts[e.action]||0)+1;
+ return "Observed task behavior: "+Object.entries(counts).map(([action,count])=>labels[action]+" ("+count+(count===1?" time)":" times)")).join("; ")+".";
+}
+async function recordTaskAction(action,extra={}){
+ const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
+}
+function renderItem(){activeItem=items[$("item").value];$("title").textContent=activeItem.title;$("scenario").textContent=activeItem.scenario;resetItem();renderTask()}
+$("taskUI").addEventListener("click",async(event)=>{
+ const button=event.target.closest("button[data-action]");if(!button||!activeItem||taskFinished)return;
+ const action=button.dataset.action;
+ if(action==="show_total")$("totalReveal").hidden=false;
+ if(action==="view_cancellation")$("cancelReveal").hidden=false;
+ if(action==="continue_booking")$("bookingReveal").hidden=false;
+ if(action==="check_availability")$("availabilityReveal").hidden=false;
+ if(action==="check_pickup")$("pickupReveal").hidden=false;
+ if(action==="check_reviews")$("reviewsReveal").hidden=false;
+ if(action==="reserve_book")$("reserveReveal").hidden=false;
+ if(action==="open_next_steps")$("nextStepsReveal").hidden=false;
+ if(action==="resend_confirmation")$("resendReveal").hidden=false;
+ if(action==="add_to_basket"){taskState.basketCount++;$("basketCount").textContent=String(taskState.basketCount)}
+ if(action==="submit_form"){
+  const pickup=$("pickupSelect").value;
+  await recordTaskAction("submit_form",{pickup_selected:Boolean(pickup)});
+  if(!pickup){$("formMessage").textContent="Please select a pickup location.";await recordTaskAction("validation_error",{field:"pickup_location"})}
+  else $("formMessage").textContent="Form submitted successfully.";
+  return;
+ }
+ await recordTaskAction(action);
+});
+$("taskUI").addEventListener("change",async(event)=>{
+ if(event.target.id==="pickupSelect"&&!taskFinished){
+  await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});
+ }
+});
+$("taskDone").addEventListener("click",async()=>{
+ if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;
+ $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
+ const summary=describeTaskEvents();
+ await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,relative_ms:Math.round(performance.now()-taskStarted)});
+ $("timer").textContent="Task recorded. Select a rating. You may write an explanation or leave it blank.";
+});
+async function logEvent(type,payload={}){
+ try{await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,event_type:type,payload})})}
+ catch(e){console.error("event log failed",e);$("status").textContent="Warning: an event could not be logged. Do not use this session as research data."}
+}
+function elapsed(){return trialStarted===null?0:Math.round(performance.now()-trialStarted)}
+function showCandidates(){
+ const wrap=$("suggestions");wrap.replaceChildren();
+ const h=document.createElement("h3");h.textContent="Optional rationale suggestions";wrap.append(h);
+ candidates.forEach((text,i)=>{
+  const d=document.createElement("div");d.className="candidate";
+  const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.id="candidate-"+i;
+  check.addEventListener("change",()=>logEvent(check.checked?"candidate_selected":"candidate_deselected",{candidate_id:"C"+(i+1),candidate_text:text,relative_ms:elapsed()}));
+  label.append(check,document.createTextNode(" "+text));d.append(label);wrap.append(d);
+ });
+ shownAt=performance.now();preDisplayText=$("own").value;
+ $("own").disabled=true;$("finalText").value=preDisplayText;$("finalArea").hidden=false;
+ logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
+}
+async function requestGeneration(){
+ if(trialSaved||!initialRating||trialBusy)return;
+ $("generateRetry").hidden=true;
+ trialBusy=true;$("timer").textContent="Generating optional suggestions...";
+ generationStartedAt=performance.now();modelInputText=$("own").value;
+ await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
  try{
-  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),condition:condition,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:activeItem.behavior,self_input:initialText})});
-  if(!res.ok)throw Error("Generation request failed");const data=await res.json();candidates=data.rationales;
+  const req={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:modelInputText};
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(req)});
+  if(!res.ok)throw Error("Generation request failed");
+  const data=await res.json();generationMs=data.generation_ms;candidates=data.rationales;
+  showCandidates();
+  $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
+  await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
   if(data.generator&&data.generator.provider==="mock")$("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
-  await logEvent("generation_completed",{generation_ms:data.generation_ms,generator:data.generator,reflection_ms:reflectionMs});showCandidates();
-  $("status").textContent=data.generator&&data.generator.provider==="mock"?"MOCK OUTPUT: development testing only. Suggestions ready.":"Suggestions ready. Select any that are useful, then edit or replace your explanation.";
- }catch(e){$("status").textContent="Generation failed. Record the failure and retry only according to the study protocol.";await logEvent("generation_failed",{message:String(e).slice(0,300)});$("generate").disabled=false}
-};
-$("save").onclick=async()=>{
- if(initialRating===null){$("status").textContent="Submit an initial explanation first.";return}
- const selected=candidates.filter((_,i)=>$("c"+i)&&$("c"+i).checked),ignored=candidates.filter((_,i)=>!$("c"+i)||!$("c"+i).checked);
- const payload={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,self_input:initialText,final_text:$("finalText").value,selected_rationales:selected,rejected_rationales:[],ignored_rationales:ignored,elapsed_ms:Date.now()-started,reflection_ms:reflectionStarted?Date.now()-reflectionStarted:0};
+ }catch(e){
+  $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
+  $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
+  $("generateRetry").hidden=false;await logEvent("generation_failed",{message:String(e).slice(0,300),relative_ms:elapsed()});
+ }finally{trialBusy=false}
+}
+async function beginTrial(n){
+ if(trialStarted!==null||trialBusy||trialSaved)return;
+ if(!$("pid").value.trim()){$("status").textContent="Enter a synthetic participant code.";return}
+ initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
+ await logEvent("rating_submitted",{rating:n,relative_ms:0});
+ const required=($("condition").value==="A3")?0:15;
+ const waitStart=performance.now();reflectionWaitMs=required*1000;
+ if(required===0){
+  $("timer").textContent="No enforced reflection wait. Suggestions are being requested immediately; model generation time is measured separately.";
+  await requestGeneration();return;
+ }
+ let remaining=required;$("timer").textContent="Reflection interval: "+remaining+" seconds. You may write or leave the explanation blank.";
+ timerHandle=setInterval(async()=>{
+  remaining--;if(remaining>0){$("timer").textContent="Reflection interval: "+remaining+" seconds. You may write or leave the explanation blank.";return}
+  clearInterval(timerHandle);timerHandle=null;reflectionWaitMs=Math.round(performance.now()-waitStart);
+  await logEvent("reflection_wait_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
+  await requestGeneration();
+ },1000);
+}
+$("own").addEventListener("input",()=>{
+ if(trialStarted!==null&&firstCharacterAt===null&&$("own").value.length>0){
+  firstCharacterAt=performance.now();logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
+ }
+});
+$("item").addEventListener("change",renderItem);
+$("condition").addEventListener("change",()=>{if(trialStarted!==null&&!trialSaved){$("status").textContent="Condition changes reset an unsaved synthetic trial.";renderItem()}});
+$("save").addEventListener("click",async()=>{
+ if(initialRating===null||shownAt===null||trialSaved){$("status").textContent="Complete a trial with suggestions shown before saving.";return}
+ const selected=candidates.filter((_,i)=>$("candidate-"+i)&&$("candidate-"+i).checked);
+ const notSelected=candidates.filter((_,i)=>!$("candidate-"+i)||!$("candidate-"+i).checked);
+ const outcomeRatings={};
+ document.querySelectorAll("[data-outcome]").forEach(select=>{outcomeRatings[select.dataset.outcome]=select.value===""?null:(select.value==="NA"?"NA":Number(select.value))});
+ const payload={participant_code:$("pid").value.trim(),condition:$("condition").value,item_id:$("item").value,item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,pre_display_text:preDisplayText,final_text:$("finalText").value,selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,time_to_first_character_ms:firstCharacterAt===null?null:Math.round(firstCharacterAt-trialStarted),reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed()};
  const response=await fetch("/api/response",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
- if(response.ok){await logEvent("item_completed",{total_elapsed_ms:payload.elapsed_ms,selected_count:selected.length,ignored_count:ignored.length});$("status").textContent="Response saved. For this prototype, change the item manually to continue.";$("save").disabled=true}else{$("status").textContent="Save failed."}
-};
+ if(response.ok){
+  const data=await response.json();trialSaved=true;
+  await logEvent("item_completed",{total_elapsed_ms:payload.elapsed_ms,rationale_participation:data.derived.rationale_participation,final_text_present:data.derived.final_text_present,selected_count:selected.length,not_selected_count:notSelected.length,relative_ms:elapsed()});
+  $("save").disabled=true;$("status").textContent="Response saved. This prototype supports one item at a time; use the researcher controls to continue synthetic testing.";
+ }else{$("status").textContent="Save failed. Do not assume the response was recorded."}
+});
+$("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
 renderItem();
 </script>
 </body></html>

@@ -25,3 +25,16 @@ jobs:
           cache-dependency-path: projects/rationalizer-ablation-study/pyproject.toml
       - run: python -m pip install -e ".[dev]"
       - run: pytest -q
+      - name: Extract browser script
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("rationalizer_app/static/index.html").read_text(encoding="utf-8")
+          match = re.search(r"<script>(.*?)</script>", html, flags=re.S)
+          if not match:
+              raise SystemExit("No inline script found")
+          Path("/tmp/rationalizer-study-app.js").write_text(match.group(1), encoding="utf-8")
+          PY
+      - name: Check browser JavaScript syntax
+        run: node --check /tmp/rationalizer-study-app.js

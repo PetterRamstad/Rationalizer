@@ -1,6 +1,6 @@
 from rationalizer_app.conditions import CONDITIONS, get_condition
 from rationalizer_app.generator import build_prompt
-from rationalizer_app.schemas import GenerateRequest
+from rationalizer_app.schemas import GenerateRequest, SaveResponseRequest
 
 
 def sample_request():
@@ -62,3 +62,23 @@ def test_a4_omits_behavior_notes():
 
 def test_prompt_asks_for_three_candidates():
     assert "exactly three" in build_prompt(sample_request(), get_condition("A0"))
+
+
+def test_participant_may_leave_initial_explanation_blank():
+    req = GenerateRequest(
+        participant_code="SYNTHETIC-002", condition="A0", item_id="Q1",
+        item_text="Statement", rating=4
+    )
+    assert req.self_input == ""
+
+
+def test_response_supports_user_effect_measures_and_optional_text():
+    req = SaveResponseRequest(
+        participant_code="SYNTHETIC-003", condition="A1", item_id="Q1",
+        item_text="Statement", rating=4, self_input_to_model="",
+        pre_display_text="", final_text="", outcome_ratings={"agency": 5},
+        time_to_first_character_ms=None, reflection_wait_ms=15000,
+        generation_ms=800, elapsed_ms=18000
+    )
+    assert req.outcome_ratings["agency"] == 5
+    assert req.final_text == ""
