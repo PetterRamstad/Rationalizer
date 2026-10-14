@@ -6,3 +6,4 @@ data/
 *.sqlite3
 exports/
 *.csv.tmp
+rationalizer_ablation_study.egg-info*
