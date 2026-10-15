@@ -1,0 +1,40 @@
+from fastapi.testclient import TestClient
+
+from rationalizer_app.main import app
+
+
+def test_frontend_assets_are_external_and_served():
+    with TestClient(app) as client:
+        page = client.get("/")
+        css = client.get("/static/css/app.css")
+        js = client.get("/static/js/app.js")
+
+    assert page.status_code == 200
+    assert '<link rel="stylesheet" href="/static/css/app.css">' in page.text
+    assert '<script src="/static/js/app.js" defer></script>' in page.text
+    assert "<style>" not in page.text
+    assert "<script>" not in page.text
+    assert css.status_code == 200
+    assert ".app-shell" in css.text
+    assert "@media(max-width:440px)" in css.text
+    assert "focus-visible" in css.text
+    assert js.status_code == 200
+    assert "function showTransition" in js.text
+    assert 'const required=15' in js.text
+
+
+def test_frontend_keeps_study_mechanics_and_response_fields():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert "You may leave your initial explanation blank" in page
+    assert "Your experience (brief ratings)" in page
+    assert "Rationalizer user-effects study prototype" in page
+    assert "const required=15" in js
+    assert 'CONDITION_INFO[activeTrial.condition_code].guided_reflection' in js
+    assert 'pre_display_text:preDisplayText' in js
+    assert 'final_text:$("finalText").value' in js
+    assert 'selected_rationales:selected' in js
+    assert 'outcome_ratings:outcomeRatings' in js
+    assert 'task_actions:taskEvents' in js
