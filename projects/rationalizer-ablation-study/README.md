@@ -134,7 +134,7 @@ Automated tests use a fake HTTP response to verify the Ollama request contract w
 - The behavior summary is based on a simplified web microtask, not a reproduction of Rationalizer's original Notetaker/mixed-reality setting.
 - User-experience questions are project-specific and unvalidated unless replaced by suitable cited measures.
 - The researcher plans to rate rationale content alone; that introduces potential evaluator bias. Treat content ratings as exploratory and document the lack of inter-rater reliability.
-- The local model has not been chosen or validated. Do not freeze model prompts or analyze model-dependent results until it is.
+- The selected exact tag `llama3.2:3b` passed one local synthetic smoke test, but the model and prompts are not frozen or validated for research. Do not analyze model-dependent results until the research configuration and output quality checks are formally reviewed.
 - Power analysis, final item-bank validation, institutional approval requirements, main study, participant analysis and final report are not complete.
 
 See `study/development_roadmap.md` and `study/design_decisions_and_open_issues.md` for the next steps and current deadline plan.
