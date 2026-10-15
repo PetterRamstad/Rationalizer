@@ -38,7 +38,7 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert 'final_text:$("finalText").value' in js
     assert 'selected_rationales:selected' in js
     assert 'outcome_ratings:outcomeRatings' in js
-    assert 'task_actions:taskEvents' in js
+    assert 'task_actions:reviewMode?(original.task_actions||[]):taskEvents' in js
 
 
 def test_question_and_rating_are_presented_only_after_task_completion():
