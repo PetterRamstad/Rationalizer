@@ -33,10 +33,14 @@ let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.re
 let CONDITION_INFO={};
 for(let n=1;n<=7;n++){
  const label=document.createElement("label"),radio=document.createElement("input");
+ const number=document.createElement("span"),description=document.createElement("span");
  label.className="rating-option";
+ number.className="rating-number";number.textContent=String(n);
+ description.className="rating-description";description.textContent=scale[n-1];
  radio.type="radio";radio.name="rating";radio.value=n;radio.id="rating-"+n;
+ radio.setAttribute("aria-label",n+" - "+scale[n-1]);
  radio.addEventListener("change",()=>beginTrial(n));
- label.append(radio,document.createTextNode(" "+n+" "+scale[n-1]));$("ratings").append(label);
+ label.append(radio,number,description);$("ratings").append(label);
 }
 for(const [key,question] of outcomeItems){
  const group=document.createElement("fieldset");group.className="outcome-card";
