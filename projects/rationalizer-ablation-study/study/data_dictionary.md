@@ -17,7 +17,12 @@ Collect only fields allowed by the approved protocol. Use pseudonymous codes and
 - `timestamp_utc`: server-side event time.
 - `event_type`: event kind such as `task_action`, `task_completed`, `rating_submitted`, `reflection_interval_started`, `reflection_interval_completed`, `model_input_snapshot`, `generation`, `suggestions_displayed`, `candidate_selected`, `candidate_deselected`, `response`, or `session_feedback`.
 - `payload_json`: event-specific fields. Some values contain user text, so access and retention must be controlled.
-- `task_actions`: ordered interaction events captured during the small prototype task.
+- `task_actions`: ordered interaction events captured during the small prototype task, including relevant event-specific state such as selected options, decision values, basket totals, field selections and validation/submission outcomes.
+- `participant_advanced`: true when the participant presses the transition button; this is not itself evidence of task-goal achievement.
+- `goal_criteria`: human-readable description of the task-specific rule used for the implementation-level completion check.
+- `goal_achieved`: Boolean derived from the prototype task’s deterministic state and logged actions; it is not a validated usability or competence score.
+- `goal_status`: `observed_achieved` or `not_observed` according to the task-specific rule. Do not interpret `not_observed` as proof the participant failed or lacked understanding.
+- `result_state`: structured, task-specific end state, e.g. selected trip/policy, library decision, registration decision, basket count and total, or form validation/submission status.
 - `behavior_notes_text_to_model`: summary of observed actions passed to the model in A0-A3; omitted from A4. A4 still logs the task actions for behavioral analysis.
 - `prompt_template_version` and `prompt_sha256`: allow a condition-fidelity audit without storing a second copy of the rendered prompt.
 

@@ -63,12 +63,12 @@ def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
     assert response.status_code == 200
     assert "user-effects study prototype" in response.text
     assert "Start / resume session" in response.text
-    assert "You can write a few words in your own time, or leave the explanation empty." in response.text
+    assert "Choose how much you agree with the statement. An explanation is optional." in response.text
     assert "A moment to reflect." in response.text
-    assert 'id="taskGoal"' in response.text
+    assert 'id="taskGoal"' not in response.text
     script = client.get("/static/js/app.js")
     assert script.status_code == 200
-    assert 'textContent="Task goal: "+activeItem.goal' in script.text
+    assert 'textContent="Task goal: "+activeItem.goal' not in script.text
     assert "condition selector is a researcher control" not in response.text
     assert 'id="condition"' not in response.text
     assert 'id="item"' not in response.text
