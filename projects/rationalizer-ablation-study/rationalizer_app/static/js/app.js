@@ -42,7 +42,7 @@ for(const [key,question] of outcomeItems){
  const options=document.createElement("div");options.className="outcome-options";
  for(let n=1;n<=7;n++){
   const label=document.createElement("label");label.className="outcome-option";
-  const radio=document.createElement("input");radio.type="radio";radio.name="outcome-"+key;radio.value=String(n);radio.dataset.outcome=key;radio.id="outcome-"+key+"-"+n;
+  const radio=document.createElement("input");radio.type="radio";radio.name="outcome-"+key;radio.value=String(n);radio.dataset.outcome=key;radio.id="outcome-"+key+"-"+n;radio.setAttribute("aria-label",n+" - "+scale[n-1]);
   const text=document.createElement("span");text.textContent=String(n);
   label.append(radio,text);options.append(label);
  }
