@@ -361,3 +361,136 @@ def test_cancel_active_speculative_generation_cancels_inflight_task(monkeypatch,
             ]
 
     asyncio.run(run())
+
+
+def _configure_test_admin(monkeypatch, *, enabled=True):
+    monkeypatch.setattr(
+        main,
+        "settings",
+        SimpleNamespace(
+            admin_username="study-admin" if enabled else "",
+            admin_password="test-only-password" if enabled else "",
+            admin_session_secret=("test-secret-" * 5) if enabled else "",
+        ),
+    )
+
+
+def test_admin_api_requires_login_and_is_disabled_without_environment_credentials(client, monkeypatch):
+    _configure_test_admin(monkeypatch, enabled=False)
+    status = client.get("/api/admin/status")
+    assert status.status_code == 200
+    assert status.json()["enabled"] is False
+    assert status.json()["authenticated"] is False
+
+    private = client.get("/api/admin/participants")
+    assert private.status_code == 401
+    login = client.post("/api/admin/login", json={
+        "username": "study-admin", "password": "test-only-password"
+    })
+    assert login.status_code == 503
+
+
+def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(client, monkeypatch):
+    _configure_test_admin(monkeypatch)
+    synthetic = "SYNTHETIC-ADMIN-RESET"
+    started = client.post("/api/session/start", json={"participant_code": synthetic})
+    assert started.status_code == 200
+    first_trial = started.json()["schedule"][0]
+    saved = client.post("/api/response", json=_save_payload(
+        synthetic, first_trial, rating=5, final_text="Synthetic final answer"
+    ))
+    assert saved.status_code == 200
+
+    real_code = "REAL-PARTICIPANT-01"
+    real_session = client.post("/api/session/start", json={"participant_code": real_code})
+    assert real_session.status_code == 200
+
+    unauthenticated = client.get("/api/admin/participants")
+    assert unauthenticated.status_code == 401
+    bad_login = client.post("/api/admin/login", json={
+        "username": "study-admin", "password": "wrong-password"
+    })
+    assert bad_login.status_code == 401
+    good_login = client.post("/api/admin/login", json={
+        "username": "study-admin", "password": "test-only-password"
+    })
+    assert good_login.status_code == 200
+    assert good_login.json()["authenticated"] is True
+
+    overview = client.get("/api/admin/participants")
+    assert overview.status_code == 200
+    target = next(p for p in overview.json()["participants"] if p["participant_code"] == synthetic)
+    assert target["is_test_account"] is True
+    assert target["responses_saved"] == 1
+    assert target["next_index"] == 1
+
+    detail_response = client.get("/api/admin/participants/" + synthetic)
+    assert detail_response.status_code == 200
+    detail = detail_response.json()
+    assert detail["responses"][0]["payload"]["rating"] == 5
+    assert detail["responses"][0]["payload"]["final_text"] == "Synthetic final answer"
+    assert all("admin" not in route for route in ["/api/admin/participants/" + synthetic + "/answer"])
+
+    invalid_confirmation = client.post(
+        "/api/admin/participants/" + synthetic + "/reset",
+        json={"confirmation": "not the required phrase"},
+    )
+    assert invalid_confirmation.status_code == 400
+    assert client.get("/api/session/" + synthetic).status_code == 200
+
+    forbidden_reset = client.post(
+        "/api/admin/participants/" + real_code + "/reset",
+        json={"confirmation": "RESET " + real_code},
+    )
+    assert forbidden_reset.status_code == 403
+    assert client.get("/api/session/" + real_code).status_code == 200
+
+    reset = client.post(
+        "/api/admin/participants/" + synthetic + "/reset",
+        json={"confirmation": "RESET " + synthetic},
+    )
+    assert reset.status_code == 200
+    assert reset.json()["reset"] is True
+    assert reset.json()["events_deleted"] >= 1
+    assert client.get("/api/session/" + synthetic).status_code == 404
+    audit = client.get("/api/admin/audit")
+    assert audit.status_code == 200
+    entry = next(row for row in audit.json()["entries"] if row["target_participant_code"] == synthetic)
+    assert entry["admin_username"] == "study-admin"
+    assert entry["action"] == "reset_test_participant"
+
+
+def test_participant_can_revise_a_saved_response_without_changing_task_history_or_progress(client):
+    participant = "SYNTH-REVISION-001"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    trial = started.json()["schedule"][0]
+    original = _save_payload(
+        participant, trial, rating=3, final_text="Original text",
+        task_actions=[{"action": "original_task_action"}], task_duration_ms=1234,
+    )
+    saved = client.post("/api/response", json=original)
+    assert saved.status_code == 200
+    assert saved.json()["session"]["next_index"] == 1
+
+    revised_request = _save_payload(
+        participant, trial, rating=6, final_text="Corrected text",
+        task_actions=[{"action": "should_not_replace_task_history"}], task_duration_ms=9999,
+    )
+    revised = client.post("/api/response/revise", json=revised_request)
+    assert revised.status_code == 200
+    assert revised.json()["revised"] is True
+    assert revised.json()["revision_number"] == 1
+    assert revised.json()["supersedes_event_id"] >= 1
+    assert revised.json()["session"]["next_index"] == 1
+
+    history = client.get("/api/session/" + participant + "/responses")
+    assert history.status_code == 200
+    response = history.json()["responses"][0]
+    assert response["event_type"] == "response_revision"
+    assert response["payload"]["rating"] == 6
+    assert response["payload"]["final_text"] == "Corrected text"
+    assert response["payload"]["task_actions"] == [{"action": "original_task_action"}]
+    assert response["payload"]["task_duration_ms"] == 1234
+    rows = _export_event_rows(client, participant)
+    assert len([row for row in rows if row["event_type"] == "response"]) == 1
+    assert len([row for row in rows if row["event_type"] == "response_revision"]) == 1
