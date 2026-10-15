@@ -266,6 +266,7 @@ async function startOrResumeSession(){
   const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
   if(!response.ok)throw new Error("Could not start/resume session.");
   sessionData=await response.json();sessionStarted=true;
+  await refreshSavedResponses();
   $("sessionStatus").className="notice notice--info session-status";
   $("pid").disabled=true;
   $("startSession").textContent="Session loaded";
@@ -434,10 +435,34 @@ async function completeReflectionInterval(guided,waitStart){
  else{await finalizeSpeculativeGeneration()}
 }
 async function beginTrial(n){
- if(trialStarted!==null||trialBusy||trialSaved)return;
+ if(!sessionStarted||!activeTrial||!taskFinished)return;
+ if(reviewMode&&loadedReviewResponse){
+  if(initialRating!==n){
+   const previous=initialRating;initialRating=n;
+   $("status").className="review-mode-notice";
+   $("status").textContent="Rating changed from "+previous+" to "+n+". Save the revision to keep this correction.";
+  }
+  return;
+ }
+ if(trialStarted!==null){
+  if(intervalElapsed||shownAt!==null||trialBusy||trialSaved||n===initialRating)return;
+  const previous=initialRating;initialRating=n;
+  void logEvent("rating_corrected",{previous_rating:previous,corrected_rating:n,relative_ms:elapsed()});
+  await cancelSpeculativeGeneration();
+  if(!participantStartedWriting){
+   speculativeInvalidated=false;speculativeData=null;speculativeError=null;
+   speculativeGenerationId=null;generationAbortController=null;speculativeCancelPromise=Promise.resolve();
+   startSpeculativeGeneration();
+  }
+  $("timer").textContent="Rating updated. Your original 15-second interval continues.";
+  announce("Rating updated. The reflection interval has not been restarted.");
+  return;
+ }
+ if(trialBusy||trialSaved)return;
  if(!sessionStarted||!activeTrial||!taskFinished){$("status").textContent="Start a session and finish the assigned task first.";return}
  $("transitionNotice").hidden=true;
- initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
+ initialRating=n;trialStarted=performance.now();
+ document.querySelectorAll('input[name="rating"]').forEach(x=>{x.disabled=false;x.checked=Number(x.value)===n});
  $("own").disabled=false;
  const required=15,guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection,waitStart=performance.now();
  reflectionWaitMs=required*1000;participantStartedWriting=false;speculativeInvalidated=false;intervalElapsed=false;speculativeFinalizeStarted=false;
@@ -455,6 +480,7 @@ async function beginTrial(n){
   remaining--;
   if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
   clearInterval(timerHandle);timerHandle=null;intervalElapsed=true;
+  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
   void completeReflectionInterval(guided,waitStart);
  },1000);
 }
