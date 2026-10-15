@@ -44,6 +44,12 @@
       <p id="trialLabel" class="muted"></p>
     </div>
   </div>
+  <nav id="trialNavigation" class="trial-navigation" aria-label="Task navigation">
+    <button id="previousTrial" type="button">← Previous task</button>
+    <p id="navigationStatus" aria-live="polite">Task 1 of 5</p>
+    <button id="nextTrial" type="button">Next task →</button>
+    <button id="returnSessionSummary" class="secondary" type="button" hidden>Return to session summary</button>
+  </nav>
 <div class="task-panel" id="taskPanel">
 <p class="eyebrow task-overline">01 / Explore</p>
 <h3>Start with the experience.</h3>
@@ -87,7 +93,8 @@
   <div class="completion-mark" aria-hidden="true">✓</div>
   <p class="eyebrow">Session complete</p>
   <h2 id="sessionCompleteTitle">All five trials are saved</h2>
-  <p>Your trial responses have been saved. Please complete the final session feedback below.</p>
+  <p>Your trial responses have been saved. You can review or revise your own saved answers before submitting final session feedback.</p>
+  <button id="reviewResponses" class="primary" type="button">Review or revise responses</button>
 </section>
 <section id="sessionFeedback" class="feedback-panel" hidden>
 <h2>Final session feedback</h2>
