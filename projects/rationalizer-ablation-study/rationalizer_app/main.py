@@ -33,8 +33,10 @@ from .storage import (
     get_current_trial,
     get_or_create_session,
     get_session,
+    get_session_responses,
     log_event,
     reset_test_participant,
+    revise_session_response,
     save_session_response,
 )
 
@@ -303,6 +305,13 @@ def read_session(participant_code: str):
     return session
 
 
+@app.get("/api/session/{participant_code}/responses")
+def read_session_responses(participant_code: str):
+    if get_session(participant_code) is None:
+        raise HTTPException(status_code=404, detail="Session not found.")
+    return {"responses": get_session_responses(participant_code)}
+
+
 @app.post("/api/event")
 def api_event(req: EventRequest):
     # Every trial event must match the server-owned schedule. The participant
@@ -460,6 +469,48 @@ def api_response(req: SaveResponseRequest):
             "participation_category": payload["participation_category"],
             "final_text_present": payload["final_text_present"],
             "selected_suggestion_count": payload["selected_suggestion_count"],
+        },
+        "session": session,
+    }
+
+
+@app.post("/api/response/revise")
+def revise_response(req: SaveResponseRequest):
+    """Save a participant correction as an auditable revision; admin APIs do not use this route."""
+    try:
+        condition = get_condition(req.condition)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    payload = req.model_dump()
+    selected = payload["selected_rationales"]
+    final_text = payload["final_text"].strip()
+    payload["rationale_participation"] = bool(final_text or selected)
+    payload["final_text_present"] = bool(final_text)
+    payload["self_input_before_suggestions_present"] = bool(payload["pre_display_text"].strip())
+    payload["selected_suggestion_count"] = len(selected)
+    payload["not_selected_suggestion_count"] = len(payload["not_selected_rationales"])
+    payload["participation_category"] = (
+        "both" if final_text and selected else
+        "self_text_only" if final_text else
+        "suggestions_only" if selected else
+        "none"
+    )
+    try:
+        session, revision_number, supersedes_event_id, revised_payload = revise_session_response(
+            req.participant_code, req.condition, req.item_id, payload
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {
+        "saved": True,
+        "revised": True,
+        "revision_number": revision_number,
+        "supersedes_event_id": supersedes_event_id,
+        "derived": {
+            "rationale_participation": revised_payload["rationale_participation"],
+            "participation_category": revised_payload["participation_category"],
+            "final_text_present": revised_payload["final_text_present"],
+            "selected_suggestion_count": revised_payload["selected_suggestion_count"],
         },
         "session": session,
     }
