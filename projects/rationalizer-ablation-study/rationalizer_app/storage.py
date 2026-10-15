@@ -282,12 +282,10 @@ def admin_participant_detail(participant_code: str):
             return None
         for row in event_rows:
             try:
-                row["payload"] = json.loads(row.pop("payload_json"))
+                row["payload"] = json.loads(row["payload_json"])
             except (TypeError, json.JSONDecodeError):
                 row["payload"] = {}
         latest_responses = _latest_response_rows(event_rows)
-        for response in latest_responses:
-            response["payload"] = json.loads(response["payload_json"])
             gen_rows = [
                 row for row in event_rows
                 if row["condition_code"] == response["condition_code"]
