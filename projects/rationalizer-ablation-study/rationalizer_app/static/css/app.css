@@ -256,3 +256,11 @@ button.secondary { border-color: var(--line); background: rgba(255,255,255,.65);
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
+/* Small editorial refinements: numbered sections, tactile focus and quieter input affordances. */
+.task-overline { margin-bottom: 9px; }
+.optional-note { color: var(--quiet); font-weight: 450; font-size: .9em; }
+.rating-scale label:has(input:focus-visible) { outline: 3px solid rgba(54,91,169,.6); outline-offset: 3px; }
+.rating-description { max-width: 100%; }
+#taskDone { gap: 7px; }
+#taskDone span { display: inline-block; transition: transform .2s ease; }
+#taskDone:hover:not(:disabled) span { transform: translate(2px,-2px); }
