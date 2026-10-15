@@ -276,12 +276,21 @@ def revise_session_response(participant_code: str, condition: str, item_id: str,
             "suggestions_only" if selected else
             "none"
         )
-        revision_number = 1 + sum(
+        existing_revision_numbers = [
             int(json.loads(row["payload_json"]).get("revision_number", 0))
             for row in existing_rows if row["event_type"] == "response_revision"
-        )
+        ]
+        revision_number = max(existing_revision_numbers, default=0) + 1
         revised["revision_number"] = revision_number
         revised["supersedes_event_id"] = int(previous["event_id"])
+        revised["rating_before_revision"] = previous_payload.get("rating")
+        revised["changed_fields"] = [
+            field for field in (
+                "rating", "pre_display_text", "final_text", "selected_rationales",
+                "not_selected_rationales", "outcome_ratings",
+            )
+            if previous_payload.get(field) != revised.get(field)
+        ]
         revised["revision_note"] = "Participant corrected their saved response; original event retained."
         _insert_event(conn, participant_code, condition, item_id, "response_revision", revised)
         row = conn.execute("SELECT * FROM sessions WHERE participant_code = ?", (participant_code,)).fetchone()
