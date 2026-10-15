@@ -60,7 +60,7 @@ def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
         js = client.get("/static/js/app.js").text
 
     assert "startSpeculativeGeneration();" in js
-    assert "speculative:true" in js
+    assert 'generationRequest("",generationId,true)' in js
     assert 'fetch("/api/generate/cancel"' in js
     assert "participantStartedWriting=true;" in js
     assert 'fetch("/api/generate/commit"' in js
