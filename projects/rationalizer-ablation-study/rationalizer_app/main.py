@@ -365,7 +365,7 @@ async def api_generate(req: GenerateRequest):
             "behavior_notes_supplied_to_prompt": condition.behavior_notes and bool(req.behavior_notes),
             "behavior_notes_text_to_model": req.behavior_notes if condition.behavior_notes else None,
             "self_input_to_model": req.self_input,
-            "prompt_template_version": "user-effects-0.5", "prompt_sha256": prompt_digest,
+            "prompt_template_version": "user-effects-0.6", "prompt_sha256": prompt_digest,
         }
         result = {"rationales": rationales, "generation_ms": elapsed, "generator": meta}
         if speculative:
