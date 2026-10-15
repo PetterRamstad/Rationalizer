@@ -101,7 +101,7 @@ def test_admin_page_and_assets_are_served_but_admin_data_requires_authentication
     assert "refreshParticipants" in js.text
     assert "/api/admin/participants/" in js.text
     assert status.status_code == 200
-    assert status.json()["ready_for_research"] if "ready_for_research" in status.json() else True
+    assert status.json()["authenticated"] is False
     assert participants.status_code == 401
 
 
@@ -117,4 +117,4 @@ def test_frontend_allows_rating_correction_and_previous_task_revision():
     assert "Rating updated. Your original 15-second interval continues." in js
     assert '"/api/response/revise"' in js
     assert "showTrialAtPosition" in js
-    assert "response_revision" not in js or "Save response revision" in js
+    assert "Save response revision" in js
