@@ -330,6 +330,46 @@ def _latest_response_rows(events):
     return list(latest.values())
 
 
+def get_session_responses(participant_code: str):
+    """Return the latest saved response or revision for each assigned task."""
+    conn = connect()
+    try:
+        event_rows = [
+            dict(row) for row in conn.execute(
+                """SELECT * FROM events
+                WHERE participant_code = ? AND event_type IN ('response', 'response_revision', 'generation')
+                ORDER BY event_id""",
+                (participant_code,),
+            ).fetchall()
+        ]
+        for row in event_rows:
+            try:
+                row["payload"] = json.loads(row["payload_json"])
+            except (TypeError, json.JSONDecodeError):
+                row["payload"] = {}
+        latest_responses = _latest_response_rows(event_rows)
+        results = []
+        for response in latest_responses:
+            generation_rows = [
+                row for row in event_rows
+                if row["event_type"] == "generation"
+                and row["condition_code"] == response["condition_code"]
+                and row["item_id"] == response["item_id"]
+            ]
+            results.append({
+                "event_id": response["event_id"],
+                "timestamp_utc": response["timestamp_utc"],
+                "condition_code": response["condition_code"],
+                "item_id": response["item_id"],
+                "event_type": response["event_type"],
+                "payload": response["payload"],
+                "candidate_rationales": generation_rows[-1]["payload"].get("rationales", []) if generation_rows else [],
+            })
+        return results
+    finally:
+        conn.close()
+
+
 def admin_list_participants():
     """Read-only participant overview for an authenticated admin."""
     conn = connect()
@@ -409,6 +449,7 @@ def admin_participant_detail(participant_code: str):
             except (TypeError, json.JSONDecodeError):
                 row["payload"] = {}
         latest_responses = _latest_response_rows(event_rows)
+        for response in latest_responses:
             gen_rows = [
                 row for row in event_rows
                 if row["condition_code"] == response["condition_code"]
