@@ -37,8 +37,9 @@ def build_prompt(req: GenerateRequest, condition) -> str:
         lines.append("Participant's own explanation: " + self_input)
         if condition.prioritize_self_input:
             lines.append(
-                "Grounding rule: treat the participant's own explanation as the primary anchor. "
-                "Preserve its central meaning and stance in all three candidates. Other supplied "
+                "Give explicit priority to the participant's own explanation when present. Treat it as the "
+                "primary anchor and preserve its central meaning and stance in all three candidates. "
+                "Other supplied "
                 "evidence may clarify it, but must not replace it or add unsupported reasons."
             )
             lines.append(
@@ -49,8 +50,9 @@ def build_prompt(req: GenerateRequest, condition) -> str:
             )
         else:
             lines.append(
-                "Grounding rule: treat the participant's explanation as one source of context, "
-                "not as the automatically dominant source. Consider it alongside the item and any "
+                "Treat the participant's own explanation as ordinary context, without an explicit instruction "
+                "to prioritize it. It is one source of evidence, not the automatically dominant source. "
+                "Consider it alongside the item and any "
                 "available task/context/action evidence; do not ignore it when relevant or contradict it."
             )
             lines.append(
@@ -84,6 +86,7 @@ def build_prompt(req: GenerateRequest, condition) -> str:
         )
 
     lines.extend([
+        "Generate exactly three short, distinct, optional rationale candidates.",
         "Quality requirements:",
         "- Return exactly three candidates that differ in meaning or emphasis, not just synonyms.",
         "- Write each in first person, as a sentence the participant could keep or edit.",
