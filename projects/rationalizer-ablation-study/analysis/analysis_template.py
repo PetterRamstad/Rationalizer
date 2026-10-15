@@ -79,9 +79,17 @@ def derive_participation(responses):
 
 def response_table(events):
     """Flatten response events and derive outcomes from the source fields."""
-    rows = events.loc[events["event_type"] == "response"].copy()
+    rows = events.loc[events["event_type"].isin(["response", "response_revision"])].copy()
     if rows.empty:
         return rows
+    # Preserve every original/revision event in the export, but analyse only the
+    # latest participant-submitted response for each assigned condition/item.
+    sort_columns = [column for column in ("event_id", "timestamp_utc") if column in rows.columns]
+    if sort_columns:
+        rows = rows.sort_values(sort_columns)
+    identity = [column for column in ("participant_code", "condition_code", "item_id") if column in rows.columns]
+    if len(identity) == 3:
+        rows = rows.drop_duplicates(subset=identity, keep="last")
     payloads = pd.json_normalize(rows["payload"].apply(lambda value: value if isinstance(value, dict) else {}))
     payloads.index = rows.index
     base_columns = [
