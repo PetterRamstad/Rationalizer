@@ -229,8 +229,32 @@ async function refreshSavedResponses(){
  if(!response.ok)throw new Error("Could not load saved responses.");
  savedResponses=(await response.json()).responses||[];
 }
+function reviewHasUnsavedChanges(){
+ if(!reviewMode||!loadedReviewResponse)return false;
+ const p=loadedReviewResponse.payload||{};
+ const selected=candidates.filter((_,i)=>$("candidate-"+i)&&$("candidate-"+i).checked);
+ const originalSelected=p.selected_rationales||[];
+ const sorted=(values)=>values.slice().sort((a,b)=>String(a).localeCompare(String(b)));
+ if(initialRating!==Number(p.rating))return true;
+ if($("own").value!==(p.pre_display_text||""))return true;
+ if($("finalText").value!==(p.final_text||""))return true;
+ if(JSON.stringify(sorted(selected))!==JSON.stringify(sorted(originalSelected)))return true;
+ for(const [key] of outcomeItems){
+  const selectedOutcome=document.querySelector('input[name="outcome-'+key+'"]:checked');
+  const current=!selectedOutcome?null:(selectedOutcome.value==="NA"?"NA":Number(selectedOutcome.value));
+  const original=(p.outcome_ratings||{})[key]??null;
+  if(current!==original)return true;
+ }
+ return false;
+}
 async function leaveCurrentTaskIfNeeded(targetPosition){
- if(reviewMode||viewingPosition!==sessionData.next_index)return true;
+ if(reviewMode){
+  if(reviewHasUnsavedChanges()){
+   return window.confirm("Discard unsaved edits to this saved response? The saved response will remain unchanged.");
+  }
+  return true;
+ }
+ if(viewingPosition!==sessionData.next_index)return true;
  const hasWork=trialStarted!==null||taskEvents.length>0||taskFinished;
  if(!hasWork)return true;
  if(trialBusy)return false;
