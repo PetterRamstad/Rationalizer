@@ -112,7 +112,7 @@ function loadCurrentTrial(){
  $("trialPanel").hidden=false;
  $("sessionComplete").hidden=true;
  activeTrial=sessionData.schedule[sessionData.next_index];
- $("taskPanel").hidden=false;$("ratings").hidden=false;$("own").closest(".metric").hidden=false;$("timer").hidden=false;$("suggestions").hidden=false;
+ $("taskPanel").hidden=false;$("ratings").hidden=false;$("own").closest(".editor-card").hidden=false;$("timer").hidden=false;$("suggestions").hidden=false;
  $("sessionFeedback").hidden=true;
  renderItem();
 }
