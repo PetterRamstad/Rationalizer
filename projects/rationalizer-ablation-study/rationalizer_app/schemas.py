@@ -65,3 +65,7 @@ class SessionFeedbackRequest(BaseModel):
 class AdminLoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=128)
     password: str = Field(min_length=1, max_length=1024)
+
+
+class AdminResetRequest(BaseModel):
+    confirmation: str = Field(min_length=1, max_length=128)
