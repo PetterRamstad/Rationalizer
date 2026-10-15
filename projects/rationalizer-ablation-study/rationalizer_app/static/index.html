@@ -11,8 +11,12 @@
   <div class="brand-mark" aria-hidden="true">R</div>
   <div class="header-copy">
     <p class="eyebrow">Rationalizer · User study</p>
-    <h1>Rationalizer user-effects study prototype</h1>
-    <p class="lead">The study examines how design components affect participant behavior and experience. AI suggestion quality is not the primary outcome.</p>
+    <h1>The thinking behind a rating.</h1>
+    <p class="lead">A study of how people explain an experience, and where optional AI suggestions fit into that process.</p>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="art-core"></span>
+    <span class="art-orbit"></span>
   </div>
 </header>
 <p class="notice notice--development"><strong>Development prototype only.</strong> Use synthetic data and do not enter names or sensitive information. The app assigns conditions and fictional tasks through the session schedule.</p>
@@ -41,7 +45,8 @@
     </div>
   </div>
 <div class="task-panel" id="taskPanel">
-<h3>Complete the short task</h3>
+<p class="eyebrow task-overline">01 / Explore</p>
+<h3>Start with the experience.</h3>
 <p id="taskInstruction"></p>
 <p id="taskGoal" class="muted"></p>
 <div id="taskUI" class="grid"></div>
@@ -53,12 +58,12 @@
     <p class="eyebrow">Now rate the statement</p>
     <h2 id="title" tabindex="-1"></h2>
   </div>
-  <p class="section-intro">Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. After you select a rating, you will have the same 15-second interval to write or think before suggestions are requested.</p>
+  <p class="section-intro">Think about the scenario you just explored. Choose the response that best captures your experience. You can write a few words in your own time, or leave the explanation empty.</p>
   <fieldset id="ratings" class="rating-scale" aria-label="Rating options"><legend class="sr-only">Rating options</legend></fieldset>
   <div class="editor-card">
-    <label for="own"><strong>Initial explanation (optional)</strong></label>
+    <label for="own"><strong>In your own words <span class="optional-note">· optional</span></strong></label>
     <textarea id="own" placeholder="Write your own explanation if you have one. You do not have to write anything to see suggestions."></textarea>
-    <p class="muted">The app records the text sent to the model and the text present immediately before suggestions appear as separate snapshots.</p>
+    <p class="muted">There is no need to write anything before continuing.</p>
   </div>
 </section>
 <p id="timer" class="notice notice--info timer-status" aria-live="off" hidden>Select a rating to begin.</p>
@@ -68,7 +73,8 @@
 <div id="finalArea" class="final-area" hidden>
 <label for="finalText"><strong>Final explanation</strong></label>
 <textarea id="finalText" placeholder="Keep, edit, replace, or leave blank. This is your final response."></textarea>
-<h3>Your experience (brief ratings)</h3>
+<p class="eyebrow">03 / Reflect</p>
+<h3>A moment to reflect.</h3>
 <p class="muted">These questions measure your experience, not whether the AI generated a good suggestion. Use 1 = strongly disagree and 7 = strongly agree; select N/A where the statement does not apply.</p>
 <p class="muted scale-reference">1 = Strongly disagree · 2 = Disagree · 3 = Somewhat disagree · 4 = Neither agree nor disagree · 5 = Somewhat agree · 6 = Agree · 7 = Strongly agree.</p>
 <div id="outcomes" class="outcome-grid"></div>
@@ -94,6 +100,11 @@
 <button id="submitFeedback" type="button">Save final feedback</button>
 <p id="feedbackStatus" class="notice transition-notice" role="status" aria-live="polite"></p>
 </section>
+
+<footer class="site-footer">
+  <span>Rationalizer · User study prototype</span>
+  <span>Local development · Synthetic data only</span>
+</footer>
 
 <script src="/static/js/app.js" defer></script>
 </main>
