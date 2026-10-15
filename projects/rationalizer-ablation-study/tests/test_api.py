@@ -60,7 +60,10 @@ def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
     assert "Start / resume session" in response.text
     assert "You may leave your initial explanation blank" in response.text
     assert "Your experience (brief ratings)" in response.text
-    assert "Task goal:" in response.text
+    assert 'id="taskGoal"' in response.text
+    script = client.get("/static/js/app.js")
+    assert script.status_code == 200
+    assert 'textContent="Task goal: "+activeItem.goal' in script.text
     assert "condition selector is a researcher control" not in response.text
     assert 'id="condition"' not in response.text
     assert 'id="item"' not in response.text
