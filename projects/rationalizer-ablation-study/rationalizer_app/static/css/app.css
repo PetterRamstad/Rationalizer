@@ -374,3 +374,27 @@ button.secondary { border-color: var(--line); background: rgba(255,255,255,.65);
   .admin-event summary { align-items: flex-start; }
   .admin-event-time { width: 100%; margin-left: 0; }
 }
+
+
+/* Participant flexibility: previous tasks and saved-response review. */
+.trial-navigation {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 0;
+  border-bottom: 1px solid var(--line);
+}
+.trial-navigation button { min-height: 40px; padding: 9px 16px; font-size: .83rem; }
+.trial-navigation #previousTrial { justify-self: start; }
+.trial-navigation #nextTrial,.trial-navigation #returnSessionSummary { justify-self: end; }
+.trial-navigation #navigationStatus { margin: 0; color: var(--muted); font-size: .79rem; text-align: center; white-space: nowrap; }
+.trial-navigation button:disabled { opacity: .35; }
+#reviewResponses { margin-top: 24px; }
+.review-mode-notice { margin: 18px 0; padding: 16px 18px; border: 1px solid rgba(134,91,32,.2); border-radius: 15px; background: rgba(251,245,232,.74); color: #765b2d; font-size: .88rem; }
+@media(max-width:700px) {
+  .trial-navigation { grid-template-columns: 1fr 1fr; }
+  .trial-navigation #navigationStatus { order: -1; grid-column: 1/-1; }
+  .trial-navigation #previousTrial,.trial-navigation #nextTrial,.trial-navigation #returnSessionSummary { justify-self: stretch; }
+  .trial-navigation button { width: 100%; }
+}
