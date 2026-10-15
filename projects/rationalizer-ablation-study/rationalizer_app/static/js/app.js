@@ -26,6 +26,8 @@ function showTransition(message,kind="success"){
  notice.hidden=false;
 }
 let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
+let generationAbortController=null,speculativeGenerationId=null,speculativeData=null,speculativeError=null,speculativeCancelPromise=Promise.resolve();
+let participantStartedWriting=false,speculativeInvalidated=false,intervalElapsed=false,speculativeFinalizeStarted=false;
 let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
 let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.resolve(),eventLoggingFailed=false;
 let CONDITION_INFO={};
@@ -205,33 +207,98 @@ function showCandidates(){
  announce("Three optional rationale suggestions are now available.");
  logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
 }
+function generationRequest(selfInput,generationId=null,speculative=false){
+ return {
+  participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,
+  item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",
+  task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:selfInput,speculative,
+  ...(generationId?{generation_id:generationId}:{})
+ };
+}
+function showGenerationFailure(error){
+ trialBusy=false;$("own").disabled=false;
+ $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
+ $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
+ announce("Suggestion generation failed. Retry is available for development testing.");
+ $("status").className="notice transition-notice notice--error";
+ $("generateRetry").hidden=false;
+ void logEvent("generation_failed",{message:String(error).slice(0,300),relative_ms:elapsed()});
+}
+async function displayGeneratedSuggestions(data){
+ generationMs=data.generation_ms;candidates=data.rationales;showCandidates();
+ $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
+ await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
+ if(data.generator&&data.generator.provider==="mock"){
+  $("status").className="notice transition-notice notice--warning";
+  $("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
+ }
+}
+function cancelSpeculativeGeneration(){
+ if(!speculativeGenerationId||speculativeInvalidated||speculativeFinalizeStarted)return speculativeCancelPromise;
+ speculativeInvalidated=true;speculativeData=null;
+ if(generationAbortController)generationAbortController.abort();
+ const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
+ speculativeCancelPromise=fetch("/api/generate/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+  .then(response=>{if(!response.ok)throw new Error("Could not cancel speculative generation.");return response.json()})
+  .catch(error=>{console.error("speculative generation cancellation failed",error);});
+ return speculativeCancelPromise;
+}
+function startSpeculativeGeneration(){
+ speculativeGenerationId=crypto.randomUUID();
+ generationAbortController=new AbortController();
+ const controller=generationAbortController,generationId=speculativeGenerationId;
+ fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest("",generationId,true)),signal:controller.signal})
+  .then(async response=>{if(!response.ok)throw new Error("Speculative generation failed with HTTP "+response.status);return response.json()})
+  .then(async data=>{
+   if(speculativeInvalidated||generationId!==speculativeGenerationId)return;
+   speculativeData=data;
+   await finalizeSpeculativeGeneration();
+  })
+  .catch(error=>{
+   if(speculativeInvalidated||controller.signal.aborted)return;
+   speculativeError=error;
+   if(intervalElapsed&&!participantStartedWriting)showGenerationFailure(error);
+  });
+}
+async function finalizeSpeculativeGeneration(){
+ if(!intervalElapsed||participantStartedWriting||speculativeInvalidated||speculativeFinalizeStarted||!speculativeData)return;
+ speculativeFinalizeStarted=true;trialBusy=true;
+ // Disable synchronously to prevent typing racing with acceptance/display.
+ $("own").disabled=true;modelInputText=$("own").value;
+ $("generateRetry").hidden=true;$("status").className="notice transition-notice";$("status").textContent="";
+ $("timer").textContent="Preparing optional suggestions...";
+ await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
+ try{
+  const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
+  const response=await fetch("/api/generate/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  if(!response.ok)throw new Error("Could not commit speculative generation.");
+  const data=await response.json();
+  speculativeData=null;speculativeGenerationId=null;generationAbortController=null;
+  await displayGeneratedSuggestions(data);
+ }catch(error){showGenerationFailure(error)}
+ finally{trialBusy=false;speculativeFinalizeStarted=false}
+}
 async function requestGeneration(){
  if(trialSaved||!initialRating||trialBusy)return;
- $("generateRetry").hidden=true;
- $("status").className="notice transition-notice";$("status").textContent="";
+ $("generateRetry").hidden=true;$("status").className="notice transition-notice";$("status").textContent="";
  trialBusy=true;$("timer").textContent="Generating optional suggestions...";
- announce("The interval is complete. Generating optional suggestions.");
+ announce("The 15-second interval is complete. Generating optional suggestions.");
  generationStartedAt=performance.now();modelInputText=$("own").value;
  await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
  try{
-  const req={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:modelInputText};
-  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(req)});
-  if(!res.ok)throw Error("Generation request failed");
-  const data=await res.json();generationMs=data.generation_ms;candidates=data.rationales;
-  showCandidates();
-  $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
-  await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
-  if(data.generator&&data.generator.provider==="mock"){
-   $("status").className="notice transition-notice notice--warning";
-   $("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
-  }
- }catch(e){
-  $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
-  $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
-  announce("Suggestion generation failed. Retry is available for development testing.");
-  $("status").className="notice transition-notice notice--error";
-  $("generateRetry").hidden=false;await logEvent("generation_failed",{message:String(e).slice(0,300),relative_ms:elapsed()});
- }finally{trialBusy=false}
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest(modelInputText))});
+  if(!res.ok)throw new Error("Generation failed with HTTP "+res.status);
+  const data=await res.json();
+  await displayGeneratedSuggestions(data);
+ }catch(error){showGenerationFailure(error)}
+ finally{trialBusy=false}
+}
+async function completeReflectionInterval(guided,waitStart){
+ reflectionWaitMs=Math.round(performance.now()-waitStart);
+ await logEvent("reflection_interval_completed",{required_seconds:15,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
+ if(participantStartedWriting){await speculativeCancelPromise;await requestGeneration()}
+ else if(speculativeError){showGenerationFailure(speculativeError)}
+ else{await finalizeSpeculativeGeneration()}
 }
 async function beginTrial(n){
  if(trialStarted!==null||trialBusy||trialSaved)return;
@@ -239,29 +306,35 @@ async function beginTrial(n){
  $("transitionNotice").hidden=true;
  initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
  $("own").disabled=false;
- await logEvent("rating_submitted",{rating:n,relative_ms:0});
- const required=15;
- const guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection;
- const waitStart=performance.now();reflectionWaitMs=required*1000;
+ const required=15,guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection,waitStart=performance.now();
+ reflectionWaitMs=required*1000;participantStartedWriting=false;speculativeInvalidated=false;intervalElapsed=false;speculativeFinalizeStarted=false;
+ speculativeData=null;speculativeError=null;speculativeGenerationId=null;generationAbortController=null;speculativeCancelPromise=Promise.resolve();
  const cueText=guided
   ? "Reflection prompt: consider which actions or information influenced your rating. You may write your optional explanation during this interval."
   : "Please wait for the same interval. You may write your optional explanation; the interface does not prompt reflection on why you gave the rating.";
- let remaining=required;
- $("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";
+ $("timer").textContent=cueText+" Time remaining: "+required+" seconds.";
  announce("The 15-second writing and thinking interval has started.");
- await logEvent("reflection_interval_started",{required_seconds:required,guided_reflection:guided,relative_ms:elapsed()});
- timerHandle=setInterval(async()=>{
+ void logEvent("rating_submitted",{rating:n,relative_ms:0});
+ void logEvent("reflection_interval_started",{required_seconds:required,guided_reflection:guided,relative_ms:elapsed()});
+ startSpeculativeGeneration();
+ let remaining=required;
+ timerHandle=setInterval(()=>{
   remaining--;
   if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
-  clearInterval(timerHandle);timerHandle=null;reflectionWaitMs=Math.round(performance.now()-waitStart);
-
-  await logEvent("reflection_interval_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
-  await requestGeneration();
+  clearInterval(timerHandle);timerHandle=null;intervalElapsed=true;
+  void completeReflectionInterval(guided,waitStart);
  },1000);
 }
 $("own").addEventListener("input",()=>{
- if(trialStarted!==null&&firstCharacterAt===null&&$("own").value.length>0){
-  firstCharacterAt=performance.now();logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
+ if(trialStarted===null||$("own").value.length===0)return;
+ if(firstCharacterAt===null){
+  firstCharacterAt=performance.now();
+  void logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
+ }
+ if(!participantStartedWriting){
+  participantStartedWriting=true;
+  cancelSpeculativeGeneration();
+  if(intervalElapsed){void (async()=>{await speculativeCancelPromise;await requestGeneration()})()}
  }
 });
 $("startSession").addEventListener("click",startOrResumeSession);
