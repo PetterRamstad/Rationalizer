@@ -1,7 +1,7 @@
 import asyncio
 import csv
 import io
-import json
+import json as json_module
 from types import SimpleNamespace
 
 import httpx
@@ -44,8 +44,9 @@ class FakeAsyncClient:
         self.url = url
         self.body = json
         return FakeResponse({
+            "model": self.body["model"],
             "message": {
-                "content": globals()["json"].dumps({
+                "content": json_module.dumps({
                     "rationales": [
                         "The displayed feedback helped clarify the next step.",
                         "I could find the information needed for this fictional task.",
@@ -217,3 +218,27 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
     assert result["rationale_count"] == 3
     assert result["generation_event_exported"] is True
     assert result["ready_for_research"] is False
+
+
+@pytest.mark.parametrize("reported_model", ["llama3.1:8b", None])
+def test_ollama_adapter_rejects_missing_or_different_reported_model(monkeypatch, reported_model):
+    class WrongModelClient(FakeAsyncClient):
+        async def post(self, url, json):
+            response = await super().post(url, json)
+            response.payload["model"] = reported_model
+            return response
+
+    monkeypatch.setattr(
+        generator,
+        "settings",
+        SimpleNamespace(
+            generator="ollama",
+            ollama_model=EXPECTED_MODEL,
+            ollama_base_url="http://127.0.0.1:11434",
+        ),
+    )
+    monkeypatch.setattr(generator.httpx, "AsyncClient", WrongModelClient)
+
+    with pytest.raises(RuntimeError, match="expected exact tag"):
+        asyncio.run(generator.generate(sample_request(), get_condition("A0")))
+
