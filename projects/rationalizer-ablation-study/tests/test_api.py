@@ -1,3 +1,4 @@
+import asyncio
 import csv
 import io
 from types import SimpleNamespace
@@ -302,3 +303,59 @@ def test_cancel_tombstone_rejects_late_speculative_request(client, monkeypatch):
     ))
     assert late.status_code == 409
     assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+
+
+
+def test_cancel_active_speculative_generation_cancels_inflight_task(monkeypatch, tmp_path):
+    monkeypatch.setattr(
+        storage, "settings",
+        SimpleNamespace(database_path=str(tmp_path / "active-cancel-test.sqlite3")),
+    )
+    started_events = []
+
+    async def blocking_generate(req, condition):
+        started_events[0].set()
+        await asyncio.Event().wait()
+        return [], {}
+
+    monkeypatch.setattr(main, "generate", blocking_generate)
+
+    async def run():
+        started_events.append(asyncio.Event())
+        transport = httpx.ASGITransport(app=main.app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            participant = "SYNTH-ACTIVE-CANCEL"
+            session_response = await client.post(
+                "/api/session/start", json={"participant_code": participant}
+            )
+            assert session_response.status_code == 200
+            trial = session_response.json()["schedule"][0]
+            generation_id = "SYNTH-GEN-ACTIVE-001"
+            generation_task = asyncio.create_task(client.post(
+                "/api/generate",
+                json=_synthetic_generation_request(
+                    participant, trial, speculative=True, generation_id=generation_id
+                ),
+            ))
+            await asyncio.wait_for(started_events[0].wait(), timeout=2)
+            cancel_response = await client.post("/api/generate/cancel", json={
+                "participant_code": participant,
+                "condition": trial["condition_code"],
+                "item_id": trial["item_id"],
+                "generation_id": generation_id,
+            })
+            assert cancel_response.status_code == 200
+            assert cancel_response.json()["in_flight"] is True
+            result = await asyncio.wait_for(
+                asyncio.gather(generation_task, return_exceptions=True), timeout=2
+            )
+            assert isinstance(result[0], asyncio.CancelledError)
+            rows = list(csv.DictReader(io.StringIO(
+                (await client.get("/researcher/export.csv")).text
+            )))
+            assert not [
+                row for row in rows
+                if row["participant_code"] == participant and row["event_type"] == "generation"
+            ]
+
+    asyncio.run(run())
