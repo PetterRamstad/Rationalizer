@@ -29,8 +29,8 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
         page = client.get("/").text
         js = client.get("/static/js/app.js").text
 
-    assert "You may leave your initial explanation blank" in page
-    assert "Your experience (brief ratings)" in page
+    assert "You can write a few words in your own time, or leave the explanation empty." in page
+    assert "A moment to reflect." in page
     assert "Rationalizer user-effects study prototype" in page
     assert "const required=15" in js
     assert 'CONDITION_INFO[activeTrial.condition_code].guided_reflection' in js
@@ -65,3 +65,21 @@ def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
     assert "participantStartedWriting=true;" in js
     assert 'fetch("/api/generate/commit"' in js
     assert "await requestGeneration()" in js
+
+
+
+def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        css = client.get("/static/css/app.css").text
+        js = client.get("/static/js/app.js").text
+
+    assert "The thinking behind a rating." in page
+    assert 'class="hero-art"' in page
+    assert "Local development · Synthetic data only" in page
+    assert "feTurbulence" in css
+    assert "radial-gradient" in css
+    assert ".site-footer" in css
+    assert "number.className=\"rating-number\"" in js
+    assert "description.className=\"rating-description\"" in js
+    assert page.index('id="taskPanel"') < page.index('id="questionArea"')
