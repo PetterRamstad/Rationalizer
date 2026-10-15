@@ -106,7 +106,6 @@ function loadCurrentTrial(){
   $("sessionComplete").hidden=false;
   $("sessionFeedback").hidden=false;
   $("sessionStatus").textContent="All five assigned trials are saved. Please submit the final feedback to complete the prototype session.";
-  showTransition("All five trial responses were saved successfully.","success");
   return;
  }
  $("trialPanel").hidden=false;
@@ -250,7 +249,7 @@ async function beginTrial(n){
   remaining--;
   if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
   clearInterval(timerHandle);timerHandle=null;reflectionWaitMs=Math.round(performance.now()-waitStart);
-  announce("The 15-second interval is complete.");
+
   await logEvent("reflection_interval_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
   await requestGeneration();
  },1000);
@@ -280,7 +279,6 @@ $("save").addEventListener("click",async()=>{
   $("save").disabled=true;
   $("status").textContent="";
   showTransition(sessionData.complete?"All five trial responses were saved successfully.":"Trial saved. Trial "+(sessionData.next_index+1)+" of 5 is ready.","success");
-  $("sessionStatus").textContent="Saved trial "+sessionData.next_index+" of 5.";
   loadCurrentTrial();
  }else{
   const info=await response.json().catch(()=>({detail:"unknown error"}));
