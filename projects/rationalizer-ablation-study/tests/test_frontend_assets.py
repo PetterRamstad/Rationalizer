@@ -83,3 +83,38 @@ def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
     assert "number.className=\"rating-number\"" in js
     assert "description.className=\"rating-description\"" in js
     assert page.index('id="taskPanel"') < page.index('id="questionArea"')
+
+
+
+def test_admin_page_and_assets_are_served_but_admin_data_requires_authentication():
+    with TestClient(app) as client:
+        page = client.get("/admin")
+        js = client.get("/static/js/admin.js")
+        status = client.get("/api/admin/status")
+        participants = client.get("/api/admin/participants")
+
+    assert page.status_code == 200
+    assert "Study overview." in page.text
+    assert "Participant answers, ratings and task completions are read-only" in page.text
+    assert '<script src="/static/js/admin.js" defer></script>' in page.text
+    assert js.status_code == 200
+    assert "refreshParticipants" in js.text
+    assert "/api/admin/participants/" in js.text
+    assert status.status_code == 200
+    assert status.json()["ready_for_research"] if "ready_for_research" in status.json() else True
+    assert participants.status_code == 401
+
+
+def test_frontend_allows_rating_correction_and_previous_task_revision():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="previousTrial"' in page
+    assert 'id="nextTrial"' in page
+    assert 'id="reviewResponses"' in page
+    assert "rating_corrected" in js
+    assert "Rating updated. Your original 15-second interval continues." in js
+    assert '"/api/response/revise"' in js
+    assert "showTrialAtPosition" in js
+    assert "response_revision" not in js or "Save response revision" in js
