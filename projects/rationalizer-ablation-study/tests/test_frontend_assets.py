@@ -20,6 +20,7 @@ def test_frontend_assets_are_external_and_served():
     assert "focus-visible" in css.text
     assert js.status_code == 200
     assert "function showTransition" in js.text
+    assert 'radio.setAttribute("aria-label",n+" - "+scale[n-1])' in js.text
     assert 'const required=15' in js.text
 
 
