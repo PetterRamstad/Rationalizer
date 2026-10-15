@@ -498,7 +498,9 @@ $("own").addEventListener("input",()=>{
 });
 $("startSession").addEventListener("click",startOrResumeSession);
 $("save").addEventListener("click",async()=>{
- if(!activeTrial||initialRating===null||shownAt===null||trialSaved){$("status").textContent="Complete the assigned trial and wait for suggestions before saving.";return}
+ if(!activeTrial||initialRating===null||shownAt===null||(!reviewMode&&trialSaved)){
+  $("status").textContent="Complete the assigned trial and wait for suggestions before saving.";return;
+ }
  if(trialBusy){$("status").textContent="Wait until generation has completed.";return}
  await eventQueue;
  if(eventLoggingFailed){$("status").textContent="At least one event failed to save. Stop this test session and use synthetic data while investigating the issue.";return}
@@ -509,18 +511,40 @@ $("save").addEventListener("click",async()=>{
   const selectedOutcome=document.querySelector('input[name="outcome-'+key+'"]:checked');
   outcomeRatings[key]=!selectedOutcome?null:(selectedOutcome.value==="NA"?"NA":Number(selectedOutcome.value));
  }
- const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,pre_display_text:preDisplayText,final_text:$("finalText").value,selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,time_to_first_character_ms:firstCharacterAt===null?null:Math.round(firstCharacterAt-trialStarted),reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed(),task_actions:taskEvents,task_duration_ms:Math.round(performance.now()-taskStarted),trial_position:activeTrial.position};
- const response=await fetch("/api/response",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
- if(response.ok){
-  const data=await response.json();trialSaved=true;sessionData=data.session;
-  $("save").disabled=true;
-  $("status").textContent="";
+ const original=loadedReviewResponse?loadedReviewResponse.payload:{};
+ const payload={
+  participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,
+  item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,
+  pre_display_text:$("own").value,final_text:$("finalText").value,
+  selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,
+  time_to_first_character_ms:firstCharacterAt===null?(original.time_to_first_character_ms??null):Math.round(firstCharacterAt-trialStarted),
+  reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed(),
+  task_actions:reviewMode?(original.task_actions||[]):taskEvents,
+  task_duration_ms:reviewMode?(original.task_duration_ms||0):Math.round(performance.now()-taskStarted),
+  trial_position:activeTrial.position
+ };
+ const endpoint=reviewMode?"/api/response/revise":"/api/response";
+ $("save").disabled=true;
+ try{
+  const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json().catch(()=>({detail:"unknown error"}));
+  if(!response.ok)throw new Error(data.detail||response.statusText||"Response save failed.");
+  if(reviewMode){
+   await refreshSavedResponses();
+   showTrialAtPosition(viewingPosition);
+   $("status").className="notice transition-notice notice--success";
+   $("status").textContent="Revision "+data.revision_number+" saved. The original response and task history were retained.";
+   return;
+  }
+  trialSaved=true;sessionData=data.session;
+  $("save").disabled=true;$("status").textContent="";
+  await refreshSavedResponses();
   showTransition(sessionData.complete?"All five trial responses were saved successfully.":"Trial saved. Trial "+(sessionData.next_index+1)+" of 5 is ready.","success");
   loadCurrentTrial();
- }else{
-  const info=await response.json().catch(()=>({detail:"unknown error"}));
+ }catch(error){
+  $("save").disabled=false;
   $("status").className="notice transition-notice notice--error";
-  $("status").textContent="Save failed: "+(info.detail||response.statusText)+". The response was not confirmed as saved.";
+  $("status").textContent="Save failed: "+String(error)+". The response was not confirmed as saved.";
  }
 });
 $("submitFeedback").addEventListener("click",async()=>{
@@ -539,6 +563,17 @@ $("submitFeedback").addEventListener("click",async()=>{
   $("feedbackStatus").textContent="Feedback saved. Session complete.";
   $("submitFeedback").disabled=true;
  }catch(error){$("feedbackStatus").className="notice transition-notice notice--error";$("feedbackStatus").textContent=String(error)}
+});
+
+$("previousTrial").addEventListener("click",()=>navigateToPosition(viewingPosition-1));
+$("nextTrial").addEventListener("click",()=>{
+ if(!sessionData)return;
+ const target=Math.min(viewingPosition+1,sessionData.next_index,sessionData.schedule.length-1);
+ void navigateToPosition(target);
+});
+$("returnSessionSummary").addEventListener("click",showSessionSummary);
+$("reviewResponses").addEventListener("click",()=>{
+ if(sessionData&&sessionData.complete)showTrialAtPosition(sessionData.schedule.length-1);
 });
 $("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
 resetItem();
