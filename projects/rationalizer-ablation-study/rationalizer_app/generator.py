@@ -96,7 +96,13 @@ async def generate(req: GenerateRequest, condition):
                 json=body,
             )
             response.raise_for_status()
-        content = response.json().get("message", {}).get("content", "")
+        response_payload = response.json()
+        reported_model = response_payload.get("model")
+        if reported_model != settings.ollama_model:
+            raise RuntimeError(
+                f"Ollama returned model {reported_model!r}, expected exact tag {settings.ollama_model!r}."
+            )
+        content = response_payload.get("message", {}).get("content", "")
         values = parse_rationales(content)
         return values, {
             "provider": "ollama",
