@@ -119,6 +119,7 @@ function loadCurrentTrial(){
 async function startOrResumeSession(){
  const code=$("pid").value.trim();
  if(!/^[A-Za-z0-9_-]{3,64}$/.test(code)){
+  $("sessionStatus").className="notice notice--error session-status";
   $("sessionStatus").textContent="Use a pseudonymous code with 3-64 letters, numbers, underscores or hyphens.";
   return;
  }
@@ -130,11 +131,12 @@ async function startOrResumeSession(){
   const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
   if(!response.ok)throw new Error("Could not start/resume session.");
   sessionData=await response.json();sessionStarted=true;
+  $("sessionStatus").className="notice notice--info session-status";
   $("pid").disabled=true;
   $("startSession").textContent="Session loaded";
   $("sessionStatus").textContent=sessionData.complete?"This session is already complete.":"Session loaded. Complete the five tasks in the order shown.";
   loadCurrentTrial();
- }catch(error){$("sessionStatus").textContent=String(error);$("startSession").disabled=false}
+ }catch(error){$("sessionStatus").className="notice notice--error session-status";$("sessionStatus").textContent=String(error);$("startSession").disabled=false}
 }
 $("taskUI").addEventListener("click",async(event)=>{
  const button=event.target.closest("button[data-action]");if(!button||!activeItem||taskFinished)return;
@@ -202,6 +204,7 @@ function showCandidates(){
 async function requestGeneration(){
  if(trialSaved||!initialRating||trialBusy)return;
  $("generateRetry").hidden=true;
+ $("status").className="notice transition-notice";$("status").textContent="";
  trialBusy=true;$("timer").textContent="Generating optional suggestions...";
  announce("The interval is complete. Generating optional suggestions.");
  generationStartedAt=performance.now();modelInputText=$("own").value;
@@ -214,7 +217,10 @@ async function requestGeneration(){
   showCandidates();
   $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
   await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
-  if(data.generator&&data.generator.provider==="mock")$("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
+  if(data.generator&&data.generator.provider==="mock"){
+   $("status").className="notice transition-notice notice--warning";
+   $("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
+  }
  }catch(e){
   $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
   $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
@@ -278,6 +284,7 @@ $("save").addEventListener("click",async()=>{
   loadCurrentTrial();
  }else{
   const info=await response.json().catch(()=>({detail:"unknown error"}));
+  $("status").className="notice transition-notice notice--error";
   $("status").textContent="Save failed: "+(info.detail||response.statusText)+". The response was not confirmed as saved.";
  }
 });
@@ -293,9 +300,10 @@ $("submitFeedback").addEventListener("click",async()=>{
  try{
   const response=await fetch("/api/session/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),answers})});
   if(!response.ok)throw new Error("Feedback save failed.");
+  $("feedbackStatus").className="notice transition-notice notice--success";
   $("feedbackStatus").textContent="Feedback saved. Session complete.";
   $("submitFeedback").disabled=true;
- }catch(error){$("feedbackStatus").textContent=String(error)}
+ }catch(error){$("feedbackStatus").className="notice transition-notice notice--error";$("feedbackStatus").textContent=String(error)}
 });
 $("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
 resetItem();
