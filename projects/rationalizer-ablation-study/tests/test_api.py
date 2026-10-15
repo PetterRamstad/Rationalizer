@@ -429,7 +429,8 @@ def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(client
     detail = detail_response.json()
     assert detail["responses"][0]["payload"]["rating"] == 5
     assert detail["responses"][0]["payload"]["final_text"] == "Synthetic final answer"
-    assert all("admin" not in route for route in ["/api/admin/participants/" + synthetic + "/answer"])
+    admin_mutation = client.put("/api/admin/participants/" + synthetic, json={"rating": 1, "final_text": "forged"})
+    assert admin_mutation.status_code == 405
 
     invalid_confirmation = client.post(
         "/api/admin/participants/" + synthetic + "/reset",
