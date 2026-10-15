@@ -94,7 +94,7 @@ def response_table(events):
     payloads.index = rows.index
     base_columns = [
         column for column in
-        ("event_id", "timestamp_utc", "participant_code", "condition_code", "item_id")
+        ("event_id", "timestamp_utc", "participant_code", "condition_code", "item_id", "event_type")
         if column in rows.columns
     ]
     # Event-level identity and assignment fields are canonical; the payload can
