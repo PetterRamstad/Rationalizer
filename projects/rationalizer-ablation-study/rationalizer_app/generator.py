@@ -60,6 +60,8 @@ def parse_rationales(content: str) -> list[str]:
         parsed = json.loads(content)
     except json.JSONDecodeError as exc:
         raise ValueError("The selected model did not return valid JSON.") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError("Generator must return a JSON object with a rationales list.")
     values = parsed.get("rationales", [])
     if not isinstance(values, list) or len(values) != 3 or not all(
         isinstance(value, str) and value.strip() for value in values
