@@ -1,0 +1,55 @@
+{
+  "timestamp_utc": "2026-10-14T13:11:49.323080+00:00",
+  "ollama_base_url": "http://127.0.0.1:11434",
+  "requested_models": [
+    "llama3.2:3b",
+    "llama3.1:8b"
+  ],
+  "cases_per_condition": 5,
+  "conditions": [
+    "A0",
+    "A1",
+    "A2",
+    "A3",
+    "A4"
+  ],
+  "synthetic_only": true,
+  "model_selected": false,
+  "static_prompt_checks": {
+    "all_conditions_include_item_rating_and_scale": true,
+    "A1_omits_added_context": true,
+    "A0_includes_added_context": true,
+    "A4_omits_behavior_summary": true,
+    "A0_includes_behavior_summary": true,
+    "A2_keeps_self_input_without_priority_instruction": true,
+    "A0_explicitly_prioritizes_self_input": true
+  },
+  "by_model": [
+    {
+      "model_requested": "llama3.2:3b",
+      "calls_attempted": 25,
+      "json_valid_rate": 1.0,
+      "exact_three_nonempty_rate": 1.0,
+      "median_latency_seconds": 15.138,
+      "p95_latency_seconds": 19.863799999999998,
+      "request_failure_count": 0,
+      "invalid_output_count": 0
+    },
+    {
+      "model_requested": "llama3.1:8b",
+      "calls_attempted": 25,
+      "json_valid_rate": 1.0,
+      "exact_three_nonempty_rate": 1.0,
+      "median_latency_seconds": 23.404,
+      "p95_latency_seconds": 32.94399999999999,
+      "request_failure_count": 0,
+      "invalid_output_count": 0
+    }
+  ],
+  "guardrails": [
+    "No participant data was used.",
+    "The tool does not select a winner.",
+    "Manually review grounding, neutrality, redundancy, and condition fidelity.",
+    "Freeze the exact chosen model tag and settings before human data collection."
+  ]
+}

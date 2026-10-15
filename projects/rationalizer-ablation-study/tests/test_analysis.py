@@ -1,0 +1,136 @@
+import pandas as pd
+
+from analysis.analysis_template import (
+    condition_descriptives,
+    derive_participation,
+    fit_primary_gee,
+    paired_mcnemar_comparisons,
+    validate_sessions,
+    response_table,
+)
+
+
+def synthetic_responses(participants=12):
+    import numpy as np
+
+    rng = np.random.default_rng(4200 + participants)
+    rows = []
+    conditions = ["A0", "A1", "A2", "A3", "A4"]
+    for person in range(participants):
+        for condition_index, condition in enumerate(conditions):
+            # Rotate order/item mapping so condition is not perfectly aliased with position.
+            position = (condition_index + person) % 5
+            item_index = (position + person) % 5
+            selected = ["candidate"] if rng.random() < 0.35 else []
+            final_text = "Synthetic explanation." if rng.random() < 0.45 else ""
+            rows.append({
+                "participant_code": f"SYNTH-{person:03d}",
+                "condition_code": condition,
+                "item_id": f"Q{item_index + 1}",
+                "trial_position": position,
+                "rationale_participation": bool(final_text or selected),
+                "pre_display_text": final_text,
+                "final_text": final_text,
+                "selected_rationales": selected,
+                "generation_ms": 500 + position * 10,
+                "elapsed_ms": 18000 + person,
+                "task_duration_ms": 4000 + position * 100,
+                "reflection_wait_ms": 15000,
+                "outcome_ratings.agency": 4 + (person + position) % 4,
+                "outcome_ratings.authenticity": 3 + (person + position) % 5,
+                "outcome_ratings.helpfulness": 4 + (person + position) % 4,
+                "outcome_ratings.influence": 2 + (person + position) % 5,
+                "outcome_ratings.effort": 3 + (person + position) % 4,
+            })
+    return pd.DataFrame(rows)
+
+def test_validates_five_trial_sessions_and_summarizes_four_patterns():
+    responses = synthetic_responses()
+    assert validate_sessions(responses) == []
+    summary = condition_descriptives(responses)
+    assert len(summary) == 5
+    assert list(summary["condition_code"]) == ["A0", "A1", "A2", "A3", "A4"]
+    for column in ("participation_rate", "self_text_only_rate", "suggestions_only_rate", "both_rate", "neither_rate"):
+        assert column in summary.columns
+    assert summary["n_trials"].tolist() == [12, 12, 12, 12, 12]
+
+
+def test_primary_outcome_derived_from_raw_text_or_selection_and_flags_mismatch():
+    responses = synthetic_responses(participants=1)
+    responses.loc[responses.index[0], "rationale_participation"] = False
+    responses.loc[responses.index[0], "final_text"] = "Actually submitted"
+    derived = derive_participation(responses)
+    assert bool(derived.iloc[0]["rationale_participation_derived"]) is True
+    assert bool(derived.iloc[0]["stored_primary_outcome_mismatch"]) is True
+
+
+def test_patterns_distinguish_text_only_suggestions_only_both_neither():
+    source = pd.DataFrame([
+        {"final_text": "text", "selected_rationales": []},
+        {"final_text": "", "selected_rationales": ["x"]},
+        {"final_text": "text", "selected_rationales": ["x"]},
+        {"final_text": "", "selected_rationales": []},
+    ])
+    result = derive_participation(source)
+    assert result["participation_pattern_derived"].tolist() == [
+        "self_text_only", "suggestions_only", "both", "neither"
+    ]
+    assert result["rationale_participation_derived"].tolist() == [True, True, True, False]
+
+
+def test_validation_flags_missing_trial():
+    responses = synthetic_responses()
+    issues = validate_sessions(responses.drop(responses.index[0]))
+    assert any("expected 5 response rows" in issue for issue in issues)
+
+
+def test_paired_comparisons_use_same_complete_sessions_and_holm_adjustment():
+    result, n_complete = paired_mcnemar_comparisons(synthetic_responses(), bootstrap_reps=200, seed=7)
+    assert n_complete == 12
+    assert list(result["ablation_condition"]) == ["A1", "A2", "A3", "A4"]
+    assert result["p_holm_adjusted"].between(0, 1).all()
+    assert result["risk_difference_bootstrap_ci_low"].notna().all()
+
+
+def test_response_event_ingestion_rederives_primary_outcome():
+    events = pd.DataFrame([{
+        "event_id": 1,
+        "timestamp_utc": "2026-01-01T00:00:00Z",
+        "participant_code": "SYNTH-CSV-01",
+        "condition_code": "A0",
+        "item_id": "Q1",
+        "event_type": "response",
+        "payload": {
+            "final_text": "Written by test",
+            "selected_rationales": [],
+            "rationale_participation": False,
+            "trial_position": 0,
+        },
+    }])
+    result = response_table(events)
+    assert bool(result.iloc[0]["rationale_participation_derived"]) is True
+    assert bool(result.iloc[0]["stored_primary_outcome_mismatch"]) is True
+    assert result.iloc[0]["participation_pattern_derived"] == "self_text_only"
+
+
+def test_candidate_gee_fits_synthetic_five_trial_sessions_and_returns_four_contrasts():
+    fitted, contrasts, n_complete = fit_primary_gee(synthetic_responses(participants=60))
+    assert n_complete == 60
+    assert len(contrasts) == 4
+    assert set(contrasts["ablation_condition"]) == {"A1", "A2", "A3", "A4"}
+    assert contrasts["odds_ratio_ablation_vs_a0"].notna().all()
+
+
+def test_report_result_template_is_valid_csv_with_fixed_column_count():
+    import csv
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "study" / "result_table_templates.csv"
+    with path.open(newline="", encoding="utf-8") as source:
+        reader = csv.DictReader(source)
+        header = reader.fieldnames
+        rows = list(reader)
+    assert header is not None
+    assert len(header) == 10
+    assert len(rows) >= 5
+    assert all(len(row) == len(header) for row in rows)
