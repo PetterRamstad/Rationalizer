@@ -39,3 +39,16 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert 'selected_rationales:selected' in js
     assert 'outcome_ratings:outcomeRatings' in js
     assert 'task_actions:taskEvents' in js
+
+
+def test_question_and_rating_are_presented_only_after_task_completion():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert page.index('id="taskPanel"') < page.index('id="questionArea"')
+    assert page.index('id="questionArea"') < page.index('id="title"') < page.index('id="ratings"')
+    assert 'id="questionArea" class="question-area" hidden' in page
+    assert '$("questionArea").hidden=false;' in js
+    assert '$("title").focus();' in js
+    assert 'const required=15' in js
