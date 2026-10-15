@@ -64,4 +64,4 @@ def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
     assert 'fetch("/api/generate/cancel"' in js
     assert "participantStartedWriting=true;" in js
     assert 'fetch("/api/generate/commit"' in js
-    assert "await requestGeneration();" in js
+    assert "await requestGeneration()" in js
