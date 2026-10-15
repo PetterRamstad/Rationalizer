@@ -1,9 +1,11 @@
+import csv
+import io
 from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
 
-from rationalizer_app import storage
+from rationalizer_app import main, storage
 from rationalizer_app.main import app
 
 
@@ -184,3 +186,119 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
     participant_responses = responses.loc[responses["participant_code"] == participant]
     assert len(participant_responses) == 5
     assert participant_responses["rationale_participation_derived"].notna().all()
+
+
+
+def _export_event_rows(client, participant_code):
+    rows = list(csv.DictReader(io.StringIO(client.get("/researcher/export.csv").text)))
+    return [row for row in rows if row["participant_code"] == participant_code]
+
+
+def _synthetic_generation_request(participant_code, trial, **overrides):
+    payload = {
+        "participant_code": participant_code,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "item_text": "Synthetic test item",
+        "rating": 4,
+        "task_context": "Synthetic test context.",
+        "behavior_notes": "Synthetic test action.",
+        "self_input": "",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_speculative_generation_is_not_logged_until_committed(client, monkeypatch):
+    async def fake_generate(req, condition):
+        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
+            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
+        }
+
+    monkeypatch.setattr(main, "generate", fake_generate)
+    participant = "SYNTH-SPEC-COMMIT"
+    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    trial = session["schedule"][0]
+    generation_id = "SYNTH-GEN-COMMIT-001"
+
+    response = client.post("/api/generate", json=_synthetic_generation_request(
+        participant, trial, speculative=True, generation_id=generation_id
+    ))
+    assert response.status_code == 200
+    assert response.json()["generation_id"] == generation_id
+    assert response.json()["rationales"][0] == "Synthetic rationale one."
+    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+
+    committed = client.post("/api/generate/commit", json={
+        "participant_code": participant,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "generation_id": generation_id,
+    })
+    assert committed.status_code == 200
+    assert committed.json()["committed"] is True
+    generation_rows = [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+    assert len(generation_rows) == 1
+    import json
+    payload = json.loads(generation_rows[0]["payload_json"])
+    assert payload["self_input_to_model"] == ""
+
+
+def test_cancelled_speculative_result_is_discarded_without_generation_event(client, monkeypatch):
+    async def fake_generate(req, condition):
+        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
+            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
+        }
+
+    monkeypatch.setattr(main, "generate", fake_generate)
+    participant = "SYNTH-SPEC-CANCEL"
+    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    trial = session["schedule"][0]
+    generation_id = "SYNTH-GEN-CANCEL-001"
+
+    response = client.post("/api/generate", json=_synthetic_generation_request(
+        participant, trial, speculative=True, generation_id=generation_id
+    ))
+    assert response.status_code == 200
+    cancelled = client.post("/api/generate/cancel", json={
+        "participant_code": participant,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "generation_id": generation_id,
+    })
+    assert cancelled.status_code == 200
+    assert cancelled.json()["pending_result_discarded"] is True
+    committed = client.post("/api/generate/commit", json={
+        "participant_code": participant,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "generation_id": generation_id,
+    })
+    assert committed.status_code == 409
+    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+
+
+def test_cancel_tombstone_rejects_late_speculative_request(client, monkeypatch):
+    async def fake_generate(req, condition):
+        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
+            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
+        }
+
+    monkeypatch.setattr(main, "generate", fake_generate)
+    participant = "SYNTH-SPEC-LATE"
+    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    trial = session["schedule"][0]
+    generation_id = "SYNTH-GEN-LATE-001"
+
+    cancelled = client.post("/api/generate/cancel", json={
+        "participant_code": participant,
+        "condition": trial["condition_code"],
+        "item_id": trial["item_id"],
+        "generation_id": generation_id,
+    })
+    assert cancelled.status_code == 200
+    late = client.post("/api/generate", json=_synthetic_generation_request(
+        participant, trial, speculative=True, generation_id=generation_id
+    ))
+    assert late.status_code == 409
+    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
