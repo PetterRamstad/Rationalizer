@@ -17,7 +17,7 @@
 - [ ] Event summaries include relevant state values (selected option, decisions, basket count/total, pickup and submission result) without inferred attitudes.
 - [ ] Booking criteria distinguish a low-price but non-refundable option from qualifying cancellation choices.
 - [ ] Library and registration alternatives record either decision without marking one preference as inherently correct.
-- [ ] Basket state and total recalculate correctly after additions and the feedback judgement is recorded.
+- [ ] Basket state and total recalculate correctly after additions and optional removals; the task does not ask participants to rate feedback clarity before the related Likert item.
 - [ ] Form validation can be recovered by selecting a location and submitting successfully.
 - [ ] Task-state restoration displays logged actions correctly in read-only review mode.
 - [ ] Task actions are logged and the generated behavior summary is derived from those actions.
