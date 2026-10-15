@@ -47,7 +47,7 @@ def test_self_input_prioritization_remains_an_ablation():
     no_prioritization_prompt = build_prompt(request, get_condition("A2"))
 
     assert "primary anchor" in full_system_prompt
-    assert "without an explicit instruction to prioritize" in no_prioritization_prompt
+    assert "not as the automatically dominant source" in no_prioritization_prompt
     assert "primary anchor" not in no_prioritization_prompt
 
 
