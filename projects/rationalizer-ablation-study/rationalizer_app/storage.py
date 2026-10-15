@@ -38,6 +38,16 @@ def connect():
             updated_utc TEXT NOT NULL
         )"""
     )
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS admin_audit (
+            audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp_utc TEXT NOT NULL,
+            admin_username TEXT NOT NULL,
+            target_participant_code TEXT NOT NULL,
+            action TEXT NOT NULL,
+            payload_json TEXT NOT NULL
+        )"""
+    )
     conn.commit()
     return conn
 
@@ -174,5 +184,175 @@ def export_rows():
     conn = connect()
     try:
         return [dict(row) for row in conn.execute("SELECT * FROM events ORDER BY event_id").fetchall()]
+    finally:
+        conn.close()
+
+
+TEST_PARTICIPANT_PREFIXES = ("SYNTHETIC-", "SYNTH-", "TEST-", "DEMO-")
+
+
+def is_test_participant_code(participant_code: str) -> bool:
+    """Return whether a participant code explicitly marks a synthetic test account."""
+    return isinstance(participant_code, str) and participant_code.upper().startswith(TEST_PARTICIPANT_PREFIXES)
+
+
+def _latest_response_rows(events):
+    """Return the latest response or revision for each assigned trial."""
+    latest = {}
+    for row in events:
+        if row["event_type"] not in ("response", "response_revision"):
+            continue
+        key = (row["participant_code"], row["condition_code"], row["item_id"])
+        latest[key] = row
+    return list(latest.values())
+
+
+def admin_list_participants():
+    """Read-only participant overview for an authenticated admin."""
+    conn = connect()
+    try:
+        sessions = {
+            row["participant_code"]: _session_from_row(row)
+            for row in conn.execute("SELECT * FROM sessions").fetchall()
+        }
+        events = [dict(row) for row in conn.execute("SELECT * FROM events ORDER BY event_id").fetchall()]
+        codes = set(sessions)
+        codes.update(row["participant_code"] for row in events)
+        latest_responses = _latest_response_rows(events)
+        summaries = {}
+        for row in events:
+            summary = summaries.setdefault(row["participant_code"], {
+                "event_count": 0, "last_activity": None, "task_completions": 0
+            })
+            summary["event_count"] += 1
+            if summary["last_activity"] is None or row["timestamp_utc"] > summary["last_activity"]:
+                summary["last_activity"] = row["timestamp_utc"]
+            if row["event_type"] == "task_completed":
+                summary["task_completions"] += 1
+        response_counts = {}
+        for row in latest_responses:
+            response_counts[row["participant_code"]] = response_counts.get(row["participant_code"], 0) + 1
+
+        participants = []
+        for code in codes:
+            session = sessions.get(code)
+            summary = summaries.get(code, {"event_count": 0, "last_activity": None, "task_completions": 0})
+            progress = session["next_index"] if session else 0
+            if session and session["complete"]:
+                status = "complete"
+            elif session:
+                status = "in_progress"
+            else:
+                status = "events_without_session"
+            participants.append({
+                "participant_code": code,
+                "is_test_account": is_test_participant_code(code),
+                "status": status,
+                "next_index": progress,
+                "progress_total": len(session["schedule"]) if session else 5,
+                "progress_percent": round(100 * progress / max(1, len(session["schedule"]))) if session else 0,
+                "responses_saved": response_counts.get(code, 0),
+                "task_completions": summary["task_completions"],
+                "event_count": summary["event_count"],
+                "last_activity": summary["last_activity"] or (session["updated_utc"] if session else None),
+                "created_utc": session["created_utc"] if session else None,
+                "schedule": session["schedule"] if session else [],
+            })
+        participants.sort(key=lambda item: (item["last_activity"] or "", item["participant_code"]), reverse=True)
+        return participants
+    finally:
+        conn.close()
+
+
+def admin_participant_detail(participant_code: str):
+    """Return read-only session, response and event detail for admin inspection."""
+    conn = connect()
+    try:
+        session_row = conn.execute(
+            "SELECT * FROM sessions WHERE participant_code = ?", (participant_code,)
+        ).fetchone()
+        session = _session_from_row(session_row)
+        event_rows = [
+            dict(row) for row in conn.execute(
+                "SELECT * FROM events WHERE participant_code = ? ORDER BY event_id",
+                (participant_code,),
+            ).fetchall()
+        ]
+        if session is None and not event_rows:
+            return None
+        for row in event_rows:
+            try:
+                row["payload"] = json.loads(row.pop("payload_json"))
+            except (TypeError, json.JSONDecodeError):
+                row["payload"] = {}
+        latest_responses = _latest_response_rows(event_rows)
+        for response in latest_responses:
+            response["payload"] = json.loads(response["payload_json"])
+            gen_rows = [
+                row for row in event_rows
+                if row["condition_code"] == response["condition_code"]
+                and row["item_id"] == response["item_id"]
+                and row["event_type"] == "generation"
+            ]
+            response["candidate_rationales"] = gen_rows[-1]["payload"].get("rationales", []) if gen_rows else []
+        return {
+            "participant_code": participant_code,
+            "is_test_account": is_test_participant_code(participant_code),
+            "session": session,
+            "responses": sorted(latest_responses, key=lambda item: item["event_id"]),
+            "events": event_rows,
+        }
+    finally:
+        conn.close()
+
+
+def reset_test_participant(participant_code: str, admin_username: str):
+    """Delete one explicitly marked synthetic/test account, retaining a separate audit record."""
+    if not is_test_participant_code(participant_code):
+        raise ValueError("Only clearly prefixed synthetic/test participant codes can be reset.")
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        event_count = int(conn.execute(
+            "SELECT COUNT(*) FROM events WHERE participant_code = ?", (participant_code,)
+        ).fetchone()[0])
+        session_exists = conn.execute(
+            "SELECT 1 FROM sessions WHERE participant_code = ?", (participant_code,)
+        ).fetchone() is not None
+        conn.execute("DELETE FROM events WHERE participant_code = ?", (participant_code,))
+        conn.execute("DELETE FROM sessions WHERE participant_code = ?", (participant_code,))
+        payload = {
+            "events_deleted": event_count,
+            "session_deleted": session_exists,
+            "restriction": "synthetic/test-prefixed participant codes only",
+        }
+        conn.execute(
+            """INSERT INTO admin_audit
+            (timestamp_utc, admin_username, target_participant_code, action, payload_json)
+            VALUES (?, ?, ?, ?, ?)""",
+            (_utc_now(), admin_username, participant_code, "reset_test_participant", json.dumps(payload)),
+        )
+        conn.commit()
+        return payload
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def admin_audit_rows(limit: int = 100):
+    conn = connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM admin_audit ORDER BY audit_id DESC LIMIT ?",
+            (max(1, min(int(limit), 500)),),
+        ).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["payload"] = json.loads(item.pop("payload_json"))
+            result.append(item)
+        return result
     finally:
         conn.close()
