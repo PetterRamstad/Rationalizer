@@ -27,11 +27,11 @@
 <p id="sessionStatus" class="notice notice--info session-status" aria-live="polite">No session started yet. Use a synthetic participant code while testing.</p>
 </fieldset>
 
-<section id="trialPanel" class="trial-panel" aria-labelledby="title">
+<section id="trialPanel" class="trial-panel" aria-label="Study trial">
   <div class="trial-heading">
     <div class="trial-statement">
-      <p class="eyebrow">Assigned trial</p>
-      <h2 id="title"></h2>
+      <p class="eyebrow">Assigned task</p>
+      <h2 id="taskStageTitle">Your task</h2>
       <p id="scenario" class="scenario-copy"></p>
     </div>
     <div class="progress-card">
@@ -48,14 +48,20 @@
 <button id="taskDone" class="primary" type="button">Done with task, continue to rating</button>
 <p class="muted">Your interactions in this fictional task are recorded as task behavior. Do not enter real personal information.</p>
 </div>
-<p class="section-intro">Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. After you select a rating, you will have the same 15-second interval to write or think before suggestions are requested.</p>
-<fieldset id="ratings" class="rating-scale" aria-label="Rating options"><legend class="sr-only">Rating options</legend></fieldset>
-<div class="editor-card">
-<label for="own"><strong>Initial explanation (optional)</strong></label>
-<textarea id="own" placeholder="Write your own explanation if you have one. You do not have to write anything to see suggestions."></textarea>
-<p class="muted">The app records the text sent to the model and the text present immediately before suggestions appear as separate snapshots.</p>
-</div>
-<p id="timer" class="notice notice--info timer-status" aria-live="off">Select a rating to begin.</p>
+<section id="questionArea" class="question-area" hidden aria-labelledby="title">
+  <div class="question-heading">
+    <p class="eyebrow">Now rate the statement</p>
+    <h2 id="title" tabindex="-1"></h2>
+  </div>
+  <p class="section-intro">Rate how strongly you agree with the statement in this fictional scenario. Select a rating to begin the trial. You may leave your initial explanation blank. After you select a rating, you will have the same 15-second interval to write or think before suggestions are requested.</p>
+  <fieldset id="ratings" class="rating-scale" aria-label="Rating options"><legend class="sr-only">Rating options</legend></fieldset>
+  <div class="editor-card">
+    <label for="own"><strong>Initial explanation (optional)</strong></label>
+    <textarea id="own" placeholder="Write your own explanation if you have one. You do not have to write anything to see suggestions."></textarea>
+    <p class="muted">The app records the text sent to the model and the text present immediately before suggestions appear as separate snapshots.</p>
+  </div>
+</section>
+<p id="timer" class="notice notice--info timer-status" aria-live="off" hidden>Select a rating to begin.</p>
 <p id="timerAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
 <button id="generateRetry" class="secondary" hidden>Retry generation (development only)</button>
 <div id="suggestions" class="suggestions-panel"></div>
