@@ -385,13 +385,13 @@ def admin_list_participants():
         summaries = {}
         for row in events:
             summary = summaries.setdefault(row["participant_code"], {
-                "event_count": 0, "last_activity": None, "task_completions": 0
+                "event_count": 0, "last_activity": None, "task_completion_keys": set()
             })
             summary["event_count"] += 1
             if summary["last_activity"] is None or row["timestamp_utc"] > summary["last_activity"]:
                 summary["last_activity"] = row["timestamp_utc"]
             if row["event_type"] == "task_completed":
-                summary["task_completions"] += 1
+                summary["task_completion_keys"].add((row["condition_code"], row["item_id"]))
         response_counts = {}
         for row in latest_responses:
             response_counts[row["participant_code"]] = response_counts.get(row["participant_code"], 0) + 1
@@ -399,7 +399,7 @@ def admin_list_participants():
         participants = []
         for code in codes:
             session = sessions.get(code)
-            summary = summaries.get(code, {"event_count": 0, "last_activity": None, "task_completions": 0})
+            summary = summaries.get(code, {"event_count": 0, "last_activity": None, "task_completion_keys": set()})
             progress = session["next_index"] if session else 0
             if session and session["complete"]:
                 status = "complete"
@@ -415,7 +415,7 @@ def admin_list_participants():
                 "progress_total": len(session["schedule"]) if session else 5,
                 "progress_percent": round(100 * progress / max(1, len(session["schedule"]))) if session else 0,
                 "responses_saved": response_counts.get(code, 0),
-                "task_completions": summary["task_completions"],
+                "task_completions": len(summary["task_completion_keys"]),
                 "event_count": summary["event_count"],
                 "last_activity": summary["last_activity"] or (session["updated_utc"] if session else None),
                 "created_utc": session["created_utc"] if session else None,
