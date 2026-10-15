@@ -25,12 +25,12 @@
 - [x] Scenario-based power simulator.
 - [x] Synthetic-only Ollama benchmark and static prompt-manipulation checks.
 - [x] Update main research plan and condition matrix with selected design decisions.
-- [x] Clarify task goals in the interface and document task comparability risks.
+- [x] Redesign the five fictional task paths with explicit choices, state-grounded action summaries, and separate observed goal-criteria fields; document remaining non-equivalence.
 - [x] Add hybrid qualitative codebook and blind self-rating procedure; researcher review remains.
 - [x] Populate a 13-source focused literature evidence matrix and extend APA references.
 - [ ] Verify 12-15 literature candidates in full text; the matrix is a screening starter, not a finished review.
 - [x] Add synthetic API test for a five-response session, CSV export and CSV-to-analysis ingestion.
-- [ ] Manually run a complete browser-based five-trial session on localhost and check refresh/resume behavior.
+- [ ] Manually run a complete browser-based five-trial session on localhost; exercise every new task path, validate goal-status payloads, and check refresh/resume and read-only task-state restoration.
 - [ ] Run benchmark on the actual RTX 4070/12 GB VRAM/32 GB RAM machine, inspect outputs and select/freeze exact model tag/settings.
 - [ ] Justify power assumptions and freeze primary estimand, incomplete-session rule and multiplicity plan.
 - [ ] Review GEE convergence/sparse outcomes and compare with paired sensitivity analysis on synthetic fixtures.
@@ -44,7 +44,7 @@ Methodological assumptions still needing justification: baseline participation, 
 
 ## Deadline checkpoints
 
-**13-17 October:** run CI, review task wording/prompt manipulation, inspect synthetic analysis fixtures and confirm the local benchmark can run.
+**13-17 October:** run CI, review revised task paths and prompt manipulation, inspect synthetic analysis fixtures and confirm the local benchmark can run.
 
 **18-24 October:** complete a synthetic five-trial session, inspect exports/resume behavior, compare power scenarios and analysis alternatives. Freeze design decisions before any permitted pilot.
 

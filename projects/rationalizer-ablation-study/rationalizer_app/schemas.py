@@ -17,6 +17,15 @@ class GenerateRequest(BaseModel):
     self_input: str = Field(default="", max_length=5000)
     chosen_rationales: list[str] = Field(default_factory=list)
     rejected_rationales: list[str] = Field(default_factory=list)
+    generation_id: str | None = Field(default=None, min_length=1, max_length=64)
+    speculative: bool = False
+
+
+class GenerationControlRequest(BaseModel):
+    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    condition: str
+    item_id: str = Field(min_length=1, max_length=64)
+    generation_id: str = Field(min_length=1, max_length=64)
 
 
 class SaveResponseRequest(BaseModel):
@@ -51,3 +60,12 @@ class EventRequest(BaseModel):
 class SessionFeedbackRequest(BaseModel):
     participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
     answers: dict[str, str] = Field(default_factory=dict)
+
+
+class AdminLoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=128)
+    password: str = Field(min_length=1, max_length=1024)
+
+
+class AdminResetRequest(BaseModel):
+    confirmation: str = Field(min_length=1, max_length=128)

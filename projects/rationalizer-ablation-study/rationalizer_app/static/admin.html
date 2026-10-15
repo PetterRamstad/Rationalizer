@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rationalizer · Admin</title>
+<link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+<main class="app-shell admin-shell">
+<header class="app-header admin-header">
+  <div class="brand-mark" aria-hidden="true">R</div>
+  <div class="header-copy">
+    <p class="eyebrow">Rationalizer · Administration</p>
+    <h1>Study overview.</h1>
+    <p class="lead">Review participant progress and the recorded event history. Participant answers, ratings and task completions are read-only here.</p>
+  </div>
+  <div class="admin-chip">Read only<br><span>Reset test accounts only</span></div>
+</header>
+<p id="adminStatus" class="notice notice--info admin-status" role="status" aria-live="polite">Checking admin configuration…</p>
+<section id="adminLoginPanel" class="admin-login" hidden>
+  <p class="eyebrow">Secure access</p>
+  <h2>Sign in to the admin view.</h2>
+  <p class="muted">Access is enabled only when admin credentials are configured in the local server environment. No default password is provided.</p>
+  <form id="adminLoginForm">
+    <label for="adminUsername">Username<input id="adminUsername" name="username" autocomplete="username" required maxlength="128"></label>
+    <label for="adminPassword">Password<input id="adminPassword" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
+    <button id="adminLoginButton" class="primary" type="submit">Sign in</button>
+  </form>
+  <p id="adminLoginError" class="notice transition-notice" role="alert"></p>
+</section>
+<section id="adminDashboard" hidden>
+  <div class="admin-toolbar">
+    <div><p class="eyebrow">Live overview</p><h2>Participants</h2></div>
+    <div class="admin-toolbar-actions"><button id="refreshAdmin" type="button">Refresh</button><button id="logoutAdmin" class="secondary" type="button">Sign out</button></div>
+  </div>
+  <div class="admin-stat-grid" id="adminStats"></div>
+  <div class="admin-list-panel">
+    <div class="admin-list-header">
+      <div><h3>Session activity</h3><p class="muted">Progress is based on saved responses; task completions and logged events are shown separately.</p></div>
+      <label class="admin-search-label" for="participantSearch">Find participant<input id="participantSearch" type="search" placeholder="Search participant code"></label>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Participant</th><th>Status</th><th>Saved</th><th>Tasks completed</th><th>Events</th><th>Last activity</th><th></th></tr></thead>
+        <tbody id="participantRows"></tbody>
+      </table>
+    </div>
+    <p id="participantEmpty" class="muted" hidden>No participants match the current filter.</p>
+  </div>
+  <section id="participantDetail" class="admin-detail" hidden aria-labelledby="detailTitle">
+    <div class="admin-toolbar">
+      <div><p class="eyebrow">Participant detail</p><h2 id="detailTitle"></h2><p id="detailSubtitle" class="muted"></p></div>
+      <button id="closeDetail" type="button">Close details</button>
+    </div>
+    <div id="detailSummary" class="admin-stat-grid"></div>
+    <div class="admin-detail-section">
+      <h3>Assigned sequence</h3>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Position</th><th>Condition</th><th>Task</th><th>Saved response</th><th>Task completion</th></tr></thead><tbody id="scheduleRows"></tbody></table></div>
+    </div>
+    <div class="admin-detail-section">
+      <h3>Saved responses · read only</h3>
+      <div id="responseCards" class="admin-response-list"></div>
+    </div>
+    <div class="admin-detail-section">
+      <h3>Event history</h3>
+      <p class="muted">Raw events are shown for inspection. This dashboard does not offer controls to edit ratings, responses or task completions.</p>
+      <div id="eventHistory" class="admin-event-list"></div>
+    </div>
+    <div id="resetTestPanel" class="admin-reset-panel" hidden>
+      <p class="eyebrow">Destructive action</p>
+      <h3>Reset this test account</h3>
+      <p>This deletes the test account's event history and session so it can start over. The separate admin audit record remains. Only test-prefixed account codes can be reset here.</p>
+      <label for="resetConfirmation">To confirm, type <code id="resetPhrase"></code><input id="resetConfirmation" autocomplete="off" spellcheck="false"></label>
+      <button id="resetTestAccount" class="admin-danger" type="button">Reset test account</button>
+      <p id="resetStatus" class="notice transition-notice" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="admin-detail-section admin-audit-section">
+    <div class="admin-toolbar"><div><p class="eyebrow">Accountability</p><h3>Admin audit log</h3></div><button id="refreshAudit" type="button">Refresh audit</button></div>
+    <div id="auditRows" class="admin-event-list"></div>
+  </section>
+</section>
+<footer class="site-footer"><span>Rationalizer · Admin</span><span>Local prototype · Keep bound to localhost</span></footer>
+<script src="/static/js/admin.js" defer></script>
+</main>
+</body></html>

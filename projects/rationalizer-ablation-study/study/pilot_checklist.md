@@ -12,6 +12,14 @@
 - [ ] Condition order and item mapping satisfy the scheduling balance tests.
 - [ ] All conditions use the same 15-second interval.
 - [ ] A0/A1/A2/A4 show guided cue; A3 shows neutral cue; the writing field/time are otherwise equal.
+- [ ] Each task has an explicit path through its available choices and a documented objective goal rubric.
+- [ ] The task-completion event records participant advancement separately from observed goal achievement.
+- [ ] Event summaries include relevant state values (selected option, decisions, basket count/total, pickup and submission result) without inferred attitudes.
+- [ ] Booking criteria distinguish a low-price but non-refundable option from qualifying cancellation choices.
+- [ ] Library and registration alternatives record either decision without marking one preference as inherently correct.
+- [ ] Basket state and total recalculate correctly after additions and optional removals; the task does not ask participants to rate feedback clarity before the related Likert item.
+- [ ] Form validation can be recovered by selecting a location and submitting successfully.
+- [ ] Task-state restoration displays logged actions correctly in read-only review mode.
 - [ ] Task actions are logged and the generated behavior summary is derived from those actions.
 - [ ] A4 omits behavior notes from the prompt but task events remain logged.
 - [ ] Initial/model-input/pre-display/final text snapshots are distinct fields.
@@ -31,7 +39,7 @@
 - [ ] Model and privacy/data-flow approach are reviewed before human pilot.
 
 ## Study design before an authorized pilot
-- [ ] Supervisor reviews the five microtasks, five-trial burden, participation definition and guided-reflection manipulation.
+- [ ] Supervisor reviews the revised five microtasks, their unequal success criteria, five-trial burden, participation definition and guided-reflection manipulation.
 - [ ] Primary outcome and missing-session rule are confirmed.
 - [ ] Item/condition rotation and first-order carryover balancing are reviewed.
 - [ ] Sample-size/power assumptions and multiple-contrast correction are documented.
@@ -40,4 +48,4 @@
 - [ ] Required ethics and personal-data procedures are complete before recruitment.
 
 ## Feasibility pilot (only after authorization)
-Check task clarity, timing, whether mini-tasks create meaningful action records, burden of five trials plus repeated ratings, condition cue comprehensibility, Ollama latency/failure, logging/export, and whether participants understand suggestions are optional. Pilot data do not automatically become main-study evidence; document changes and whether review must be updated.
+Check task clarity, timing, whether mini-tasks create meaningful action records, burden of five trials plus repeated ratings, condition cue comprehensibility, Ollama latency/failure, logging/export, and whether participants understand suggestions are optional. Also check that task goals do not imply a desired rating and that continuing is not confused with objective success. Pilot data do not automatically become main-study evidence; document changes and whether review must be updated.

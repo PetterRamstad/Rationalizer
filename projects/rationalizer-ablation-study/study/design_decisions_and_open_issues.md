@@ -33,7 +33,7 @@
 
 1. Supervisor must confirm the exact primary participation definition: final text OR at least one selected suggestion, plus how incomplete trials are handled.
 2. Confirm whether the five tasks/items are comparable enough and whether one per condition is acceptable.
-3. Confirm guided reflection cue versus neutral wait as an acceptable component ablation.
+3. Confirm guided reflection cue versus neutral wait as an acceptable component ablation. The implementation must describe A3 as a cue-versus-neutral-wait manipulation with equal duration, not as removing reflection time.
 4. Confirm the interaction tasks operationalize behavioral grounding well enough for the intended claim.
 5. Confirm primary statistical model, multiplicity correction, and power assumptions.
 6. Choose exact Ollama Llama model tag and validate on synthetic inputs; keep the choice open until the researcher selects one.
@@ -57,7 +57,7 @@
 
 - **Primary participation:** non-empty final text OR one or more explicitly selected AI suggestions; derive from the raw fields in analysis. Retain text-only, suggestions-only, both and neither patterns, and measure pre-display self-input separately.
 - **Model approach:** compare the exact Ollama tags llama3.2:3b and llama3.1:8b using synthetic prompts. The exact model is not selected by the benchmark; the researcher must review outputs and choose/freeze the tag and settings.
-- **Tasks:** keep five tasks, clarify their goals and log available task actions; they are not equivalent and condition-by-task/position distribution must be inspected.
+- **Tasks:** retain five fictional tasks, revise them to support multiple meaningful steps and explicit choices, log relevant state, and record a task-specific objective rubric separately from participant advancement. The criteria are not comparable performance scores and task condition-by-task/position confounding remains.
 - **Analysis candidates:** logistic GEE with participant clusters and item/trial-position terms; paired exact McNemar sensitivity comparisons with participant-bootstrap risk-difference intervals. Apply Holm correction across A0 vs A1-A4.
 - **Power:** run scenario-based simulation; baseline, effect and within-person dependence remain assumptions to justify, not settled empirical inputs.
 - **User experience:** retain agency, authenticity, helpfulness, influence and mental effort as separate project-specific items.
@@ -78,3 +78,12 @@
 ### Status boundaries
 
 The current branch contains implementation and planning tools, not completed human research. No recruitment was performed here, no institutional approval is assumed, the exact Llama model remains unchosen, and no participant results exist in these changes. Synthetic tests/model benchmark outputs must never be presented as participant findings.
+
+
+## Task-bank implementation update: 15 October 2026
+
+- Revised task interfaces introduce meaningful choices for booking, library and registration; basket tasks now include a count/total inspection and a feedback judgement; the form task supports correction after validation.
+- Structured task-action events retain relevant state values. Deterministic summaries are grounded in those events and state.
+- The existing `task_completed` event name is retained for compatibility, but its payload explicitly records `participant_advanced: true` separately from `goal_achieved` and `goal_status`. The objective indicator is an implementation rubric, not a validated usability or competence outcome.
+- The task bank remains non-equivalent. Inspect condition-by-task/position tables and review the revised tasks in feasibility work before any version freeze.
+- No change has been made to the A3 manipulation. It remains a 15-second neutral wait instead of the guided cue; supervisor confirmation remains a design decision.
