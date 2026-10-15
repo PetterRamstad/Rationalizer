@@ -1,0 +1,308 @@
+
+const items={
+ Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel-booking page.",context:"Usability study of a fictional travel-booking task. Interpret the item in light of the task and displayed process, without assuming experiences not recorded.",task:"Inspect the total trip price and cancellation terms. Opening the booking summary is optional; do not enter personal or payment information.",goal:"Inspect both the displayed price and cancellation policy; opening the booking summary is optional.",taskType:"booking"},
+ Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library catalogue.",context:"Usability study of a fictional library catalogue task. Interpret the item in light of the information shown and actions actually recorded.",task:"Check availability and pickup details, optionally inspect the reviews area, then decide whether the information is sufficient to reserve the book.",goal:"Use the displayed details to decide whether you have enough information to reserve.",taskType:"library"},
+ Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration.",context:"Usability study of a fictional event-registration task. Interpret the item in light of the displayed confirmation and actions actually recorded.",task:"After the page says a verification link was sent, find the next-step instructions. Request a resend only if you think it is needed.",goal:"Find the next-step instructions; resending the fictional confirmation is optional.",taskType:"registration"},
+ Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page.",context:"Usability study of a fictional food-ordering task. Interpret the item in light of the feedback displayed after actions.",task:"Add tomato soup to the basket and inspect the basket count and available feedback. Decide whether the result is clear.",goal:"Add the item and inspect the visible count/feedback; no confirmation toast is intentionally shown.",taskType:"basket"},
+ Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form.",context:"Usability study of a fictional form task. Interpret the item in light of instructions, validation feedback, and actions actually recorded.",task:"Choose a pickup location and submit the fictional form. Notice any required-field feedback; do not enter personal information.",goal:"Submit the form with a pickup location and observe the response.",taskType:"form"}
+};
+const scale=["Strongly disagree","Disagree","Somewhat disagree","Neither agree nor disagree","Somewhat agree","Agree","Strongly agree"];
+const outcomeItems=[
+ ["agency","I felt in control of my final explanation."],
+ ["authenticity","My final explanation reflects my own view."],
+ ["helpfulness","The suggestions helped me express my reasoning."],
+ ["influence","The suggestions influenced how I explained my rating."],
+ ["effort","Writing this explanation required mental effort."]
+];
+const $=id=>document.getElementById(id);
+function announce(message){
+ const region=$("timerAnnouncement");
+ if(region) region.textContent=message;
+}
+function showTransition(message,kind="success"){
+ const notice=$("transitionNotice");
+ notice.className="notice transition-notice notice--"+kind;
+ notice.textContent=message;
+ notice.hidden=false;
+}
+let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
+let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
+let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.resolve(),eventLoggingFailed=false;
+let CONDITION_INFO={};
+for(let n=1;n<=7;n++){
+ const label=document.createElement("label"),radio=document.createElement("input");
+ label.className="rating-option";
+ radio.type="radio";radio.name="rating";radio.value=n;radio.id="rating-"+n;
+ radio.addEventListener("change",()=>beginTrial(n));
+ label.append(radio,document.createTextNode(" "+n+" "+scale[n-1]));$("ratings").append(label);
+}
+for(const [key,question] of outcomeItems){
+ const group=document.createElement("fieldset");group.className="outcome-card";
+ const title=document.createElement("legend");title.textContent=question;group.append(title);
+ const options=document.createElement("div");options.className="outcome-options";
+ for(let n=1;n<=7;n++){
+  const label=document.createElement("label");label.className="outcome-option";
+  const radio=document.createElement("input");radio.type="radio";radio.name="outcome-"+key;radio.value=String(n);radio.dataset.outcome=key;radio.id="outcome-"+key+"-"+n;
+  const text=document.createElement("span");text.textContent=String(n);
+  label.append(radio,text);options.append(label);
+ }
+ const naLabel=document.createElement("label");naLabel.className="outcome-option";
+ const na=document.createElement("input");na.type="radio";na.name="outcome-"+key;na.value="NA";na.dataset.outcome=key;na.id="outcome-"+key+"-na";
+ const naText=document.createElement("span");naText.textContent="Not applicable";
+ naLabel.append(na,naText);options.append(naLabel);
+ group.append(options);$("outcomes").append(group);
+}
+function ratingLabel(n){return n+" - "+scale[n-1]}
+function currentRating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
+function resetItem(){
+ $("generateRetry").hidden=true;
+ if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
+ candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
+ taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
+ $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
+ $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
+ $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
+ document.querySelectorAll("[data-outcome]").forEach(x=>{x.checked=false});
+}
+function renderTask(){
+ $("taskInstruction").textContent=activeItem.task;
+ $("taskGoal").textContent="Task goal: "+activeItem.goal;
+ const surfaces={
+ booking:`<div class="metric"><strong>Trip overview</strong><p>Oslo to Bergen · 2 nights · One passenger</p><p>Total price and cancellation details are available below.</p><button data-action="show_total">Show total price</button><p id="totalReveal" hidden>Total price: NOK 1,200</p><button data-action="view_cancellation">Read cancellation policy</button><p id="cancelReveal" hidden>Cancellation is permitted until 24 hours before departure.</p><button data-action="continue_booking">Continue to booking</button><p id="bookingReveal" hidden>Booking summary opened.</p></div>`,
+ library:`<div class="metric"><strong>Book: Practical Interface Design</strong><p>Author: A. Example · Year: 2024</p><button data-action="check_availability">Check availability</button><p id="availabilityReveal" hidden>Two copies are available.</p><button data-action="check_pickup">Check pickup location</button><p id="pickupReveal" hidden>Pickup: Central Library.</p><button data-action="check_reviews">Look for reader reviews</button><p id="reviewsReveal" hidden>No reader reviews are available.</p><button data-action="reserve_book">Reserve this book</button><p id="reserveReveal" hidden>Reservation request recorded in this prototype.</p></div>`,
+ registration:`<div class="metric"><strong>Registration confirmation</strong><p>We've sent a verification link to the address entered in the previous step.</p><button data-action="open_next_steps">Show next-step instructions</button><p id="nextStepsReveal" hidden>Check the inbox for the verification link. The link expires after 30 minutes.</p><p style="margin-top:1.5rem">Didn't receive the message?</p><button data-action="resend_confirmation">Resend confirmation</button><p id="resendReveal" hidden>A resend request was recorded.</p></div>`,
+ basket:`<div class="metric"><strong>Tomato soup · NOK 89</strong><p>Basket count: <strong id="basketCount">0</strong></p><button data-action="add_to_basket">Add soup to basket</button><p class="muted">The basket count updates, but no confirmation toast is shown.</p></div>`,
+ form:`<div class="metric"><strong>Pickup request</strong><label>Pickup location <select id="pickupSelect"><option value="">Choose a location</option><option value="central">Central Library</option><option value="west">West Library</option></select></label><p class="muted">Location is required. No name, email, or other personal details are requested.</p><button data-action="submit_form">Submit form</button><p id="formMessage" role="status"></p></div>`
+ };
+ $("taskUI").innerHTML=surfaces[activeItem.taskType];
+}
+function describeTaskEvents(){
+ if(!taskEvents.length)return "Observed task behavior: no interaction actions were recorded before the participant marked the task complete.";
+ const labels={show_total:"viewed total price",view_cancellation:"opened cancellation policy",continue_booking:"continued to booking",check_availability:"checked availability",check_pickup:"checked pickup location",check_reviews:"looked for reader reviews",reserve_book:"selected reserve",open_next_steps:"opened next-step instructions",resend_confirmation:"requested another confirmation",add_to_basket:"clicked add to basket",select_pickup_location:"selected a pickup location",submit_form:"submitted the form",validation_error:"encountered a required-field validation message"};
+ const counts={};for(const e of taskEvents)counts[e.action]=(counts[e.action]||0)+1;
+ return "Observed task behavior: "+Object.entries(counts).map(([action,count])=>labels[action]+" ("+count+(count===1?" time)":" times)")).join("; ")+".";
+}
+async function recordTaskAction(action,extra={}){
+ const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
+}
+function renderItem(){
+ if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskGoal").textContent="";$("taskUI").replaceChildren();resetItem();return}
+ activeItem=items[activeTrial.item_id];
+ $("title").textContent=activeItem.title;
+ $("scenario").textContent=activeItem.scenario;
+ $("trialProgress").textContent="Trial "+(sessionData.next_index+1)+" of 5";
+ $("progressFill").style.width=((sessionData.next_index/5)*100)+"%";
+ $("progressTrack").setAttribute("aria-valuenow",String(sessionData.next_index));
+ $("trialLabel").textContent="Assigned task loaded. Please follow the instructions below.";
+ resetItem();renderTask();
+}
+function loadCurrentTrial(){
+ if(!sessionData)return;
+ if(sessionData.complete){
+  activeTrial=null;activeItem=null;resetItem();
+  $("trialProgress").textContent="Session complete: 5 of 5 trials saved.";
+  $("trialLabel").textContent="";
+  $("trialPanel").hidden=true;
+  $("sessionComplete").hidden=false;
+  $("sessionFeedback").hidden=false;
+  $("sessionStatus").textContent="All five assigned trials are saved. Please submit the final feedback to complete the prototype session.";
+  showTransition("All five trial responses were saved successfully.","success");
+  return;
+ }
+ $("trialPanel").hidden=false;
+ $("sessionComplete").hidden=true;
+ activeTrial=sessionData.schedule[sessionData.next_index];
+ $("taskPanel").hidden=false;$("ratings").hidden=false;$("own").closest(".metric").hidden=false;$("timer").hidden=false;$("suggestions").hidden=false;
+ $("sessionFeedback").hidden=true;
+ renderItem();
+}
+async function startOrResumeSession(){
+ const code=$("pid").value.trim();
+ if(!/^[A-Za-z0-9_-]{3,64}$/.test(code)){
+  $("sessionStatus").textContent="Use a pseudonymous code with 3-64 letters, numbers, underscores or hyphens.";
+  return;
+ }
+ $("startSession").disabled=true;
+ try{
+  const conditionResponse=await fetch("/api/conditions");
+  if(!conditionResponse.ok)throw new Error("Could not load condition definitions.");
+  CONDITION_INFO=await conditionResponse.json();
+  const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
+  if(!response.ok)throw new Error("Could not start/resume session.");
+  sessionData=await response.json();sessionStarted=true;
+  $("pid").disabled=true;
+  $("startSession").textContent="Session loaded";
+  $("sessionStatus").textContent=sessionData.complete?"This session is already complete.":"Session loaded. Complete the five tasks in the order shown.";
+  loadCurrentTrial();
+ }catch(error){$("sessionStatus").textContent=String(error);$("startSession").disabled=false}
+}
+$("taskUI").addEventListener("click",async(event)=>{
+ const button=event.target.closest("button[data-action]");if(!button||!activeItem||taskFinished)return;
+ const action=button.dataset.action;
+ if(action==="show_total")$("totalReveal").hidden=false;
+ if(action==="view_cancellation")$("cancelReveal").hidden=false;
+ if(action==="continue_booking")$("bookingReveal").hidden=false;
+ if(action==="check_availability")$("availabilityReveal").hidden=false;
+ if(action==="check_pickup")$("pickupReveal").hidden=false;
+ if(action==="check_reviews")$("reviewsReveal").hidden=false;
+ if(action==="reserve_book")$("reserveReveal").hidden=false;
+ if(action==="open_next_steps")$("nextStepsReveal").hidden=false;
+ if(action==="resend_confirmation")$("resendReveal").hidden=false;
+ if(action==="add_to_basket"){taskState.basketCount++;$("basketCount").textContent=String(taskState.basketCount)}
+ if(action==="submit_form"){
+  const pickup=$("pickupSelect").value;
+  await recordTaskAction("submit_form",{pickup_selected:Boolean(pickup)});
+  if(!pickup){$("formMessage").textContent="Please select a pickup location.";await recordTaskAction("validation_error",{field:"pickup_location"})}
+  else $("formMessage").textContent="Form submitted successfully.";
+  return;
+ }
+ await recordTaskAction(action);
+});
+$("taskUI").addEventListener("change",async(event)=>{
+ if(event.target.id==="pickupSelect"&&!taskFinished){
+  await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});
+ }
+});
+$("taskDone").addEventListener("click",async()=>{
+ if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;
+ $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
+ const summary=describeTaskEvents();
+ await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,relative_ms:Math.round(performance.now()-taskStarted)});
+ $("timer").textContent="Task recorded. Select a rating. You may write an explanation or leave it blank.";
+});
+async function logEvent(type,payload={}){
+ if(!sessionStarted||!activeTrial)return;
+ const eventBody={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,event_type:type,payload};
+ eventQueue=eventQueue.then(async()=>{
+  const response=await fetch("/api/event",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(eventBody)});
+  if(!response.ok)throw new Error("HTTP "+response.status+" while saving event "+type);
+ }).catch(error=>{
+  eventLoggingFailed=true;console.error("event log failed",error);
+  $("status").className="notice transition-notice notice--error";
+  $("status").textContent="Warning: an event could not be logged. Do not use this session as research data.";
+ });
+ await eventQueue;
+}
+function elapsed(){return trialStarted===null?0:Math.round(performance.now()-trialStarted)}
+function showCandidates(){
+ const wrap=$("suggestions");wrap.replaceChildren();
+ const h=document.createElement("h3");h.textContent="Optional rationale suggestions";wrap.append(h);
+ candidates.forEach((text,i)=>{
+  const d=document.createElement("div");d.className="candidate";
+  const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.id="candidate-"+i;
+  check.addEventListener("change",()=>logEvent(check.checked?"candidate_selected":"candidate_deselected",{candidate_id:"C"+(i+1),candidate_text:text,relative_ms:elapsed()}));
+  label.append(check,document.createTextNode(" "+text));d.append(label);wrap.append(d);
+ });
+ shownAt=performance.now();preDisplayText=$("own").value;
+ $("own").disabled=true;$("finalText").value=preDisplayText;$("finalArea").hidden=false;
+ announce("Three optional rationale suggestions are now available.");
+ logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
+}
+async function requestGeneration(){
+ if(trialSaved||!initialRating||trialBusy)return;
+ $("generateRetry").hidden=true;
+ trialBusy=true;$("timer").textContent="Generating optional suggestions...";
+ announce("The interval is complete. Generating optional suggestions.");
+ generationStartedAt=performance.now();modelInputText=$("own").value;
+ await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
+ try{
+  const req={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:modelInputText};
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(req)});
+  if(!res.ok)throw Error("Generation request failed");
+  const data=await res.json();generationMs=data.generation_ms;candidates=data.rationales;
+  showCandidates();
+  $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
+  await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
+  if(data.generator&&data.generator.provider==="mock")$("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
+ }catch(e){
+  $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
+  $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
+  announce("Suggestion generation failed. Retry is available for development testing.");
+  $("status").className="notice transition-notice notice--error";
+  $("generateRetry").hidden=false;await logEvent("generation_failed",{message:String(e).slice(0,300),relative_ms:elapsed()});
+ }finally{trialBusy=false}
+}
+async function beginTrial(n){
+ if(trialStarted!==null||trialBusy||trialSaved)return;
+ if(!sessionStarted||!activeTrial||!taskFinished){$("status").textContent="Start a session and finish the assigned task first.";return}
+ $("transitionNotice").hidden=true;
+ initialRating=n;trialStarted=performance.now();document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
+ $("own").disabled=false;
+ await logEvent("rating_submitted",{rating:n,relative_ms:0});
+ const required=15;
+ const guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection;
+ const waitStart=performance.now();reflectionWaitMs=required*1000;
+ const cueText=guided
+  ? "Reflection prompt: consider which actions or information influenced your rating. You may write your optional explanation during this interval."
+  : "Please wait for the same interval. You may write your optional explanation; the interface does not prompt reflection on why you gave the rating.";
+ let remaining=required;
+ $("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";
+ announce("The 15-second writing and thinking interval has started.");
+ await logEvent("reflection_interval_started",{required_seconds:required,guided_reflection:guided,relative_ms:elapsed()});
+ timerHandle=setInterval(async()=>{
+  remaining--;
+  if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
+  clearInterval(timerHandle);timerHandle=null;reflectionWaitMs=Math.round(performance.now()-waitStart);
+  announce("The 15-second interval is complete.");
+  await logEvent("reflection_interval_completed",{required_seconds:required,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
+  await requestGeneration();
+ },1000);
+}
+$("own").addEventListener("input",()=>{
+ if(trialStarted!==null&&firstCharacterAt===null&&$("own").value.length>0){
+  firstCharacterAt=performance.now();logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
+ }
+});
+$("startSession").addEventListener("click",startOrResumeSession);
+$("save").addEventListener("click",async()=>{
+ if(!activeTrial||initialRating===null||shownAt===null||trialSaved){$("status").textContent="Complete the assigned trial and wait for suggestions before saving.";return}
+ if(trialBusy){$("status").textContent="Wait until generation has completed.";return}
+ await eventQueue;
+ if(eventLoggingFailed){$("status").textContent="At least one event failed to save. Stop this test session and use synthetic data while investigating the issue.";return}
+ const selected=candidates.filter((_,i)=>$("candidate-"+i)&&$("candidate-"+i).checked);
+ const notSelected=candidates.filter((_,i)=>!$("candidate-"+i)||!$("candidate-"+i).checked);
+ const outcomeRatings={};
+ for(const [key] of outcomeItems){
+  const selectedOutcome=document.querySelector('input[name="outcome-'+key+'"]:checked');
+  outcomeRatings[key]=!selectedOutcome?null:(selectedOutcome.value==="NA"?"NA":Number(selectedOutcome.value));
+ }
+ const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,pre_display_text:preDisplayText,final_text:$("finalText").value,selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,time_to_first_character_ms:firstCharacterAt===null?null:Math.round(firstCharacterAt-trialStarted),reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed(),task_actions:taskEvents,task_duration_ms:Math.round(performance.now()-taskStarted),trial_position:activeTrial.position};
+ const response=await fetch("/api/response",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ if(response.ok){
+  const data=await response.json();trialSaved=true;sessionData=data.session;
+  $("save").disabled=true;
+  $("status").textContent="";
+  showTransition(sessionData.complete?"All five trial responses were saved successfully.":"Trial saved. Trial "+(sessionData.next_index+1)+" of 5 is ready.","success");
+  $("sessionStatus").textContent="Saved trial "+sessionData.next_index+" of 5.";
+  loadCurrentTrial();
+ }else{
+  const info=await response.json().catch(()=>({detail:"unknown error"}));
+  $("status").textContent="Save failed: "+(info.detail||response.statusText)+". The response was not confirmed as saved.";
+ }
+});
+$("submitFeedback").addEventListener("click",async()=>{
+ if(!sessionData||!sessionData.complete){$("feedbackStatus").textContent="Finish all five assigned trials first.";return}
+ const answers={
+  helpful:$("fbHelpful").value,
+  influence:$("fbInfluence").value,
+  authenticity:$("fbAuthenticity").value,
+  issues:$("fbIssues").value,
+  other:$("fbOther").value
+ };
+ try{
+  const response=await fetch("/api/session/feedback",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:$("pid").value.trim(),answers})});
+  if(!response.ok)throw new Error("Feedback save failed.");
+  $("feedbackStatus").textContent="Feedback saved. Session complete.";
+  $("submitFeedback").disabled=true;
+ }catch(error){$("feedbackStatus").textContent=String(error)}
+});
+$("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
+resetItem();
+$("taskUI").replaceChildren();
+$("trialPanel").hidden=true;
+$("sessionFeedback").hidden=true;
+$("transitionNotice").hidden=true;
+$("sessionComplete").hidden=true;
+$("taskDone").disabled=true;
+$("sessionFeedback").hidden=true;
