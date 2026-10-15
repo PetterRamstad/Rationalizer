@@ -20,6 +20,8 @@ All conditions have the same 15-second period and the same opportunity to write.
 
 Each participant is assigned five tasks, one per condition. A server-controlled Williams-style schedule balances condition order, and an item rotation changes the condition-to-task mapping across participants. The scheduler allocates least-used sequences/rotations; it is counterbalanced allocation, not a cryptographically secure or fully randomized study platform.
 
+The five task paths now include explicit choices and state-aware action logging. The `task_completed` event is retained as the participant-chosen transition; its payload separately records whether a documented, task-specific objective rubric was observed. These rubrics are engineering checks rather than validated performance measures, and the task bank remains non-equivalent. See `study/task_bank_review.md` and `study/pilot_checklist.md` before interpreting task events.
+
 
 ## Local admin dashboard
 

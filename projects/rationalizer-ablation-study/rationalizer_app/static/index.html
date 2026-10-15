@@ -54,22 +54,19 @@
 <p class="eyebrow task-overline">01 / Explore</p>
 <h3>Start with the experience.</h3>
 <p id="taskInstruction"></p>
-<p id="taskGoal" class="muted"></p>
 <div id="taskUI" class="grid"></div>
-<button id="taskDone" class="primary" type="button">Done with task, continue to rating</button>
-<p class="muted">Your interactions in this fictional task are recorded as task behavior. Do not enter real personal information.</p>
+<button id="taskDone" class="primary" type="button">Continue to rating</button>
 </div>
 <section id="questionArea" class="question-area" hidden aria-labelledby="title">
   <div class="question-heading">
     <p class="eyebrow">Now rate the statement</p>
     <h2 id="title" tabindex="-1"></h2>
   </div>
-  <p class="section-intro">Think about the scenario you just explored. Choose the response that best captures your experience. You can write a few words in your own time, or leave the explanation empty.</p>
+  <p class="section-intro">Choose how much you agree with the statement. An explanation is optional.</p>
   <fieldset id="ratings" class="rating-scale" aria-label="Rating options"><legend class="sr-only">Rating options</legend></fieldset>
   <div class="editor-card">
     <label for="own"><strong>In your own words <span class="optional-note">· optional</span></strong></label>
-    <textarea id="own" placeholder="Write your own explanation if you have one. You do not have to write anything to see suggestions."></textarea>
-    <p class="muted">There is no need to write anything before continuing.</p>
+    <textarea id="own" placeholder="Add your explanation, or leave this blank."></textarea>
   </div>
 </section>
 <p id="timer" class="notice notice--info timer-status" aria-live="off" hidden>Select a rating to begin.</p>
@@ -81,7 +78,7 @@
 <textarea id="finalText" placeholder="Keep, edit, replace, or leave blank. This is your final response."></textarea>
 <p class="eyebrow">03 / Reflect</p>
 <h3>A moment to reflect.</h3>
-<p class="muted">These questions measure your experience, not whether the AI generated a good suggestion. Use 1 = strongly disagree and 7 = strongly agree; select N/A where the statement does not apply.</p>
+<p class="muted">Rate your experience with each statement. Choose 1–7 or N/A if it does not apply.</p>
 <p class="muted scale-reference">1 = Strongly disagree · 2 = Disagree · 3 = Somewhat disagree · 4 = Neither agree nor disagree · 5 = Somewhat agree · 6 = Agree · 7 = Strongly agree.</p>
 <div id="outcomes" class="outcome-grid"></div>
 <button id="save" class="primary">Save item response</button>

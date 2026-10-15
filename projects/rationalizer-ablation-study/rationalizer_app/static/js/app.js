@@ -1,10 +1,10 @@
 
 const items={
- Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel-booking page.",context:"Usability study of a fictional travel-booking task. Interpret the item in light of the task and displayed process, without assuming experiences not recorded.",task:"Inspect the total trip price and cancellation terms. Opening the booking summary is optional; do not enter personal or payment information.",goal:"Inspect both the displayed price and cancellation policy; opening the booking summary is optional.",taskType:"booking"},
- Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library catalogue.",context:"Usability study of a fictional library catalogue task. Interpret the item in light of the information shown and actions actually recorded.",task:"Check availability and pickup details, optionally inspect the reviews area, then decide whether the information is sufficient to reserve the book.",goal:"Use the displayed details to decide whether you have enough information to reserve.",taskType:"library"},
- Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration.",context:"Usability study of a fictional event-registration task. Interpret the item in light of the displayed confirmation and actions actually recorded.",task:"After the page says a verification link was sent, find the next-step instructions. Request a resend only if you think it is needed.",goal:"Find the next-step instructions; resending the fictional confirmation is optional.",taskType:"registration"},
- Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page.",context:"Usability study of a fictional food-ordering task. Interpret the item in light of the feedback displayed after actions.",task:"Add tomato soup to the basket and inspect the basket count and available feedback. Decide whether the result is clear.",goal:"Add the item and inspect the visible count/feedback; no confirmation toast is intentionally shown.",taskType:"basket"},
- Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form.",context:"Usability study of a fictional form task. Interpret the item in light of instructions, validation feedback, and actions actually recorded.",task:"Choose a pickup location and submit the fictional form. Notice any required-field feedback; do not enter personal information.",goal:"Submit the form with a pickup location and observe the response.",taskType:"form"}
+ Q1:{title:"The booking process was easy to understand.",scenario:"Fictional travel-booking page.",context:"Usability study of a fictional travel-booking task. Interpret the item in light of the task and displayed process, without assuming experiences not recorded.",task:"Compare the three trip options. Choose an option under NOK 1,500 where cancellation is permitted until 24 hours before departure or closer to departure. Read the selected option's cancellation terms before choosing; do not enter personal or payment details.",goal:"Inspect a cancellation policy and select a qualifying option under the stated budget.",taskType:"booking"},
+ Q2:{title:"The information provided was sufficient to make a decision.",scenario:"Fictional library catalogue.",context:"Usability study of a fictional library catalogue task. Interpret the item in light of the information shown and actions actually recorded.",task:"Check the book's availability and pickup details. Reader reviews are optional. Then decide whether to reserve the book or leave the decision open.",goal:"Inspect availability and pickup details, then record a reservation decision.",taskType:"library"},
+ Q3:{title:"The next step in the process was clear.",scenario:"Fictional event registration.",context:"Usability study of a fictional event-registration task. Interpret the item in light of the displayed confirmation and actions actually recorded.",task:"Find the next-step instructions on the confirmation page. After reviewing them, decide whether to request another confirmation or keep using the existing link.",goal:"Open the next-step instructions and record a decision about resending.",taskType:"registration"},
+ Q4:{title:"The service gave enough feedback about the action taken.",scenario:"Fictional food-ordering page.",context:"Usability study of a fictional food-ordering page. Interpret the item in light of the basket state and feedback displayed after actions.",task:"Add tomato soup to the basket, inspect the basket count and total, then indicate whether the update was clear.",goal:"Add an item, inspect the updated basket, and record whether the feedback was clear.",taskType:"basket"},
+ Q5:{title:"The instructions made it clear how to complete the task.",scenario:"Fictional online form.",context:"Usability study of a fictional form task. Interpret the item in light of the displayed instructions, validation feedback, and actions actually recorded.",task:"Submit a fictional pickup request using one of the listed locations. Complete the form in any order and use any feedback shown if you need to correct it. Do not enter personal information.",goal:"Submit the form successfully with a listed pickup location.",taskType:"form"}
 };
 const scale=["Strongly disagree","Disagree","Somewhat disagree","Neither agree nor disagree","Somewhat agree","Agree","Strongly agree"];
 const outcomeItems=[
@@ -66,7 +66,7 @@ function resetItem(){
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
  $("save").textContent="Save item response";
- taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
+ taskStarted=performance.now();taskEvents=[];taskState={basketCount:0,policiesViewed:[],selectedTrip:null,availabilityChecked:false,pickupDetailsChecked:false,libraryDecision:null,registrationDecision:null,basketInspected:false,basketFeedback:null,formSubmitted:false,selectedPickup:""};taskFinished=false;
  $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
  $("questionArea").hidden=true;$("timer").hidden=true;
  $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
@@ -75,27 +75,49 @@ function resetItem(){
 }
 function renderTask(){
  $("taskInstruction").textContent=activeItem.task;
- $("taskGoal").textContent="Task goal: "+activeItem.goal;
  const surfaces={
- booking:`<div class="metric"><strong>Trip overview</strong><p>Oslo to Bergen · 2 nights · One passenger</p><p>Total price and cancellation details are available below.</p><button data-action="show_total">Show total price</button><p id="totalReveal" hidden>Total price: NOK 1,200</p><button data-action="view_cancellation">Read cancellation policy</button><p id="cancelReveal" hidden>Cancellation is permitted until 24 hours before departure.</p><button data-action="continue_booking">Continue to booking</button><p id="bookingReveal" hidden>Booking summary opened.</p></div>`,
- library:`<div class="metric"><strong>Book: Practical Interface Design</strong><p>Author: A. Example · Year: 2024</p><button data-action="check_availability">Check availability</button><p id="availabilityReveal" hidden>Two copies are available.</p><button data-action="check_pickup">Check pickup location</button><p id="pickupReveal" hidden>Pickup: Central Library.</p><button data-action="check_reviews">Look for reader reviews</button><p id="reviewsReveal" hidden>No reader reviews are available.</p><button data-action="reserve_book">Reserve this book</button><p id="reserveReveal" hidden>Reservation request recorded in this prototype.</p></div>`,
- registration:`<div class="metric"><strong>Registration confirmation</strong><p>We've sent a verification link to the address entered in the previous step.</p><button data-action="open_next_steps">Show next-step instructions</button><p id="nextStepsReveal" hidden>Check the inbox for the verification link. The link expires after 30 minutes.</p><p style="margin-top:1.5rem">Didn't receive the message?</p><button data-action="resend_confirmation">Resend confirmation</button><p id="resendReveal" hidden>A resend request was recorded.</p></div>`,
- basket:`<div class="metric"><strong>Tomato soup · NOK 89</strong><p>Basket count: <strong id="basketCount">0</strong></p><button data-action="add_to_basket">Add soup to basket</button><p class="muted">The basket count updates, but no confirmation toast is shown.</p></div>`,
- form:`<div class="metric"><strong>Pickup request</strong><label>Pickup location <select id="pickupSelect"><option value="">Choose a location</option><option value="central">Central Library</option><option value="west">West Library</option></select></label><p class="muted">Location is required. No name, email, or other personal details are requested.</p><button data-action="submit_form">Submit form</button><p id="formMessage" role="status"></p></div>`
+ booking:`<div class="metric"><strong>Trip options</strong><p>Oslo to Bergen · 2 nights · One passenger</p><div class="metric trip-option"><strong>Saver · NOK 980</strong><p>Lowest price</p><button data-action="view_policy_saver">Read cancellation terms</button><p id="policySaver" hidden>Non-refundable after purchase.</p><button data-action="select_trip_saver">Select Saver</button></div><div class="metric trip-option"><strong>Standard · NOK 1,200</strong><button data-action="view_policy_standard">Read cancellation terms</button><p id="policyStandard" hidden>Cancellation is permitted until 24 hours before departure.</p><button data-action="select_trip_standard">Select Standard</button></div><div class="metric trip-option"><strong>Flex · NOK 1,450</strong><button data-action="view_policy_flex">Read cancellation terms</button><p id="policyFlex" hidden>Cancellation is permitted until 2 hours before departure.</p><button data-action="select_trip_flex">Select Flex</button></div><p id="tripSelectionStatus" role="status" aria-live="polite"></p></div>`,
+ library:`<div class="metric"><strong>Book: Practical Interface Design</strong><p>Author: A. Example · Year: 2024</p><button data-action="check_availability">Check availability</button><p id="availabilityReveal" hidden>Two copies are available.</p><button data-action="check_pickup">Check pickup location</button><p id="pickupReveal" hidden>Pickup: Central Library.</p><button data-action="check_reviews">Look for reader reviews (optional)</button><p id="reviewsReveal" hidden>No reader reviews are available.</p><div class="decision-row"><button data-action="reserve_book">Reserve this book</button><button data-action="do_not_reserve_book">Do not reserve yet</button></div><p id="libraryDecisionStatus" role="status" aria-live="polite"></p></div>`,
+ registration:`<div class="metric"><strong>Registration confirmation</strong><p>A verification link was sent. The link expires after 30 minutes.</p><button data-action="open_next_steps">Show next-step instructions</button><p id="nextStepsReveal" hidden>Check your inbox for the verification link. It expires 30 minutes after it was sent.</p><p class="muted">After reviewing the instructions, choose what to do next.</p><div class="decision-row"><button data-action="resend_confirmation">Request another confirmation</button><button data-action="keep_existing_confirmation">Keep using the existing link</button></div><p id="registrationDecisionStatus" role="status" aria-live="polite"></p></div>`,
+ basket:`<div class="metric"><strong>Tomato soup · NOK 89 each</strong><p>Basket count: <strong id="basketCount">0</strong></p><button data-action="add_to_basket">Add tomato soup</button><button data-action="inspect_basket">Inspect basket</button><div id="basketReveal" hidden><p id="basketSummary">The basket is empty.</p></div><div class="decision-row"><button data-action="feedback_clear">The update was clear</button><button data-action="feedback_unclear">The update was unclear</button></div><p id="basketFeedbackStatus" role="status" aria-live="polite"></p></div>`,
+ form:`<div class="metric"><strong>Pickup request</strong><label for="pickupSelect">Pickup location <select id="pickupSelect"><option value="">Choose a location</option><option value="central">Central Library</option><option value="west">West Library</option></select></label><p class="muted">Select a location and submit the request.</p><button data-action="submit_form">Submit form</button><p id="formMessage" role="status" aria-live="polite"></p></div>`
  };
  $("taskUI").innerHTML=surfaces[activeItem.taskType];
 }
 function describeTaskEvents(){
- if(!taskEvents.length)return "Observed task behavior: no interaction actions were recorded before the participant marked the task complete.";
- const labels={show_total:"viewed total price",view_cancellation:"opened cancellation policy",continue_booking:"continued to booking",check_availability:"checked availability",check_pickup:"checked pickup location",check_reviews:"looked for reader reviews",reserve_book:"selected reserve",open_next_steps:"opened next-step instructions",resend_confirmation:"requested another confirmation",add_to_basket:"clicked add to basket",select_pickup_location:"selected a pickup location",submit_form:"submitted the form",validation_error:"encountered a required-field validation message"};
+ if(!taskEvents.length)return "Observed task behavior: no interaction actions were recorded before the participant chose to continue.";
+ const labels={show_total:"viewed total price",view_cancellation:"opened cancellation policy",continue_booking:"continued to booking",view_policy_saver:"viewed Saver cancellation terms",view_policy_standard:"viewed Standard cancellation terms",view_policy_flex:"viewed Flex cancellation terms",select_trip_saver:"selected Saver",select_trip_standard:"selected Standard",select_trip_flex:"selected Flex",check_availability:"checked availability",check_pickup:"checked pickup location",check_reviews:"looked for reader reviews",reserve_book:"selected reserve",do_not_reserve_book:"decided not to reserve",open_next_steps:"opened next-step instructions",resend_confirmation:"requested another confirmation",keep_existing_confirmation:"kept the existing confirmation",add_to_basket:"added tomato soup",inspect_basket:"inspected the basket",feedback_clear:"reported that the update was clear",feedback_unclear:"reported that the update was unclear",select_pickup_location:"changed pickup location",submit_form:"submitted the form",validation_error:"encountered a required-field validation message",form_submission_success:"submitted successfully"};
  const counts={};for(const e of taskEvents)counts[e.action]=(counts[e.action]||0)+1;
- return "Observed task behavior: "+Object.entries(counts).map(([action,count])=>labels[action]+" ("+count+(count===1?" time)":" times)")).join("; ")+".";
+ const observed=Object.entries(counts).map(([action,count])=>(labels[action]||action.replaceAll("_"," "))+" ("+count+(count===1?" time)":" times)")).join("; ");
+ const state=[];
+ if(activeItem?.taskType==="booking"){if(taskState.policiesViewed?.length)state.push("cancellation terms viewed: "+taskState.policiesViewed.join(", "));if(taskState.selectedTrip)state.push("selected option: "+taskState.selectedTrip);}
+ if(activeItem?.taskType==="library"){if(taskState.availabilityChecked)state.push("availability result: two copies available");if(taskState.pickupDetailsChecked)state.push("pickup information viewed: Central Library");if(taskState.libraryDecision)state.push("reservation decision: "+taskState.libraryDecision.replaceAll("_"," "));}
+ if(activeItem?.taskType==="registration"&&taskState.registrationDecision)state.push("next-step decision: "+taskState.registrationDecision.replaceAll("_"," "));
+ if(activeItem?.taskType==="basket"){state.push("basket count: "+taskState.basketCount+"; basket total: NOK "+(taskState.basketCount*89));if(taskState.basketInspected)state.push("basket summary opened");if(taskState.basketFeedback)state.push("reported feedback: "+taskState.basketFeedback);}
+ if(activeItem?.taskType==="form"){if(taskState.selectedPickup)state.push("selected pickup location: "+taskState.selectedPickup.replaceAll("_"," "));state.push("successful submission: "+(taskState.formSubmitted?"yes":"no"));}
+ return "Observed task behavior: "+observed+(state.length?"; recorded state: "+state.join("; "):"")+".";
+}
+function evaluateTaskProgress(){
+ const actions=taskEvents.map(e=>e.action);let achieved=false,criteria="";const result_state={};
+ if(activeItem?.taskType==="booking"){
+  const selected=taskState.selectedTrip,policyAction=selected?"view_policy_"+selected:null;
+  const policyEvent=taskEvents.find(e=>e.action===policyAction),selectionEvent=taskEvents.find(e=>e.action==="select_trip_"+selected);
+  const inspectedInOrder=Boolean(policyEvent&&selectionEvent&&Number(policyEvent.relative_ms)<=Number(selectionEvent.relative_ms));
+  achieved=Boolean((selected==="standard"||selected==="flex")&&inspectedInOrder);
+  criteria="opened the selected option's cancellation terms before selecting Standard or Flex";
+  result_state.selected_trip=selected||null;result_state.policies_viewed=[...(taskState.policiesViewed||[])];result_state.selected_policy_opened_before_selection=inspectedInOrder;
+ }
+ if(activeItem?.taskType==="library"){achieved=Boolean(taskState.availabilityChecked&&taskState.pickupDetailsChecked&&taskState.libraryDecision);criteria="checked availability and pickup details, then recorded a reservation decision";result_state.availability_checked=Boolean(taskState.availabilityChecked);result_state.pickup_details_checked=Boolean(taskState.pickupDetailsChecked);result_state.decision=taskState.libraryDecision||null;}
+ if(activeItem?.taskType==="registration"){achieved=Boolean(actions.includes("open_next_steps")&&taskState.registrationDecision);criteria="opened next-step instructions and recorded a resend decision";result_state.next_steps_opened=actions.includes("open_next_steps");result_state.decision=taskState.registrationDecision||null;}
+ if(activeItem?.taskType==="basket"){achieved=Boolean(taskState.basketCount>0&&taskState.basketInspected&&taskState.basketFeedback);criteria="added at least one item, opened the basket summary, and recorded a feedback judgement";result_state.basket_count=taskState.basketCount;result_state.basket_total_nok=taskState.basketCount*89;result_state.basket_inspected=Boolean(taskState.basketInspected);result_state.feedback_judgement=taskState.basketFeedback||null;}
+ if(activeItem?.taskType==="form"){achieved=Boolean(taskState.formSubmitted);criteria="submitted the form successfully with a listed pickup location";result_state.selected_pickup=taskState.selectedPickup||null;result_state.form_submitted=Boolean(taskState.formSubmitted);result_state.validation_error_observed=actions.includes("validation_error");}
+ return {goal_criteria:criteria,goal_achieved:achieved,goal_status:achieved?"observed_achieved":"not_observed",result_state};
 }
 async function recordTaskAction(action,extra={}){
  const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
 }
 function renderItem(){
- if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskGoal").textContent="";$("taskUI").replaceChildren();resetItem();return}
+ if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskUI").replaceChildren();resetItem();return}
  activeItem=items[activeTrial.item_id];
  $("title").textContent=activeItem.title;
  $("scenario").textContent=activeItem.scenario;
@@ -164,21 +186,36 @@ function loadCurrentTrial(){
  showTrialAtPosition(sessionData.next_index);
 }
 function restoreTaskVisualState(actions){
- const map={
-  show_total:["totalReveal"],view_cancellation:["cancelReveal"],continue_booking:["bookingReveal"],
-  check_availability:["availabilityReveal"],check_pickup:["pickupReveal"],check_reviews:["reviewsReveal"],
-  reserve_book:["reserveReveal"],open_next_steps:["nextStepsReveal"],resend_confirmation:["resendReveal"]
- };
- let basket=0,formSubmitted=false,pickup="";
+ const map={show_total:["totalReveal"],view_cancellation:["cancelReveal"],continue_booking:["bookingReveal"],view_policy_saver:["policySaver"],view_policy_standard:["policyStandard"],view_policy_flex:["policyFlex"],check_availability:["availabilityReveal"],check_pickup:["pickupReveal"],check_reviews:["reviewsReveal"],reserve_book:["reserveReveal"],open_next_steps:["nextStepsReveal"],resend_confirmation:["resendReveal"]};
+ let basket=0,formSubmitted=false,pickup="",selectedTrip=null,libraryDecision=null,registrationDecision=null,basketInspected=false,basketFeedback=null,policiesViewed=[];
  for(const action of actions||[]){
   (map[action.action]||[]).forEach(id=>{if($(id))$(id).hidden=false});
   if(action.action==="add_to_basket")basket++;
-  if(action.action==="select_pickup_location")pickup=action.selected_value==="none"?"":action.selected_value;
-  if(action.action==="submit_form")formSubmitted=true;
+  if(action.action==="select_pickup_location"){pickup=action.selected_value==="none"?"":action.selected_value;taskState.selectedPickup=pickup;}
+  if(action.action==="submit_form")formSubmitted=Boolean(action.pickup_selected);
+  if(action.action==="form_submission_success")formSubmitted=true;
+  if(action.action.startsWith("view_policy_"))policiesViewed.push(action.action.replace("view_policy_",""));
+  if(action.action.startsWith("select_trip_"))selectedTrip=action.action.replace("select_trip_","");
+  if(action.action==="check_availability")taskState.availabilityChecked=true;
+  if(action.action==="check_pickup")taskState.pickupDetailsChecked=true;
+  if(action.action==="reserve_book")libraryDecision="reserve";
+  if(action.action==="do_not_reserve_book")libraryDecision="do_not_reserve";
+  if(action.action==="resend_confirmation")registrationDecision="resend";
+  if(action.action==="keep_existing_confirmation")registrationDecision="keep_existing";
+  if(action.action==="inspect_basket")basketInspected=true;
+  if(action.action==="feedback_clear")basketFeedback="clear";
+  if(action.action==="feedback_unclear")basketFeedback="unclear";
  }
+ taskState.basketCount=basket;taskState.selectedTrip=selectedTrip;taskState.policiesViewed=[...new Set(policiesViewed)];taskState.libraryDecision=libraryDecision;taskState.registrationDecision=registrationDecision;taskState.basketInspected=basketInspected;taskState.basketFeedback=basketFeedback;taskState.formSubmitted=formSubmitted;
  if($("basketCount"))$("basketCount").textContent=String(basket);
+ if($("basketReveal")&&basketInspected)$("basketReveal").hidden=false;
+ if($("basketSummary"))$("basketSummary").textContent="Basket contains "+basket+" item"+(basket===1?"":"s")+". Total: NOK "+(basket*89)+".";
  if($("pickupSelect"))$("pickupSelect").value=pickup;
- if($("formMessage")&&formSubmitted)$("formMessage").textContent=pickup?"Form submitted successfully.":"Please select a pickup location.";
+ if($("formMessage")&&formSubmitted)$("formMessage").textContent="Form submitted successfully.";
+ if($("tripSelectionStatus")&&selectedTrip)$("tripSelectionStatus").textContent="Selected option: "+selectedTrip+".";
+ if($("libraryDecisionStatus")&&libraryDecision)$("libraryDecisionStatus").textContent="Decision recorded: "+libraryDecision.replaceAll("_"," ")+".";
+ if($("registrationDecisionStatus")&&registrationDecision)$("registrationDecisionStatus").textContent="Decision recorded: "+registrationDecision.replaceAll("_"," ")+".";
+ if($("basketFeedbackStatus")&&basketFeedback)$("basketFeedbackStatus").textContent="You marked the update as "+basketFeedback+".";
 }
 function restoreReviewResponse(response){
  loadedReviewResponse=response;const p=response.payload||{};
@@ -302,41 +339,31 @@ async function startOrResumeSession(){
 }
 $("taskUI").addEventListener("click",async(event)=>{
  const button=event.target.closest("button[data-action]");if(!button||!activeItem||taskFinished)return;
- const action=button.dataset.action;
- if(action==="show_total")$("totalReveal").hidden=false;
- if(action==="view_cancellation")$("cancelReveal").hidden=false;
- if(action==="continue_booking")$("bookingReveal").hidden=false;
- if(action==="check_availability")$("availabilityReveal").hidden=false;
- if(action==="check_pickup")$("pickupReveal").hidden=false;
+ const action=button.dataset.action;let extra={};
+ const option=action.startsWith("view_policy_")?action.replace("view_policy_",""):action.startsWith("select_trip_")?action.replace("select_trip_",""):null;
+ if(action.startsWith("view_policy_")){taskState.policiesViewed=taskState.policiesViewed||[];if(!taskState.policiesViewed.includes(option))taskState.policiesViewed.push(option);const id={saver:"policySaver",standard:"policyStandard",flex:"policyFlex"}[option];if($(id))$(id).hidden=false;extra={trip_option:option};}
+ if(action.startsWith("select_trip_")){taskState.selectedTrip=option;const details={saver:{price_nok:980,cancellation:"non_refundable"},standard:{price_nok:1200,cancellation:"24_hours_before"},flex:{price_nok:1450,cancellation:"2_hours_before"}};extra={selected_option:option,...details[option]};$("tripSelectionStatus").textContent="Selected option: "+option+".";}
+ if(action==="check_availability"){taskState.availabilityChecked=true;$("availabilityReveal").hidden=false;extra={availability_result:"two_copies"};}
+ if(action==="check_pickup"){taskState.pickupDetailsChecked=true;$("pickupReveal").hidden=false;extra={pickup_location:"Central Library"};}
  if(action==="check_reviews")$("reviewsReveal").hidden=false;
- if(action==="reserve_book")$("reserveReveal").hidden=false;
+ if(action==="reserve_book"){taskState.libraryDecision="reserve";$("reserveReveal").hidden=false;$("libraryDecisionStatus").textContent="Decision recorded: reserve.";extra={decision:"reserve"};}
+ if(action==="do_not_reserve_book"){taskState.libraryDecision="do_not_reserve";$("libraryDecisionStatus").textContent="Decision recorded: do not reserve yet.";extra={decision:"do_not_reserve"};}
  if(action==="open_next_steps")$("nextStepsReveal").hidden=false;
- if(action==="resend_confirmation")$("resendReveal").hidden=false;
- if(action==="add_to_basket"){taskState.basketCount++;$("basketCount").textContent=String(taskState.basketCount)}
- if(action==="submit_form"){
-  const pickup=$("pickupSelect").value;
-  await recordTaskAction("submit_form",{pickup_selected:Boolean(pickup)});
-  if(!pickup){$("formMessage").textContent="Please select a pickup location.";await recordTaskAction("validation_error",{field:"pickup_location"})}
-  else $("formMessage").textContent="Form submitted successfully.";
-  return;
- }
- await recordTaskAction(action);
+ if(action==="resend_confirmation"){taskState.registrationDecision="resend";$("resendReveal").hidden=false;$("registrationDecisionStatus").textContent="Decision recorded: request another confirmation.";extra={decision:"resend"};}
+ if(action==="keep_existing_confirmation"){taskState.registrationDecision="keep_existing";$("registrationDecisionStatus").textContent="Decision recorded: keep using the existing link.";extra={decision:"keep_existing"};}
+ if(action==="add_to_basket"){taskState.basketCount++;$("basketCount").textContent=String(taskState.basketCount);if(taskState.basketInspected)$("basketSummary").textContent="Basket contains "+taskState.basketCount+" item"+(taskState.basketCount===1?"":"s")+". Total: NOK "+(taskState.basketCount*89)+".";extra={basket_count:taskState.basketCount,basket_total_nok:taskState.basketCount*89};}
+ if(action==="inspect_basket"){taskState.basketInspected=true;$("basketReveal").hidden=false;$("basketSummary").textContent="Basket contains "+taskState.basketCount+" item"+(taskState.basketCount===1?"":"s")+". Total: NOK "+(taskState.basketCount*89)+".";extra={basket_count:taskState.basketCount,basket_total_nok:taskState.basketCount*89};}
+ if(action==="feedback_clear"||action==="feedback_unclear"){taskState.basketFeedback=action==="feedback_clear"?"clear":"unclear";$("basketFeedbackStatus").textContent="You marked the update as "+taskState.basketFeedback+".";extra={feedback_judgement:taskState.basketFeedback};}
+ if(action==="submit_form"){const pickup=$("pickupSelect").value;taskState.selectedPickup=pickup||"";extra={pickup_selected:Boolean(pickup),selected_value:pickup||"none"};await recordTaskAction("submit_form",extra);if(!pickup){$("formMessage").textContent="Please select a pickup location.";await recordTaskAction("validation_error",{field:"pickup_location"});}else{taskState.formSubmitted=true;$("formMessage").textContent="Form submitted successfully.";await recordTaskAction("form_submission_success",{selected_value:pickup});}return;}
+ await recordTaskAction(action,extra);
 });
-$("taskUI").addEventListener("change",async(event)=>{
- if(event.target.id==="pickupSelect"&&!taskFinished){
-  await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});
- }
-});
+$("taskUI").addEventListener("change",async(event)=>{if(event.target.id==="pickupSelect"&&!taskFinished){taskState.selectedPickup=event.target.value||"";await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});}});
 $("taskDone").addEventListener("click",async()=>{
- if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;
- $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;$("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
- const summary=describeTaskEvents();
- await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,relative_ms:Math.round(performance.now()-taskStarted)});
- $("questionArea").hidden=false;
- $("timer").hidden=false;
- $("timer").textContent="Task recorded. Select a rating. You may write an explanation or leave it blank.";
- $("title").focus();
+ const summary=describeTaskEvents(),progress=evaluateTaskProgress();
+ await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,participant_advanced:true,...progress,relative_ms:Math.round(performance.now()-taskStarted)});
+ $("questionArea").hidden=false;$("timer").hidden=false;$("timer").textContent="Task recorded. Select a rating; the explanation is optional.";$("title").focus();
 });
 async function logEvent(type,payload={}){
  if(!sessionStarted||!activeTrial)return;
