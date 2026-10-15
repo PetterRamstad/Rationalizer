@@ -1,13 +1,14 @@
 import asyncio
 import csv
 import hashlib
+import hmac
 import io
 import time
 from pathlib import Path
 
 import httpx
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -15,6 +16,8 @@ from .conditions import CONDITIONS, get_condition
 from .config import settings
 from .generator import build_prompt, generate
 from .schemas import (
+    AdminLoginRequest,
+    AdminResetRequest,
     EventRequest,
     GenerateRequest,
     GenerationControlRequest,
@@ -23,11 +26,15 @@ from .schemas import (
     StartSessionRequest,
 )
 from .storage import (
+    admin_audit_rows,
+    admin_list_participants,
+    admin_participant_detail,
     export_rows,
     get_current_trial,
     get_or_create_session,
     get_session,
     log_event,
+    reset_test_participant,
     save_session_response,
 )
 
@@ -59,9 +66,140 @@ def _prune_generation_state() -> None:
                 collection.pop(generation_id, None)
 
 
+def _admin_enabled() -> bool:
+    return bool(
+        settings.admin_username
+        and settings.admin_password
+        and len(settings.admin_session_secret) >= 32
+    )
+
+
+_ADMIN_COOKIE = "rationalizer_admin"
+_ADMIN_SESSION_SECONDS = 8 * 60 * 60
+
+
+def _admin_signature(expiry: str) -> str:
+    message = f"{settings.admin_username}:{expiry}".encode("utf-8")
+    return hmac.new(
+        settings.admin_session_secret.encode("utf-8"), message, hashlib.sha256
+    ).hexdigest()
+
+
+def _authenticated_admin(request: Request) -> str | None:
+    if not _admin_enabled():
+        return None
+    token = request.cookies.get(_ADMIN_COOKIE, "")
+    try:
+        expiry, signature = token.split(".", 1)
+        if int(expiry) <= int(time.time()):
+            return None
+    except (ValueError, TypeError):
+        return None
+    if not hmac.compare_digest(signature, _admin_signature(expiry)):
+        return None
+    return settings.admin_username
+
+
+def _require_admin(request: Request) -> str:
+    username = _authenticated_admin(request)
+    if username is None:
+        raise HTTPException(status_code=401, detail="Admin login required.")
+    return username
+
+
 @app.get("/", response_class=HTMLResponse)
 def index():
     return (STATIC / "index.html").read_text(encoding="utf-8")
+
+
+@app.get("/admin", response_class=HTMLResponse)
+def admin_page():
+    return (STATIC / "admin.html").read_text(encoding="utf-8")
+
+
+@app.get("/api/admin/status")
+def admin_status(request: Request):
+    username = _authenticated_admin(request)
+    return {
+        "enabled": _admin_enabled(),
+        "authenticated": username is not None,
+        "username": username,
+    }
+
+
+@app.post("/api/admin/login")
+def admin_login(req: AdminLoginRequest, request: Request, response: Response):
+    if not _admin_enabled():
+        raise HTTPException(
+            status_code=503,
+            detail="Admin access is disabled. Configure RATIONALIZER_ADMIN_USERNAME, RATIONALIZER_ADMIN_PASSWORD and a 32+ character RATIONALIZER_ADMIN_SESSION_SECRET.",
+        )
+    username_ok = hmac.compare_digest(req.username, settings.admin_username)
+    password_ok = hmac.compare_digest(req.password, settings.admin_password)
+    if not (username_ok and password_ok):
+        raise HTTPException(status_code=401, detail="Invalid admin username or password.")
+    expiry = str(int(time.time()) + _ADMIN_SESSION_SECONDS)
+    token = expiry + "." + _admin_signature(expiry)
+    response.set_cookie(
+        _ADMIN_COOKIE,
+        token,
+        max_age=_ADMIN_SESSION_SECONDS,
+        httponly=True,
+        secure=request.url.scheme == "https",
+        samesite="strict",
+        path="/",
+    )
+    return {"authenticated": True, "username": settings.admin_username}
+
+
+@app.post("/api/admin/logout")
+def admin_logout(response: Response):
+    response.delete_cookie(_ADMIN_COOKIE, path="/", httponly=True, samesite="strict")
+    return {"logged_out": True}
+
+
+@app.get("/api/admin/participants")
+def admin_participants(request: Request):
+    _require_admin(request)
+    return {"participants": admin_list_participants()}
+
+
+@app.get("/api/admin/participants/{participant_code}")
+def admin_participant(participant_code: str, request: Request):
+    _require_admin(request)
+    detail = admin_participant_detail(participant_code)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="Participant not found.")
+    return detail
+
+
+@app.post("/api/admin/participants/{participant_code}/reset")
+def admin_reset_participant(
+    participant_code: str,
+    req: AdminResetRequest,
+    request: Request,
+):
+    username = _require_admin(request)
+    # Keep destructive operations strictly scoped to named synthetic/test accounts.
+    from .storage import is_test_participant_code
+    if not is_test_participant_code(participant_code):
+        raise HTTPException(status_code=403, detail="Only synthetic/test-prefixed accounts may be reset.")
+    if req.confirmation != f"RESET {participant_code}":
+        raise HTTPException(
+            status_code=400,
+            detail=f"Confirmation must exactly match: RESET {participant_code}",
+        )
+    try:
+        result = reset_test_participant(participant_code, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    return {"reset": True, "participant_code": participant_code, **result}
+
+
+@app.get("/api/admin/audit")
+def admin_audit(request: Request):
+    _require_admin(request)
+    return {"entries": admin_audit_rows()}
 
 
 @app.get("/api/conditions")
