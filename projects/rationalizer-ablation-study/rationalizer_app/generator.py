@@ -23,7 +23,7 @@ def build_prompt(req: GenerateRequest, condition) -> str:
         lines.append("Study/task context (use only as supporting evidence): " + req.task_context)
     lines.extend([
         "Item being rated: " + req.item_text,
-        "Scale labels: " + req.scale_labels,
+        "Scale: " + req.scale_labels,
         "Participant rating: " + str(req.rating),
     ])
 
