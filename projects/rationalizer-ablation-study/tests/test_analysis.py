@@ -134,3 +134,49 @@ def test_report_result_template_is_valid_csv_with_fixed_column_count():
     assert len(header) == 10
     assert len(rows) >= 5
     assert all(len(row) == len(header) for row in rows)
+
+
+def test_response_table_uses_latest_revision_but_preserves_raw_event_history():
+    import json
+
+    events = pd.DataFrame([
+        {
+            "event_id": 20,
+            "timestamp_utc": "2026-10-15T09:00:00+00:00",
+            "participant_code": "SYNTH-REVISION-ANALYSIS",
+            "condition_code": "A0",
+            "item_id": "Q1",
+            "event_type": "response",
+            "payload": {
+                "participant_code": "SYNTH-REVISION-ANALYSIS",
+                "condition": "A0", "item_id": "Q1", "item_text": "Synthetic item",
+                "rating": 2, "final_text": "Original", "pre_display_text": "",
+                "selected_rationales": [], "not_selected_rationales": ["Candidate"],
+                "outcome_ratings": {}, "trial_position": 0,
+                "rationale_participation": True,
+            },
+        },
+        {
+            "event_id": 25,
+            "timestamp_utc": "2026-10-15T09:05:00+00:00",
+            "participant_code": "SYNTH-REVISION-ANALYSIS",
+            "condition_code": "A0",
+            "item_id": "Q1",
+            "event_type": "response_revision",
+            "payload": {
+                "participant_code": "SYNTH-REVISION-ANALYSIS",
+                "condition": "A0", "item_id": "Q1", "item_text": "Synthetic item",
+                "rating": 6, "final_text": "Corrected", "pre_display_text": "",
+                "selected_rationales": ["Candidate"], "not_selected_rationales": [],
+                "outcome_ratings": {}, "trial_position": 0,
+                "rationale_participation": True,
+                "revision_number": 1, "supersedes_event_id": 20,
+            },
+        },
+    ])
+    responses = response_table(events)
+    assert len(responses) == 1
+    assert responses.iloc[0]["event_id"] == 25
+    assert responses.iloc[0]["event_type"] == "response_revision"
+    assert responses.iloc[0]["rating"] == 6
+    assert responses.iloc[0]["final_text"] == "Corrected"
