@@ -66,6 +66,12 @@ uvicorn rationalizer_app.main:app --reload
 
 This uses a separate SQLite file so that this check does not mix with your earlier mock test runs. These settings apply only to this PowerShell session. Keep the server bound to localhost.
 
+### Speculative generation during the 15-second interval
+
+After a participant submits a rating, the app starts a speculative generation with an empty initial explanation while the existing 15-second interval runs. The suggestions remain hidden and the generation event is not exported yet. If the participant starts typing before the suggestions are displayed, the app cancels/discards that speculative result and waits until the original 15-second interval ends; it then requests a new generation using the participant's text. If no text is entered, the completed speculative result is committed and displayed once the interval ends. Only the accepted generation is recorded as a `generation` event.
+
+The cancellation controls keep in-flight and completed-but-uncommitted generations separate, so an abandoned speculative result cannot later be committed. This prototype uses in-process generation state and should run as a single Uvicorn worker during local testing. This behavior is still a development prototype; keep the provider mock by default unless explicitly testing Ollama with synthetic data, and keep research readiness disabled.
+
 Check [the model status endpoint](http://127.0.0.1:8000/api/model/status). It should report `provider: ollama`, `configured_model: llama3.2:3b`, `configured_model_installed: true`, `ready_for_synthetic_testing: true`, and `ready_for_research: false`.
 
 ### 3. Run the live synthetic integration test
