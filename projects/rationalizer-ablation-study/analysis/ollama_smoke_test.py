@@ -122,6 +122,7 @@ def run_smoke_test(
         "condition_tested": condition,
         "item_id_tested": item_id,
         "rationale_count": len(rationales),
+        "rationales": rationales,
         "generation_ms": generation_ms,
         "generation_event_exported": True,
         "participant_code": participant_code,
