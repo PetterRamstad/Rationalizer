@@ -20,6 +20,32 @@ All conditions have the same 15-second period and the same opportunity to write.
 
 Each participant is assigned five tasks, one per condition. A server-controlled Williams-style schedule balances condition order, and an item rotation changes the condition-to-task mapping across participants. The scheduler allocates least-used sequences/rotations; it is counterbalanced allocation, not a cryptographically secure or fully randomized study platform.
 
+
+## Local admin dashboard
+
+The local admin view is available at `/admin`. It is **disabled by default**. Configure these environment variables in the same PowerShell session before starting Uvicorn:
+
+```powershell
+$env:RATIONALIZER_ADMIN_USERNAME = "study-admin"
+$env:RATIONALIZER_ADMIN_PASSWORD = "choose-a-unique-long-password"
+$env:RATIONALIZER_ADMIN_SESSION_SECRET = python -c "import secrets; print(secrets.token_urlsafe(48))"
+uvicorn rationalizer_app.main:app --reload
+```
+
+Open `http://127.0.0.1:8000/admin` and sign in. The dashboard lists participant codes, session progress, saved-response counts, task-completion events, activity timestamps, the assigned condition/task schedule, latest saved responses, and raw event history. It is an inspection view: there are no admin endpoints or controls to edit participants' answers, ratings, task interactions or task-completion events.
+
+The only destructive admin action is **resetting a test account**. It is restricted on the server to codes beginning with `SYNTHETIC-`, `SYNTH-`, `TEST-` or `DEMO-`; the UI's confirmation phrase is also checked by the API. Reset removes that code's session and events so the test can start from the beginning. A separate `admin_audit` table records the admin username, target code, time, event count and reset action, and survives the reset. Admin actions cannot reset accounts without one of those explicit prefixes.
+
+Admin settings are read only from environment variables; no password or secret is checked into the repository. Use a randomly generated session secret of at least 32 characters. This is a **local development safeguard, not production-grade authentication**: run only on localhost, do not expose the unauthenticated CSV export or admin view to a network, and do not use resets or test accounts for approved human-participant data. Keep admin access disabled during any participant data collection.
+
+## Participant navigation and response revisions
+
+Participants can correct a rating during the original 15-second reflection interval. A correction cancels/discards any speculative generation that used the previous rating and starts a fresh one if the participant has not begun typing. The 15-second interval does not restart. Rating controls lock when the interval ends and suggestions are about to be shown.
+
+After saving a task, participants can navigate to a previous saved task to review and correct their own rating, explanation, suggestion selections, or experience ratings. The task UI, recorded task actions, and task-completion status are read-only on a revisited task. Saving a correction creates a new `response_revision` event linked to the prior response rather than replacing its history. The session's progress counter does not move backwards, and the analysis loader selects the latest response/revision for each assigned task while the export retains the full history. Leaving an unfinished current task asks for confirmation; its already logged interaction events are retained.
+
+These flexibility features make the prototype more forgiving, but do not silently remove research-quality concerns: participants revising their own responses after seeing suggestions should be described in the protocol and the revision events should be reviewed during data-quality checks.
+
 ## Run locally
 
 Requires Python 3.11 or later. Run commands from this folder.
