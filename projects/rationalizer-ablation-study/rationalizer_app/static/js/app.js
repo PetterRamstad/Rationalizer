@@ -99,10 +99,12 @@ function renderItem(){
  activeItem=items[activeTrial.item_id];
  $("title").textContent=activeItem.title;
  $("scenario").textContent=activeItem.scenario;
- $("trialProgress").textContent="Trial "+(sessionData.next_index+1)+" of 5";
+ $("trialProgress").textContent=(reviewMode?"Reviewing task ":"Task ")+(viewingPosition+1)+" of 5";
  $("progressFill").style.width=((sessionData.next_index/5)*100)+"%";
  $("progressTrack").setAttribute("aria-valuenow",String(sessionData.next_index));
- $("trialLabel").textContent="Assigned task loaded. Please follow the instructions below.";
+ $("trialLabel").textContent=reviewMode
+  ?"Saved task · You can revise your response; the recorded task actions remain unchanged."
+  :"Assigned task loaded. Please follow the instructions below.";
  resetItem();renderTask();
 }
 function savedResponseForTrial(trial){
