@@ -52,3 +52,16 @@ def test_question_and_rating_are_presented_only_after_task_completion():
     assert '$("questionArea").hidden=false;' in js
     assert '$("title").focus();' in js
     assert 'const required=15' in js
+
+
+
+def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
+    with TestClient(app) as client:
+        js = client.get("/static/js/app.js").text
+
+    assert "startSpeculativeGeneration();" in js
+    assert "speculative:true" in js
+    assert 'fetch("/api/generate/cancel"' in js
+    assert "participantStartedWriting=true;" in js
+    assert 'fetch("/api/generate/commit"' in js
+    assert "await requestGeneration();" in js
