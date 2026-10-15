@@ -61,7 +61,7 @@ uvicorn rationalizer_app.main:app --reload
 
 Open http://127.0.0.1:8000. Use a synthetic code such as `SYNTHETIC-001` for software tests. The application stores a local SQLite database at `data/study.sqlite3`. Export synthetic test events from `http://127.0.0.1:8000/researcher/export.csv`. The local generator configuration can be inspected at `http://127.0.0.1:8000/api/model/status`.
 
-The `.env.example` file documents configuration but is not automatically loaded. The app reads environment variables when the Python process starts.
+Configuration files are loaded automatically when the app starts. The app prefers `.env`; if it is missing, it loads `.env.example` and prints a warning that `.env` was not used. If neither file exists, it warns and uses existing process environment variables plus built-in defaults. Existing shell environment variables take precedence over values in either file. Copy `.env.example` to `.env` and change `RATIONALIZER_GENERATOR=mock` to `RATIONALIZER_GENERATOR=ollama` when you want to test the local Ollama model. The fallback template deliberately keeps `mock` as the safe default.
 
 ## Use Ollama locally
 
