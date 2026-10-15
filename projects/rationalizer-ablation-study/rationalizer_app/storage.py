@@ -180,6 +180,120 @@ def save_session_response(participant_code: str, condition: str, item_id: str, p
         conn.close()
 
 
+
+def get_session_responses(participant_code: str):
+    """Return the latest saved response or participant revision for each assigned task."""
+    conn = connect()
+    try:
+        event_rows = [
+            dict(row) for row in conn.execute(
+                """SELECT * FROM events
+                WHERE participant_code = ? AND event_type IN ('response', 'response_revision', 'generation')
+                ORDER BY event_id""",
+                (participant_code,),
+            ).fetchall()
+        ]
+        for row in event_rows:
+            try:
+                row["payload"] = json.loads(row["payload_json"])
+            except (TypeError, json.JSONDecodeError):
+                row["payload"] = {}
+        latest_responses = _latest_response_rows(event_rows)
+        results = []
+        for response in latest_responses:
+            candidate_events = [
+                row for row in event_rows
+                if row["event_type"] == "generation"
+                and row["condition_code"] == response["condition_code"]
+                and row["item_id"] == response["item_id"]
+            ]
+            response["candidate_rationales"] = (
+                candidate_events[-1]["payload"].get("rationales", []) if candidate_events else []
+            )
+            results.append({
+                "event_id": response["event_id"],
+                "timestamp_utc": response["timestamp_utc"],
+                "condition_code": response["condition_code"],
+                "item_id": response["item_id"],
+                "event_type": response["event_type"],
+                "payload": response["payload"],
+            })
+        return results
+    finally:
+        conn.close()
+
+
+def revise_session_response(participant_code: str, condition: str, item_id: str, payload: dict):
+    """Record a participant correction as a new event without altering task history or session progress."""
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        session_row = conn.execute(
+            "SELECT * FROM sessions WHERE participant_code = ?", (participant_code,)
+        ).fetchone()
+        session = _session_from_row(session_row)
+        if session is None:
+            raise ValueError("Start a session before revising a response.")
+        position = int(payload.get("trial_position", -1))
+        if position < 0 or position >= session["next_index"]:
+            raise ValueError("Only already-saved trials can be revised.")
+        expected = session["schedule"][position]
+        if expected["condition_code"] != condition or expected["item_id"] != item_id:
+            raise ValueError("Revision does not match the participant's assigned trial at this position.")
+        existing_rows = conn.execute(
+            """SELECT * FROM events
+            WHERE participant_code = ? AND condition_code = ? AND item_id = ?
+            AND event_type IN ('response', 'response_revision')
+            ORDER BY event_id""",
+            (participant_code, condition, item_id),
+        ).fetchall()
+        if not existing_rows:
+            raise ValueError("There is no saved response to revise for this trial.")
+        previous = dict(existing_rows[-1])
+        previous_payload = json.loads(previous["payload_json"])
+        immutable_fields = (
+            "participant_code", "condition", "item_id", "item_text",
+            "self_input_to_model", "time_to_first_character_ms", "reflection_wait_ms",
+            "generation_ms", "elapsed_ms", "task_actions", "task_duration_ms", "trial_position",
+        )
+        revised = dict(payload)
+        for field in immutable_fields:
+            if field in previous_payload:
+                revised[field] = previous_payload[field]
+        final_text = str(revised.get("final_text", "") or "").strip()
+        selected = revised.get("selected_rationales") or []
+        not_selected = revised.get("not_selected_rationales") or []
+        revised["rationale_participation"] = bool(final_text or selected)
+        revised["final_text_present"] = bool(final_text)
+        revised["self_input_before_suggestions_present"] = bool(
+            str(revised.get("pre_display_text", "") or "").strip()
+        )
+        revised["selected_suggestion_count"] = len(selected)
+        revised["not_selected_suggestion_count"] = len(not_selected)
+        revised["participation_category"] = (
+            "both" if final_text and selected else
+            "self_text_only" if final_text else
+            "suggestions_only" if selected else
+            "none"
+        )
+        revision_number = 1 + sum(
+            int(json.loads(row["payload_json"]).get("revision_number", 0))
+            for row in existing_rows if row["event_type"] == "response_revision"
+        )
+        revised["revision_number"] = revision_number
+        revised["supersedes_event_id"] = int(previous["event_id"])
+        revised["revision_note"] = "Participant corrected their saved response; original event retained."
+        _insert_event(conn, participant_code, condition, item_id, "response_revision", revised)
+        row = conn.execute("SELECT * FROM sessions WHERE participant_code = ?", (participant_code,)).fetchone()
+        conn.commit()
+        return _session_from_row(row), revision_number, int(previous["event_id"]), revised
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 def export_rows():
     conn = connect()
     try:
