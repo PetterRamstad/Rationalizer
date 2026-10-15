@@ -37,20 +37,52 @@ The `.env.example` file documents configuration but is not automatically loaded.
 
 ## Use Ollama locally
 
-The generation adapter uses Ollama's local `POST /api/chat` endpoint with non-streaming JSON output. See the [official Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md). No hosted model API is needed when Ollama is configured to run locally.
+The Ollama adapter calls the local `POST /api/chat` endpoint with non-streaming JSON output. See the [official Ollama API documentation](https://github.com/ollama/ollama/blob/main/docs/api.md). No hosted model API is needed when Ollama is configured locally.
 
-First install/start Ollama and choose an installed Llama model. This project deliberately does not select the model for you yet. Check installed model names with `ollama list`, then set the exact name shown there.
+The selected tag for the next synthetic integration test is **`llama3.2:3b`**, based on the uploaded synthetic benchmark. The benchmark showed valid JSON and exactly three non-empty candidates on all 25 calls, with 15.1-second median and 19.9-second p95 latency. This is an engineering selection for the next test, not a claim that its rationale content is superior or that it is ready for research. The application's provider still defaults to `mock`.
 
-PowerShell example, replacing the placeholder only after selecting the model:
+### 1. Install and verify the exact model
+
+Run in PowerShell:
+
+```powershell
+ollama pull llama3.2:3b
+ollama list
+```
+
+Check that the installed tag is exactly `llama3.2:3b`.
+
+### 2. Start the app with an isolated synthetic-test database
+
+Stop any existing Uvicorn process first. From this project directory, activate the existing virtual environment, then run:
 
 ```powershell
 $env:RATIONALIZER_GENERATOR = "ollama"
 $env:OLLAMA_BASE_URL = "http://127.0.0.1:11434"
-$env:OLLAMA_MODEL = "<exact-model-name-from-ollama-list>"
+$env:OLLAMA_MODEL = "llama3.2:3b"
+$env:RATIONALIZER_DB = "data/ollama-smoke.sqlite3"
 uvicorn rationalizer_app.main:app --reload
 ```
 
-Keep the default mock provider for automated tests and synthetic UI testing. Mock outputs are not eligible as study data. The Ollama adapter also remains marked unvalidated until a specific model/runtime has passed the synthetic test suite and supervisor/data-flow review. Do not use the prototype to collect participant data before required institutional approvals and safeguards are in place.
+This uses a separate SQLite file so that this check does not mix with your earlier mock test runs. These settings apply only to this PowerShell session. Keep the server bound to localhost.
+
+Check [the model status endpoint](http://127.0.0.1:8000/api/model/status). It should report `provider: ollama`, `configured_model: llama3.2:3b`, `configured_model_installed: true`, `ready_for_synthetic_testing: true`, and `ready_for_research: false`.
+
+### 3. Run the live synthetic integration test
+
+Open a second PowerShell terminal, go to this project directory, activate the virtual environment, and run:
+
+```powershell
+python -m analysis.ollama_smoke_test
+```
+
+The script creates a uniquely named `SYNTHETIC-OLLAMA-...` session, uses the server-assigned first condition/item, makes one real generation request through `/api/generate`, verifies three non-empty suggestions and exact model metadata, then checks that the corresponding generation event appears in CSV export. It does not complete a trial or collect participant responses. A successful run prints JSON with `status: passed`, the model, latency, rationale count and export verification.
+
+The script intentionally fails if the provider, model tag, status flags, output shape or exported event do not match expectations. Diagnose those failures before proceeding; it does not silently fall back to mock output.
+
+### CI and safety checks
+
+Automated tests use a fake HTTP response to verify the Ollama request contract without needing a live daemon or GPU. CI still defaults to mock for application tests. The live smoke test is a separate local check, and both mock and Ollama outputs remain marked `study_data_eligible: false`. Do not use participant data, enable human-data collection, or infer research readiness from this synthetic check.
 
 ## Current technical scope
 
