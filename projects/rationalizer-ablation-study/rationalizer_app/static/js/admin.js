@@ -105,7 +105,7 @@ function renderDetail(d){
  $("detailSummary").replaceChildren(
   makeStat("Status",session?(session.complete?"Complete":"In progress"):"No session",session?fmtDate(session.updated_utc):"No session record"),
   makeStat("Responses",saved.length+" / "+total,"Latest saved response per assigned task"),
-  makeStat("Task completions",events.filter(e=>e.event_type==="task_completed").length,"Task completion events are immutable in this dashboard"),
+  makeStat("Task completions",new Set(events.filter(e=>e.event_type==="task_completed").map(e=>e.condition_code+"|"+e.item_id)).size,"Unique completed task assignments; task records are read-only"),
   makeStat("Recorded events",events.length,"Including generation, task and response events")
  );
  const responseMap=new Map(saved.map(r=>[r.condition_code+"|"+r.item_id,r]));
