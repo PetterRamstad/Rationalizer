@@ -129,6 +129,8 @@ def test_revised_task_bank_records_state_and_objective_goal_separately_from_adva
     assert 'id="taskDone" class="primary" type="button">Continue to rating</button>' in page
     assert "Remove one soup" in js
     assert "remove_from_basket" in js
+    assert "The update was clear" not in js
+    assert "The update was unclear" not in js
     assert "view_policy_standard" in js and "select_trip_flex" in js
     assert "do_not_reserve_book" in js and "keep_existing_confirmation" in js
     assert "inspect_basket" in js and "basket_total_nok" in js
