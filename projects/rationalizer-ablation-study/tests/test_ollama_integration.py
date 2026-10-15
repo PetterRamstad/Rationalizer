@@ -167,7 +167,7 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
         "condition_code": "A0",
         "item_id": "Q1",
         "event_type": "generation",
-        "payload_json": json.dumps({"generator": metadata, "rationales": output["rationales"]}),
+        "payload_json": json_module.dumps({"generator": metadata, "rationales": output["rationales"]}),
     })
     csv_text = stream.getvalue()
 
@@ -182,7 +182,7 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
                 "ready_for_research": False,
             })
         if request.url.path == "/api/session/start":
-            body = json.loads(request.content)
+            body = json_module.loads(request.content)
             assert body["participant_code"] == code
             return httpx.Response(200, json={
                 "participant_code": code,
@@ -191,7 +191,7 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
                 "complete": False,
             })
         if request.url.path == "/api/generate":
-            body = json.loads(request.content)
+            body = json_module.loads(request.content)
             assert body["participant_code"] == code
             assert body["condition"] == "A0"
             assert body["self_input"].startswith("SYNTHETIC_SMOKE_INPUT")
