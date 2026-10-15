@@ -1,21 +1,32 @@
-# Task bank review: goals, actions and comparability risks
+# Task bank review: revised goals, actions and comparability risks
 
-## Shared principles
+## Shared design principles
 
-All tasks use fictional interfaces and no personal identifiers. Instructions tell users what to inspect or decide without implying a desired Likert rating. The “Done with task” button marks a transition chosen by the participant; it is not an objective task-success measure. Action counts are descriptive only unless a coding rule is preregistered.
+Tasks use fictional interfaces and no personal identifiers. Instructions state an actionable goal without suggesting a preferred Likert rating. Participants may choose to advance even when the objective criteria are not met. The legacy event type `task_completed` therefore means the participant chose to continue, not that the task goal was achieved. The payload separately records `participant_advanced`, a task-specific `goal_criteria`, `goal_achieved`, `goal_status`, and `result_state`.
 
-| Task | Goal displayed in the UI | Actions available/logged | Comparability risk |
+The completion indicator is a transparent implementation rubric, not a validated measure of user competence or usability. It is used to audit task paths and completion, not as the primary outcome. Action counts remain descriptive unless a separate analysis rule is justified in advance.
+
+## Revised task specifications
+
+| Task | Participant instruction and meaningful choice | Available interaction paths | Observed goal criteria |
 |---|---|---|---|
-| Q1 booking | Inspect total trip price and cancellation policy; booking summary is optional. | Show total, view cancellation, continue to booking. | Two key information panels plus a third optional navigation action. |
-| Q2 library | Check availability and pickup details, optionally inspect reviews, then decide whether there is enough information to reserve. | Check availability, check pickup, check reviews, reserve. | More choices than other tasks; decision threshold is subjective and no explicit decline action exists. |
-| Q3 registration | Find next-step instructions; resending the fictional confirmation is optional. | Open next steps, resend confirmation. | Relatively simple procedural task with one key information panel. |
-| Q4 basket | Add tomato soup, then inspect the count and visible feedback. | Add to basket. | Only one logged action; no confirmation toast is intentionally shown. |
-| Q5 form | Choose a pickup location and submit; observe any required-field feedback. | Select pickup, submit, validation error. | Includes a form field and validation path, unlike the other tasks. |
+| Q1 booking | Compare Saver (NOK 980, non-refundable), Standard (NOK 1,200, cancellation until 24 hours before departure), and Flex (NOK 1,450, cancellation until 2 hours before departure). Select an option below NOK 1,500 with suitable cancellation terms. | Open cancellation terms for one or more options; select Saver, Standard, or Flex. Saver is below budget but does not satisfy the cancellation constraint. | A qualifying selection (Standard or Flex) is recorded after the selected option's cancellation terms are opened. |
+| Q2 library | Decide whether to reserve *Practical Interface Design* after checking availability and pickup details. Reviews are optional. | Check availability, check pickup, look for reviews, reserve, or leave the decision open. | Availability and pickup details were checked, followed by an explicit reserve/not-reserve decision. Either decision is valid. |
+| Q3 registration | Read next-step instructions, then decide whether to request another confirmation or keep using the existing link. | Open next steps, request a resend, or keep the existing link. | Next-step instructions were opened and a resend decision was recorded. Either decision is valid. |
+| Q4 basket | Add tomato soup, inspect the updated basket count and total, then report whether the update was clear. | Add an item, open the basket summary, and select “clear” or “unclear” feedback. The basket state shows quantity and a total calculated at NOK 89 per item. | At least one item was added, the basket summary was opened, and a feedback judgement was recorded. |
+| Q5 form | Submit a fictional pickup request using a listed location. Use any feedback shown to correct the form if needed. | Choose Central or West Library and submit. An empty submission produces a validation message; a valid submission produces confirmation. | A successful submission with a listed pickup location was recorded. The path can include validation and correction, but the task does not require triggering an error. |
 
-## How to interpret comparability
+## Behavioral grounding and event records
 
-- The five tasks are not psychometrically equivalent. Their action opportunities, ambiguity, surface features and likely duration differ.
-- Ten Williams-style condition orders balance condition position and first-order transitions; rotating task-condition mapping helps distribute item-specific variance. Check the realized condition-by-task and condition-by-position tables.
-- The candidate GEE includes condition, task and trial-position terms. The paired McNemar method is a sensitivity analysis and does not adjust for task/position; interpret differences between approaches transparently.
-- “Task completed” means the participant chose to advance, not that the goal was achieved. Do not use action count as competence or task success unless a separate rubric is defined and justified.
-- Review comprehension and burden during any permitted feasibility pilot. Version and freeze any changed task bank before confirmatory collection.
+Each action event has an action name, relative time, and relevant structured state (e.g., selected trip, policy opened, availability result, decision, basket count/total, pickup value, validation result). The deterministic behavior summary combines observed actions with the resulting task state. It must not infer an unrecorded opinion or assume a successful goal based solely on the participant advancing.
+
+A4 still records the same task events; only its prompt omits the behavior summary. This keeps measurement consistent across conditions while preserving the intended manipulation.
+
+## Comparability and analysis cautions
+
+- The tasks remain non-equivalent in domain, number of controls, decision type, and likely time. The redesign gives each task multiple meaningful steps, but does not make them psychometrically equivalent.
+- Q1 adds a three-option comparison; Q2 and Q3 include explicit alternative decisions; Q4 adds inspection and a feedback judgement; Q5 retains a recoverable validation path.
+- The success criteria are uneven in cognitive demand and are not a common performance scale. Use them for task-path QA and descriptive completeness unless a common coding rubric is separately justified and preregistered.
+- Counterbalancing condition position and rotating item-to-condition mapping reduce but do not eliminate item-related confounding. Inspect the realized condition-by-task and condition-by-position tables.
+- “Task completed” is a participant-controlled transition, not a synonym for objective success. The payload's `goal_achieved` is derived from deterministic prototype rules and should not be interpreted as a validated performance outcome.
+- Review burden, clarity, and unintended priming in an authorized feasibility process. Freeze task wording, controls, state rules, and success criteria before confirmatory collection.

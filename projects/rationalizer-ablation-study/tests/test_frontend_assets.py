@@ -29,7 +29,7 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
         page = client.get("/").text
         js = client.get("/static/js/app.js").text
 
-    assert "You can write a few words in your own time, or leave the explanation empty." in page
+    assert "An explanation is optional." in page
     assert "A moment to reflect." in page
     assert "Rationalizer user-effects study prototype" in page
     assert "const required=15" in js
@@ -118,3 +118,33 @@ def test_frontend_allows_rating_correction_and_previous_task_revision():
     assert '"/api/response/revise"' in js
     assert "showTrialAtPosition" in js
     assert "Save response revision" in js
+
+
+def test_revised_task_bank_records_state_and_objective_goal_separately_from_advancing():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="taskGoal"' not in page
+    assert 'id="taskDone" class="primary" type="button">Continue to rating</button>' in page
+    assert "The update was clear" in js
+    assert "The update was unclear" in js
+    assert "view_policy_standard" in js and "select_trip_flex" in js
+    assert "do_not_reserve_book" in js and "keep_existing_confirmation" in js
+    assert "inspect_basket" in js and "basket_total_nok" in js
+    assert "form_submission_success" in js and "validation_error" in js
+    assert "function evaluateTaskProgress()" in js
+    assert "participant_advanced:true,...progress" in js
+    assert 'goal_status:achieved?"observed_achieved":"not_observed"' in js
+    assert "recorded state:" in js
+
+
+def test_participant_ui_removes_duplicate_optionality_and_task_helper_copy():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert "There is no need to write anything before continuing." not in page
+    assert "Your interactions in this fictional task are recorded as task behavior." not in page
+    assert 'placeholder="Add your explanation, or leave this blank."' in page
+    assert '$(\"timer\").textContent="Task recorded. Select a rating; the explanation is optional."' in js
