@@ -60,6 +60,7 @@ function resetItem(){
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
  $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
+ $("questionArea").hidden=true;$("timer").hidden=true;
  $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>{x.checked=false});
@@ -111,7 +112,7 @@ function loadCurrentTrial(){
  $("trialPanel").hidden=false;
  $("sessionComplete").hidden=true;
  activeTrial=sessionData.schedule[sessionData.next_index];
- $("taskPanel").hidden=false;$("ratings").hidden=false;$("own").closest(".editor-card").hidden=false;$("timer").hidden=false;$("suggestions").hidden=false;
+ $("taskPanel").hidden=false;$("questionArea").hidden=true;$("timer").hidden=true;$("suggestions").hidden=true;
  $("sessionFeedback").hidden=true;
  renderItem();
 }
@@ -170,7 +171,10 @@ $("taskDone").addEventListener("click",async()=>{
  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
  const summary=describeTaskEvents();
  await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,relative_ms:Math.round(performance.now()-taskStarted)});
+ $("questionArea").hidden=false;
+ $("timer").hidden=false;
  $("timer").textContent="Task recorded. Select a rating. You may write an explanation or leave it blank.";
+ $("title").focus();
 });
 async function logEvent(type,payload={}){
  if(!sessionStarted||!activeTrial)return;
@@ -189,6 +193,7 @@ function elapsed(){return trialStarted===null?0:Math.round(performance.now()-tri
 function showCandidates(){
  const wrap=$("suggestions");wrap.replaceChildren();
  const h=document.createElement("h3");h.textContent="Optional rationale suggestions";wrap.append(h);
+ $("suggestions").hidden=false;
  candidates.forEach((text,i)=>{
   const d=document.createElement("div");d.className="candidate";
   const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.id="candidate-"+i;
