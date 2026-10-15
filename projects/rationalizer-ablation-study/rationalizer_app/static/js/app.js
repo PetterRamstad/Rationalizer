@@ -30,6 +30,7 @@ let generationAbortController=null,speculativeGenerationId=null,speculativeData=
 let participantStartedWriting=false,speculativeInvalidated=false,intervalElapsed=false,speculativeFinalizeStarted=false;
 let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
 let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.resolve(),eventLoggingFailed=false;
+let savedResponses=[],viewingPosition=0,reviewMode=false,loadedReviewResponse=null;
 let CONDITION_INFO={};
 for(let n=1;n<=7;n++){
  const label=document.createElement("label"),radio=document.createElement("input");
@@ -63,11 +64,12 @@ function currentRating(){const x=document.querySelector('input[name="rating"]:ch
 function resetItem(){
  $("generateRetry").hidden=true;
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
- candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;
+ candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
+ $("save").textContent="Save item response";
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0};taskFinished=false;
  $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
  $("questionArea").hidden=true;$("timer").hidden=true;
- $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
+ $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>{x.checked=false});
 }
@@ -103,24 +105,151 @@ function renderItem(){
  $("trialLabel").textContent="Assigned task loaded. Please follow the instructions below.";
  resetItem();renderTask();
 }
+function savedResponseForTrial(trial){
+ return savedResponses.find(r=>r.condition_code===trial.condition_code&&r.item_id===trial.item_id)||null;
+}
+function updateTrialNavigation(){
+ if(!sessionData)return;
+ const index=viewingPosition,progress=sessionData.next_index,total=sessionData.schedule.length;
+ $("trialNavigation").hidden=false;
+ $("previousTrial").disabled=index<=0||trialBusy;
+ const canAdvance=index<Math.min(progress,total-1);
+ $("nextTrial").disabled=!canAdvance||trialBusy;
+ $("nextTrial").textContent=index+1<progress?"Next saved task →":"Return to current task →";
+ $("navigationStatus").textContent=reviewMode
+  ? "Reviewing saved task "+(index+1)+" of "+total
+  : "Task "+(index+1)+" of "+total+(index===progress?" · Current task":"");
+ $("returnSessionSummary").hidden=!(sessionData.complete&&reviewMode);
+}
+function showTrialAtPosition(position){
+ if(!sessionData||!sessionData.schedule.length)return;
+ viewingPosition=Math.max(0,Math.min(position,sessionData.schedule.length-1));
+ reviewMode=viewingPosition<sessionData.next_index;
+ activeTrial=sessionData.schedule[viewingPosition];
+ $("trialPanel").hidden=false;$("sessionComplete").hidden=true;$("sessionFeedback").hidden=true;
+ $("taskPanel").hidden=false;$("questionArea").hidden=true;$("timer").hidden=true;$("suggestions").hidden=true;
+ renderItem();
+ if(reviewMode){
+  const saved=savedResponseForTrial(activeTrial);
+  if(saved)restoreReviewResponse(saved);
+  else{
+   $("status").className="notice notice--error transition-notice";
+   $("status").textContent="This completed task has no response record to review. Return to the current task or investigate the test data.";
+   $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+   $("taskDone").disabled=true;
+  }
+ }else{
+  $("taskPanel").hidden=false;$("taskDone").hidden=false;
+ }
+ updateTrialNavigation();
+}
 function loadCurrentTrial(){
  if(!sessionData)return;
  if(sessionData.complete){
-  activeTrial=null;activeItem=null;resetItem();
+  activeTrial=null;activeItem=null;reviewMode=false;loadedReviewResponse=null;
+  resetItem();
   $("trialProgress").textContent="Session complete: 5 of 5 trials saved.";
   $("trialLabel").textContent="";
   $("trialPanel").hidden=true;
+  $("trialNavigation").hidden=true;
   $("sessionComplete").hidden=false;
+  $("reviewResponses").hidden=false;
   $("sessionFeedback").hidden=false;
-  $("sessionStatus").textContent="All five assigned trials are saved. Please submit the final feedback to complete the prototype session.";
+  $("sessionStatus").textContent="All five assigned trials are saved. You can review or revise your saved responses before completing final feedback.";
   return;
  }
- $("trialPanel").hidden=false;
- $("sessionComplete").hidden=true;
- activeTrial=sessionData.schedule[sessionData.next_index];
- $("taskPanel").hidden=false;$("questionArea").hidden=true;$("timer").hidden=true;$("suggestions").hidden=true;
- $("sessionFeedback").hidden=true;
- renderItem();
+ $("sessionComplete").hidden=true;$("reviewResponses").hidden=true;
+ showTrialAtPosition(sessionData.next_index);
+}
+function restoreTaskVisualState(actions){
+ const map={
+  show_total:["totalReveal"],view_cancellation:["cancelReveal"],continue_booking:["bookingReveal"],
+  check_availability:["availabilityReveal"],check_pickup:["pickupReveal"],check_reviews:["reviewsReveal"],
+  reserve_book:["reserveReveal"],open_next_steps:["nextStepsReveal"],resend_confirmation:["resendReveal"]
+ };
+ let basket=0,formSubmitted=false,pickup="";
+ for(const action of actions||[]){
+  (map[action.action]||[]).forEach(id=>{if($(id))$(id).hidden=false});
+  if(action.action==="add_to_basket")basket++;
+  if(action.action==="select_pickup_location")pickup=action.selected_value==="none"?"":action.selected_value;
+  if(action.action==="submit_form")formSubmitted=true;
+ }
+ if($("basketCount"))$("basketCount").textContent=String(basket);
+ if($("pickupSelect"))$("pickupSelect").value=pickup;
+ if($("formMessage")&&formSubmitted)$("formMessage").textContent=pickup?"Form submitted successfully.":"Please select a pickup location.";
+}
+function restoreReviewResponse(response){
+ loadedReviewResponse=response;const p=response.payload||{};
+ reviewMode=true;trialSaved=true;initialRating=Number(p.rating);
+ candidates=(response.candidate_rationales&&response.candidate_rationales.length)
+  ? response.candidate_rationales.slice()
+  : [...(p.selected_rationales||[]),...(p.not_selected_rationales||[])];
+ modelInputText=p.self_input_to_model||"";preDisplayText=p.pre_display_text||"";
+ taskEvents=Array.isArray(p.task_actions)?p.task_actions.slice():[];
+ taskStarted=performance.now()-Number(p.task_duration_ms||0);taskFinished=true;
+ restoreTaskVisualState(taskEvents);
+ $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ $("taskDone").disabled=true;$("taskDone").textContent="Task completed · read only";
+ $("taskDone").hidden=false;
+ document.querySelectorAll('input[name="rating"]').forEach(el=>{
+  el.checked=Number(el.value)===initialRating;el.disabled=false;
+ });
+ $("questionArea").hidden=false;
+ $("own").value=preDisplayText;$("own").disabled=false;
+ $("timer").hidden=true;$("generateRetry").hidden=true;
+ const wrap=$("suggestions");wrap.replaceChildren();wrap.hidden=false;
+ appendReviewSectionHeading(wrap);
+ candidates.forEach((text,i)=>{
+  const d=document.createElement("div");d.className="candidate";
+  const label=document.createElement("label"),check=document.createElement("input");
+  check.type="checkbox";check.id="candidate-"+i;
+  check.checked=(p.selected_rationales||[]).includes(text);
+  label.append(check,document.createTextNode(" "+text));d.append(label);wrap.append(d);
+ });
+ shownAt=performance.now();$("finalText").value=p.final_text||"";$("finalArea").hidden=false;
+ for(const [key] of outcomeItems){
+  const value=(p.outcome_ratings||{})[key];
+  const el=document.querySelector('input[name="outcome-'+key+'"][value="'+String(value===null||value===undefined?"":value)+'"]');
+  document.querySelectorAll('input[name="outcome-'+key+'"]').forEach(radio=>radio.checked=false);
+  if(el)el.checked=true;
+ }
+ $("save").textContent="Save response revision";$("save").disabled=false;
+ $("status").className="review-mode-notice";
+ $("status").textContent="Review mode. You can change your rating, explanation, suggestion selections and experience ratings. Saving records a new revision; the original response and task history are retained.";
+ $("finalArea").hidden=false;
+}
+function appendReviewSectionHeading(parent){
+ const heading=document.createElement("h3");heading.textContent="Optional rationale suggestions";parent.append(heading);
+}
+async function refreshSavedResponses(){
+ if(!sessionStarted)return;
+ const response=await fetch("/api/session/"+encodeURIComponent($("pid").value.trim())+"/responses");
+ if(!response.ok)throw new Error("Could not load saved responses.");
+ savedResponses=(await response.json()).responses||[];
+}
+async function leaveCurrentTaskIfNeeded(targetPosition){
+ if(reviewMode||viewingPosition!==sessionData.next_index)return true;
+ const hasWork=trialStarted!==null||taskEvents.length>0||taskFinished;
+ if(!hasWork)return true;
+ if(trialBusy)return false;
+ const confirmed=window.confirm("Leave this unfinished task? Any unsaved rating or response text will be discarded. Already-recorded interaction events remain in the audit history.");
+ if(!confirmed)return false;
+ await logEvent("trial_navigation_abandoned",{from_position:viewingPosition,to_position:targetPosition,task_finished:taskFinished,rating_started:trialStarted!==null,relative_ms:elapsed()});
+ if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
+ if(speculativeGenerationId)await cancelSpeculativeGeneration();
+ return true;
+}
+async function navigateToPosition(targetPosition){
+ if(!sessionData||targetPosition<0||targetPosition>=sessionData.schedule.length||targetPosition===viewingPosition)return;
+ if(!await leaveCurrentTaskIfNeeded(targetPosition))return;
+ showTrialAtPosition(targetPosition);
+}
+function showSessionSummary(){
+ if(!sessionData||!sessionData.complete)return;
+ activeTrial=null;activeItem=null;reviewMode=false;
+ $("trialPanel").hidden=true;$("trialNavigation").hidden=true;
+ $("sessionComplete").hidden=false;$("reviewResponses").hidden=false;$("sessionFeedback").hidden=false;
+ $("sessionStatus").textContent="All five assigned trials are saved. You can review or revise your saved responses before completing final feedback.";
 }
 async function startOrResumeSession(){
  const code=$("pid").value.trim();
