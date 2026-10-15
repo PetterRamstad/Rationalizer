@@ -8,39 +8,91 @@ from .schemas import GenerateRequest
 
 
 def build_prompt(req: GenerateRequest, condition) -> str:
-    """Versioned prompt for one condition; user outcomes remain the study focus."""
-    lines = []
+    """Build condition-aware instructions while keeping the participant's rating central."""
+    lines = [
+        "Task: propose optional first-person explanations that the participant may select or edit.",
+        "Treat the rating as agreement with the exact item, using the supplied scale labels. "
+        "Every candidate must be consistent with the stated rating; do not turn the rating "
+        "into a generic judgement of mood or overall satisfaction.",
+        "Use only facts supplied below. Do not invent actions, interface details, preferences, "
+        "feelings, motives, outcomes, or causes. Do not claim to know the participant's reason "
+        "unless they supplied it.",
+    ]
+
     if condition.rich_context and req.task_context:
-        lines.append("Study/task context: " + req.task_context)
+        lines.append("Study/task context (use only as supporting evidence): " + req.task_context)
     lines.extend([
-        "Item: " + req.item_text,
-        "Scale: " + req.scale_labels,
+        "Item being rated: " + req.item_text,
+        "Scale labels: " + req.scale_labels,
         "Participant rating: " + str(req.rating),
     ])
-    if condition.behavior_notes and req.behavior_notes:
-        lines.append("Observed interaction summary: " + req.behavior_notes)
-    if req.self_input.strip():
-        lines.append("Participant's own explanation: " + req.self_input)
-    if req.chosen_rationales:
-        lines.append("Previously selected: " + " | ".join(req.chosen_rationales))
-    if req.rejected_rationales:
-        lines.append("Previously not selected; avoid repetition: " + " | ".join(req.rejected_rationales))
 
-    if condition.prioritize_self_input:
+    if condition.behavior_notes and req.behavior_notes:
         lines.append(
-            "Give explicit priority to the participant's own explanation when present. "
-            "Build on it without inventing experiences or attributing claims not supplied."
+            "Observed interaction summary (only these actions are known): " + req.behavior_notes
         )
+
+    self_input = req.self_input.strip()
+    if self_input:
+        lines.append("Participant's own explanation: " + self_input)
+        if condition.prioritize_self_input:
+            lines.append(
+                "Grounding rule: treat the participant's own explanation as the primary anchor. "
+                "Preserve its central meaning and stance in all three candidates. Other supplied "
+                "evidence may clarify it, but must not replace it or add unsupported reasons."
+            )
+            lines.append(
+                "Candidate roles: (1) a concise, faithful clarification of the participant's "
+                "explanation; (2) connect that explanation to a specific supplied task/context/action "
+                "detail only when the connection is supported; (3) offer a genuinely different "
+                "wording or a modest nuance that still preserves the participant's meaning and rating."
+            )
+        else:
+            lines.append(
+                "Grounding rule: treat the participant's explanation as one source of context, "
+                "not as the automatically dominant source. Consider it alongside the item and any "
+                "available task/context/action evidence; do not ignore it when relevant or contradict it."
+            )
+            lines.append(
+                "Candidate roles: create three distinct explanations from the supplied evidence. "
+                "Vary the emphasis across the participant's explanation, a supported task/context/action "
+                "detail, and a cautious nuance where evidence permits, without assigning special priority "
+                "to any one source."
+            )
     else:
         lines.append(
-            "Treat the participant's own explanation as ordinary context, without an explicit "
-            "instruction to prioritize it. Do not invent experiences."
+            "The participant has not supplied their own explanation. Do not imply that they said "
+            "anything or infer a personal motive. Offer cautious, optional first-person formulations "
+            "grounded only in the item and any context or actions actually supplied."
+        )
+        lines.append(
+            "Candidate roles: (1) a conservative explanation tied to the rated item; "
+            "(2) a different angle grounded in a specific supplied task/context/action detail, if one "
+            "exists; (3) a qualified alternative consistent with the rating. If evidence is sparse, "
+            "keep the wording broad rather than inventing details."
+        )
+
+    if req.chosen_rationales:
+        lines.append(
+            "Previously selected candidates (avoid repeating their wording): "
+            + " | ".join(req.chosen_rationales)
+        )
+    if req.rejected_rationales:
+        lines.append(
+            "Previously rejected candidates (do not repeat or lightly paraphrase them): "
+            + " | ".join(req.rejected_rationales)
         )
 
     lines.extend([
-        "Generate exactly three short, distinct, optional rationale candidates.",
-        "Use neutral language; do not systematically steer toward positive or negative ratings.",
-        "Return JSON with a key named rationales containing exactly three strings.",
+        "Quality requirements:",
+        "- Return exactly three candidates that differ in meaning or emphasis, not just synonyms.",
+        "- Write each in first person, as a sentence the participant could keep or edit.",
+        "- Keep each candidate concise, usually about 8–25 words.",
+        "- Avoid generic filler such as 'my overall impression' or 'a combination of strengths and limitations' "
+        "unless the supplied evidence specifically supports it.",
+        "- Do not persuade the participant to change the rating, add new information, or systematically "
+        "make explanations more positive or more negative.",
+        "Return only valid JSON with a key named 'rationales' containing exactly three non-empty strings.",
     ])
     return chr(10).join(lines)
 
@@ -83,7 +135,13 @@ async def generate(req: GenerateRequest, condition):
         body = {
             "model": settings.ollama_model,
             "messages": [
-                {"role": "system", "content": "You generate optional, neutral rationale candidates for a local research prototype."},
+                {
+                    "role": "system",
+                    "content": (
+                        "You carefully follow the user's generation instructions. "
+                        "Ground every suggestion in the supplied evidence and return valid JSON only."
+                    ),
+                },
                 {"role": "user", "content": prompt},
             ],
             "stream": False,
@@ -117,7 +175,13 @@ async def generate(req: GenerateRequest, condition):
             "model": settings.llm_model,
             "temperature": 0.2,
             "messages": [
-                {"role": "system", "content": "Generate optional, neutral rationale candidates for a research prototype."},
+                {
+                    "role": "system",
+                    "content": (
+                        "You carefully follow the user's generation instructions. "
+                        "Ground every suggestion in the supplied evidence and return valid JSON only."
+                    ),
+                },
                 {"role": "user", "content": prompt},
             ],
             "response_format": {"type": "json_object"},
