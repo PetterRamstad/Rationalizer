@@ -162,3 +162,26 @@ def test_participant_ui_removes_duplicate_optionality_and_task_helper_copy():
         '$("timer").textContent="Task recorded. Select a rating; the explanation is optional."'
         in js
     )
+
+
+def test_task_decisions_have_persistent_selected_state_and_feedback():
+    with TestClient(app) as client:
+        js = client.get("/static/js/app.js").text
+        css = client.get("/static/css/app.css").text
+
+    assert "function setExclusiveSelection(buttonSelector, selectedAction)" in js
+    assert 'setExclusiveSelection(\'[data-action^="select_trip_"]\',action)' in js
+    assert 'setExclusiveSelection(\'[data-action="reserve_book"], [data-action="do_not_reserve_book"]\',action)' in js
+    assert 'setExclusiveSelection(\'[data-action="resend_confirmation"], [data-action="keep_existing_confirmation"]\',action)' in js
+    assert 'aria-pressed="false"' in js
+    assert 'id="reserveReveal" hidden' in js
+    assert 'id="resendReveal" hidden' in js
+    assert '#taskUI button.is-selected' in css
+
+
+def test_review_state_restores_library_and_registration_decisions():
+    with TestClient(app) as client:
+        js = client.get("/static/js/app.js").text
+
+    assert 'if($("reserveReveal"))$("reserveReveal").hidden=libraryDecision!=="reserve"' in js
+    assert 'if($("resendReveal"))$("resendReveal").hidden=registrationDecision!=="resend"' in js
