@@ -220,7 +220,7 @@ function restoreTaskVisualState(actions){
  if($("basketSummary"))$("basketSummary").textContent="Basket contains "+basket+" item"+(basket===1?"":"s")+". Total: NOK "+(basket*89)+".";
  if($("pickupSelect"))$("pickupSelect").value=pickup;
  if($("formMessage")&&formSubmitted)$("formMessage").textContent="Form submitted successfully.";
- if($("tripSelectionStatus")&&selectedTrip)$("tripSelectionStatus").textContent="Selected option: "+selectedTrip+".";
+ if($("tripSelectionStatus")&&selectedTrip){$("tripSelectionStatus").textContent="Selected option: "+selectedTrip+".";setExclusiveSelection('[data-action^="select_trip_"]',"select_trip_"+selectedTrip);}
  if($("libraryDecisionStatus")&&libraryDecision)$("libraryDecisionStatus").textContent="Decision recorded: "+libraryDecision.replaceAll("_"," ")+".";
  if($("registrationDecisionStatus")&&registrationDecision)$("registrationDecisionStatus").textContent="Decision recorded: "+registrationDecision.replaceAll("_"," ")+".";
 }
