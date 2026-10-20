@@ -5,8 +5,8 @@ from analysis.analysis_template import (
     derive_participation,
     fit_primary_gee,
     paired_mcnemar_comparisons,
-    validate_sessions,
     response_table,
+    validate_sessions,
 )
 
 
@@ -23,26 +23,29 @@ def synthetic_responses(participants=12):
             item_index = (position + person) % 5
             selected = ["candidate"] if rng.random() < 0.35 else []
             final_text = "Synthetic explanation." if rng.random() < 0.45 else ""
-            rows.append({
-                "participant_code": f"SYNTH-{person:03d}",
-                "condition_code": condition,
-                "item_id": f"Q{item_index + 1}",
-                "trial_position": position,
-                "rationale_participation": bool(final_text or selected),
-                "pre_display_text": final_text,
-                "final_text": final_text,
-                "selected_rationales": selected,
-                "generation_ms": 500 + position * 10,
-                "elapsed_ms": 18000 + person,
-                "task_duration_ms": 4000 + position * 100,
-                "reflection_wait_ms": 15000,
-                "outcome_ratings.agency": 4 + (person + position) % 4,
-                "outcome_ratings.authenticity": 3 + (person + position) % 5,
-                "outcome_ratings.helpfulness": 4 + (person + position) % 4,
-                "outcome_ratings.influence": 2 + (person + position) % 5,
-                "outcome_ratings.effort": 3 + (person + position) % 4,
-            })
+            rows.append(
+                {
+                    "participant_code": f"SYNTH-{person:03d}",
+                    "condition_code": condition,
+                    "item_id": f"Q{item_index + 1}",
+                    "trial_position": position,
+                    "rationale_participation": bool(final_text or selected),
+                    "pre_display_text": final_text,
+                    "final_text": final_text,
+                    "selected_rationales": selected,
+                    "generation_ms": 500 + position * 10,
+                    "elapsed_ms": 18000 + person,
+                    "task_duration_ms": 4000 + position * 100,
+                    "reflection_wait_ms": 15000,
+                    "outcome_ratings.agency": 4 + (person + position) % 4,
+                    "outcome_ratings.authenticity": 3 + (person + position) % 5,
+                    "outcome_ratings.helpfulness": 4 + (person + position) % 4,
+                    "outcome_ratings.influence": 2 + (person + position) % 5,
+                    "outcome_ratings.effort": 3 + (person + position) % 4,
+                }
+            )
     return pd.DataFrame(rows)
+
 
 def test_validates_five_trial_sessions_and_summarizes_four_patterns():
     responses = synthetic_responses()
@@ -50,7 +53,13 @@ def test_validates_five_trial_sessions_and_summarizes_four_patterns():
     summary = condition_descriptives(responses)
     assert len(summary) == 5
     assert list(summary["condition_code"]) == ["A0", "A1", "A2", "A3", "A4"]
-    for column in ("participation_rate", "self_text_only_rate", "suggestions_only_rate", "both_rate", "neither_rate"):
+    for column in (
+        "participation_rate",
+        "self_text_only_rate",
+        "suggestions_only_rate",
+        "both_rate",
+        "neither_rate",
+    ):
         assert column in summary.columns
     assert summary["n_trials"].tolist() == [12, 12, 12, 12, 12]
 
@@ -65,17 +74,27 @@ def test_primary_outcome_derived_from_raw_text_or_selection_and_flags_mismatch()
 
 
 def test_patterns_distinguish_text_only_suggestions_only_both_neither():
-    source = pd.DataFrame([
-        {"final_text": "text", "selected_rationales": []},
-        {"final_text": "", "selected_rationales": ["x"]},
-        {"final_text": "text", "selected_rationales": ["x"]},
-        {"final_text": "", "selected_rationales": []},
-    ])
+    source = pd.DataFrame(
+        [
+            {"final_text": "text", "selected_rationales": []},
+            {"final_text": "", "selected_rationales": ["x"]},
+            {"final_text": "text", "selected_rationales": ["x"]},
+            {"final_text": "", "selected_rationales": []},
+        ]
+    )
     result = derive_participation(source)
     assert result["participation_pattern_derived"].tolist() == [
-        "self_text_only", "suggestions_only", "both", "neither"
+        "self_text_only",
+        "suggestions_only",
+        "both",
+        "neither",
     ]
-    assert result["rationale_participation_derived"].tolist() == [True, True, True, False]
+    assert result["rationale_participation_derived"].tolist() == [
+        True,
+        True,
+        True,
+        False,
+    ]
 
 
 def test_validation_flags_missing_trial():
@@ -85,7 +104,9 @@ def test_validation_flags_missing_trial():
 
 
 def test_paired_comparisons_use_same_complete_sessions_and_holm_adjustment():
-    result, n_complete = paired_mcnemar_comparisons(synthetic_responses(), bootstrap_reps=200, seed=7)
+    result, n_complete = paired_mcnemar_comparisons(
+        synthetic_responses(), bootstrap_reps=200, seed=7
+    )
     assert n_complete == 12
     assert list(result["ablation_condition"]) == ["A1", "A2", "A3", "A4"]
     assert result["p_holm_adjusted"].between(0, 1).all()
@@ -93,20 +114,24 @@ def test_paired_comparisons_use_same_complete_sessions_and_holm_adjustment():
 
 
 def test_response_event_ingestion_rederives_primary_outcome():
-    events = pd.DataFrame([{
-        "event_id": 1,
-        "timestamp_utc": "2026-01-01T00:00:00Z",
-        "participant_code": "SYNTH-CSV-01",
-        "condition_code": "A0",
-        "item_id": "Q1",
-        "event_type": "response",
-        "payload": {
-            "final_text": "Written by test",
-            "selected_rationales": [],
-            "rationale_participation": False,
-            "trial_position": 0,
-        },
-    }])
+    events = pd.DataFrame(
+        [
+            {
+                "event_id": 1,
+                "timestamp_utc": "2026-01-01T00:00:00Z",
+                "participant_code": "SYNTH-CSV-01",
+                "condition_code": "A0",
+                "item_id": "Q1",
+                "event_type": "response",
+                "payload": {
+                    "final_text": "Written by test",
+                    "selected_rationales": [],
+                    "rationale_participation": False,
+                    "trial_position": 0,
+                },
+            }
+        ]
+    )
     result = response_table(events)
     assert bool(result.iloc[0]["rationale_participation_derived"]) is True
     assert bool(result.iloc[0]["stored_primary_outcome_mismatch"]) is True
@@ -114,7 +139,9 @@ def test_response_event_ingestion_rederives_primary_outcome():
 
 
 def test_candidate_gee_fits_synthetic_five_trial_sessions_and_returns_four_contrasts():
-    fitted, contrasts, n_complete = fit_primary_gee(synthetic_responses(participants=60))
+    fitted, contrasts, n_complete = fit_primary_gee(
+        synthetic_responses(participants=60)
+    )
     assert n_complete == 60
     assert len(contrasts) == 4
     assert set(contrasts["ablation_condition"]) == {"A1", "A2", "A3", "A4"}
@@ -137,43 +164,57 @@ def test_report_result_template_is_valid_csv_with_fixed_column_count():
 
 
 def test_response_table_uses_latest_revision_but_preserves_raw_event_history():
-    import json
 
-    events = pd.DataFrame([
-        {
-            "event_id": 20,
-            "timestamp_utc": "2026-10-15T09:00:00+00:00",
-            "participant_code": "SYNTH-REVISION-ANALYSIS",
-            "condition_code": "A0",
-            "item_id": "Q1",
-            "event_type": "response",
-            "payload": {
+    events = pd.DataFrame(
+        [
+            {
+                "event_id": 20,
+                "timestamp_utc": "2026-10-15T09:00:00+00:00",
                 "participant_code": "SYNTH-REVISION-ANALYSIS",
-                "condition": "A0", "item_id": "Q1", "item_text": "Synthetic item",
-                "rating": 2, "final_text": "Original", "pre_display_text": "",
-                "selected_rationales": [], "not_selected_rationales": ["Candidate"],
-                "outcome_ratings": {}, "trial_position": 0,
-                "rationale_participation": True,
+                "condition_code": "A0",
+                "item_id": "Q1",
+                "event_type": "response",
+                "payload": {
+                    "participant_code": "SYNTH-REVISION-ANALYSIS",
+                    "condition": "A0",
+                    "item_id": "Q1",
+                    "item_text": "Synthetic item",
+                    "rating": 2,
+                    "final_text": "Original",
+                    "pre_display_text": "",
+                    "selected_rationales": [],
+                    "not_selected_rationales": ["Candidate"],
+                    "outcome_ratings": {},
+                    "trial_position": 0,
+                    "rationale_participation": True,
+                },
             },
-        },
-        {
-            "event_id": 25,
-            "timestamp_utc": "2026-10-15T09:05:00+00:00",
-            "participant_code": "SYNTH-REVISION-ANALYSIS",
-            "condition_code": "A0",
-            "item_id": "Q1",
-            "event_type": "response_revision",
-            "payload": {
+            {
+                "event_id": 25,
+                "timestamp_utc": "2026-10-15T09:05:00+00:00",
                 "participant_code": "SYNTH-REVISION-ANALYSIS",
-                "condition": "A0", "item_id": "Q1", "item_text": "Synthetic item",
-                "rating": 6, "final_text": "Corrected", "pre_display_text": "",
-                "selected_rationales": ["Candidate"], "not_selected_rationales": [],
-                "outcome_ratings": {}, "trial_position": 0,
-                "rationale_participation": True,
-                "revision_number": 1, "supersedes_event_id": 20,
+                "condition_code": "A0",
+                "item_id": "Q1",
+                "event_type": "response_revision",
+                "payload": {
+                    "participant_code": "SYNTH-REVISION-ANALYSIS",
+                    "condition": "A0",
+                    "item_id": "Q1",
+                    "item_text": "Synthetic item",
+                    "rating": 6,
+                    "final_text": "Corrected",
+                    "pre_display_text": "",
+                    "selected_rationales": ["Candidate"],
+                    "not_selected_rationales": [],
+                    "outcome_ratings": {},
+                    "trial_position": 0,
+                    "rationale_participation": True,
+                    "revision_number": 1,
+                    "supersedes_event_id": 20,
+                },
             },
-        },
-    ])
+        ]
+    )
     responses = response_table(events)
     assert len(responses) == 1
     assert responses.iloc[0]["event_id"] == 25

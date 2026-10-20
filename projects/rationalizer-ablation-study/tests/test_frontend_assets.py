@@ -21,7 +21,7 @@ def test_frontend_assets_are_external_and_served():
     assert js.status_code == 200
     assert "function showTransition" in js.text
     assert 'radio.setAttribute("aria-label",n+" - "+scale[n-1])' in js.text
-    assert 'const required=15' in js.text
+    assert "const required=15" in js.text
 
 
 def test_frontend_keeps_study_mechanics_and_response_fields():
@@ -33,12 +33,12 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert "A moment to reflect." in page
     assert "Rationalizer user-effects study prototype" in page
     assert "const required=15" in js
-    assert 'CONDITION_INFO[activeTrial.condition_code].guided_reflection' in js
-    assert 'pre_display_text:preDisplayText' in js
+    assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
+    assert "pre_display_text:preDisplayText" in js
     assert 'final_text:$("finalText").value' in js
-    assert 'selected_rationales:selected' in js
-    assert 'outcome_ratings:outcomeRatings' in js
-    assert 'task_actions:reviewMode?(original.task_actions||[]):taskEvents' in js
+    assert "selected_rationales:selected" in js
+    assert "outcome_ratings:outcomeRatings" in js
+    assert "task_actions:reviewMode?(original.task_actions||[]):taskEvents" in js
 
 
 def test_question_and_rating_are_presented_only_after_task_completion():
@@ -47,12 +47,15 @@ def test_question_and_rating_are_presented_only_after_task_completion():
         js = client.get("/static/js/app.js").text
 
     assert page.index('id="taskPanel"') < page.index('id="questionArea"')
-    assert page.index('id="questionArea"') < page.index('id="title"') < page.index('id="ratings"')
+    assert (
+        page.index('id="questionArea"')
+        < page.index('id="title"')
+        < page.index('id="ratings"')
+    )
     assert 'id="questionArea" class="question-area" hidden' in page
     assert '$("questionArea").hidden=false;' in js
     assert '$("title").focus();' in js
-    assert 'const required=15' in js
-
+    assert "const required=15" in js
 
 
 def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
@@ -67,7 +70,6 @@ def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
     assert "await requestGeneration()" in js
 
 
-
 def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
     with TestClient(app) as client:
         page = client.get("/").text
@@ -80,10 +82,9 @@ def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
     assert "feTurbulence" in css
     assert "radial-gradient" in css
     assert ".site-footer" in css
-    assert "number.className=\"rating-number\"" in js
-    assert "description.className=\"rating-description\"" in js
+    assert 'number.className="rating-number"' in js
+    assert 'description.className="rating-description"' in js
     assert page.index('id="taskPanel"') < page.index('id="questionArea"')
-
 
 
 def test_admin_page_and_assets_are_served_but_admin_data_requires_authentication():
@@ -95,7 +96,9 @@ def test_admin_page_and_assets_are_served_but_admin_data_requires_authentication
 
     assert page.status_code == 200
     assert "Study overview." in page.text
-    assert "Participant answers, ratings and task completions are read-only" in page.text
+    assert (
+        "Participant answers, ratings and task completions are read-only" in page.text
+    )
     assert '<script src="/static/js/admin.js" defer></script>' in page.text
     assert js.status_code == 200
     assert "refreshParticipants" in js.text
@@ -126,7 +129,10 @@ def test_revised_task_bank_records_state_and_objective_goal_separately_from_adva
         js = client.get("/static/js/app.js").text
 
     assert 'id="taskGoal"' not in page
-    assert 'id="taskDone" class="primary" type="button">Continue to rating</button>' in page
+    assert (
+        'id="taskDone" class="primary" type="button">Continue to rating</button>'
+        in page
+    )
     assert "Remove one soup" in js
     assert "remove_from_basket" in js
     assert "The update was clear" not in js
@@ -147,6 +153,12 @@ def test_participant_ui_removes_duplicate_optionality_and_task_helper_copy():
         js = client.get("/static/js/app.js").text
 
     assert "There is no need to write anything before continuing." not in page
-    assert "Your interactions in this fictional task are recorded as task behavior." not in page
+    assert (
+        "Your interactions in this fictional task are recorded as task behavior."
+        not in page
+    )
     assert 'placeholder="Add your explanation, or leave this blank."' in page
-    assert '$(\"timer\").textContent="Task recorded. Select a rating; the explanation is optional."' in js
+    assert (
+        '$("timer").textContent="Task recorded. Select a rating; the explanation is optional."'
+        in js
+    )

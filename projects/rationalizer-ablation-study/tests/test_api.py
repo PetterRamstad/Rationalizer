@@ -4,7 +4,6 @@ import io
 from types import SimpleNamespace
 
 import httpx
-
 import pytest
 from fastapi.testclient import TestClient
 
@@ -55,7 +54,9 @@ def test_conditions_endpoint_lists_five_equal_duration_conditions(client):
     assert set(conditions) == {"A0", "A1", "A2", "A3", "A4"}
     assert {item["reflection_seconds"] for item in conditions.values()} == {15}
     assert conditions["A3"]["guided_reflection"] is False
-    assert all(conditions[code]["guided_reflection"] for code in ("A0", "A1", "A2", "A4"))
+    assert all(
+        conditions[code]["guided_reflection"] for code in ("A0", "A1", "A2", "A4")
+    )
 
 
 def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
@@ -63,7 +64,10 @@ def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
     assert response.status_code == 200
     assert "user-effects study prototype" in response.text
     assert "Start / resume session" in response.text
-    assert "Choose how much you agree with the statement. An explanation is optional." in response.text
+    assert (
+        "Choose how much you agree with the statement. An explanation is optional."
+        in response.text
+    )
     assert "A moment to reflect." in response.text
     assert 'id="taskGoal"' not in response.text
     script = client.get("/static/js/app.js")
@@ -80,7 +84,9 @@ def test_start_session_assigns_and_resumes_same_schedule(client):
     data = first.json()
     assert len(data["schedule"]) == 5
     assert data["next_index"] == 0
-    second = client.post("/api/session/start", json={"participant_code": "SYNTH-API-01"})
+    second = client.post(
+        "/api/session/start", json={"participant_code": "SYNTH-API-01"}
+    )
     assert second.status_code == 200
     assert second.json()["schedule"] == data["schedule"]
     assert second.json()["next_index"] == 0
@@ -91,20 +97,39 @@ def test_events_and_response_must_match_current_assigned_trial(client):
     started = client.post("/api/session/start", json={"participant_code": participant})
     assert started.status_code == 200
     trial = started.json()["schedule"][0]
-    wrong_condition = next(code for code in ("A0", "A1", "A2", "A3", "A4") if code != trial["condition_code"])
-    invalid_event = client.post("/api/event", json={
-        "participant_code": participant, "condition": wrong_condition,
-        "item_id": trial["item_id"], "event_type": "synthetic", "payload": {}
-    })
+    wrong_condition = next(
+        code
+        for code in ("A0", "A1", "A2", "A3", "A4")
+        if code != trial["condition_code"]
+    )
+    invalid_event = client.post(
+        "/api/event",
+        json={
+            "participant_code": participant,
+            "condition": wrong_condition,
+            "item_id": trial["item_id"],
+            "event_type": "synthetic",
+            "payload": {},
+        },
+    )
     assert invalid_event.status_code == 409
 
-    invalid_response = client.post("/api/response", json=_save_payload(participant, trial, condition=wrong_condition))
+    invalid_response = client.post(
+        "/api/response",
+        json=_save_payload(participant, trial, condition=wrong_condition),
+    )
     assert invalid_response.status_code == 409
 
-    valid_event = client.post("/api/event", json={
-        "participant_code": participant, "condition": trial["condition_code"],
-        "item_id": trial["item_id"], "event_type": "synthetic", "payload": {}
-    })
+    valid_event = client.post(
+        "/api/event",
+        json={
+            "participant_code": participant,
+            "condition": trial["condition_code"],
+            "item_id": trial["item_id"],
+            "event_type": "synthetic",
+            "payload": {},
+        },
+    )
     assert valid_event.status_code == 200
 
     response = client.post("/api/response", json=_save_payload(participant, trial))
@@ -117,15 +142,23 @@ def test_events_and_response_must_match_current_assigned_trial(client):
     assert duplicate.status_code == 409
 
 
-def test_blank_text_and_no_selected_suggestions_are_not_counted_as_final_participation(client):
+def test_blank_text_and_no_selected_suggestions_are_not_counted_as_final_participation(
+    client,
+):
     participant = "SYNTH-API-03"
     started = client.post("/api/session/start", json={"participant_code": participant})
     trial = started.json()["schedule"][0]
-    response = client.post("/api/response", json=_save_payload(
-        participant, trial, final_text="", selected_rationales=[],
-        not_selected_rationales=["Candidate A", "Candidate B"],
-        outcome_ratings={"agency": "NA", "effort": None},
-    ))
+    response = client.post(
+        "/api/response",
+        json=_save_payload(
+            participant,
+            trial,
+            final_text="",
+            selected_rationales=[],
+            not_selected_rationales=["Candidate A", "Candidate B"],
+            outcome_ratings={"agency": "NA", "effort": None},
+        ),
+    )
     assert response.status_code == 200
     assert response.json()["derived"]["rationale_participation"] is False
     assert response.json()["derived"]["selected_suggestion_count"] == 0
@@ -135,7 +168,10 @@ def test_session_feedback_requires_all_five_trials(client):
     participant = "SYNTH-API-04"
     started = client.post("/api/session/start", json={"participant_code": participant})
     assert started.status_code == 200
-    feedback = client.post("/api/session/feedback", json={"participant_code": participant, "answers": {"other": "synthetic"}})
+    feedback = client.post(
+        "/api/session/feedback",
+        json={"participant_code": participant, "answers": {"other": "synthetic"}},
+    )
     assert feedback.status_code == 409
     session = started.json()
     for trial in session["schedule"]:
@@ -143,11 +179,16 @@ def test_session_feedback_requires_all_five_trials(client):
         assert response.status_code == 200
         session = response.json()["session"]
     assert session["complete"] is True
-    feedback = client.post("/api/session/feedback", json={"participant_code": participant, "answers": {"other": "synthetic"}})
+    feedback = client.post(
+        "/api/session/feedback",
+        json={"participant_code": participant, "answers": {"other": "synthetic"}},
+    )
     assert feedback.status_code == 200
 
 
-def test_model_status_endpoint_is_available_and_does_not_claim_research_readiness(client):
+def test_model_status_endpoint_is_available_and_does_not_claim_research_readiness(
+    client,
+):
     response = client.get("/api/model/status")
     assert response.status_code == 200
     payload = response.json()
@@ -155,7 +196,9 @@ def test_model_status_endpoint_is_available_and_does_not_claim_research_readines
     assert payload["ready_for_research"] is False
 
 
-def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analysis(client, tmp_path):
+def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analysis(
+    client, tmp_path
+):
     import csv
     import io
 
@@ -163,18 +206,24 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
     started = client.post("/api/session/start", json={"participant_code": participant})
     assert started.status_code == 200
     for trial in started.json()["schedule"]:
-        response = client.post("/api/response", json=_save_payload(
-            participant,
-            trial,
-            final_text="Synthetic final text" if trial["position"] % 2 == 0 else "",
-            selected_rationales=["Synthetic suggestion"] if trial["position"] % 2 == 1 else [],
-        ))
+        response = client.post(
+            "/api/response",
+            json=_save_payload(
+                participant,
+                trial,
+                final_text="Synthetic final text" if trial["position"] % 2 == 0 else "",
+                selected_rationales=["Synthetic suggestion"]
+                if trial["position"] % 2 == 1
+                else [],
+            ),
+        )
         assert response.status_code == 200
     exported = client.get("/researcher/export.csv")
     assert exported.status_code == 200
     rows = list(csv.DictReader(io.StringIO(exported.text)))
     response_rows = [
-        row for row in rows
+        row
+        for row in rows
         if row["participant_code"] == participant and row["event_type"] == "response"
     ]
     assert len(response_rows) == 5
@@ -189,7 +238,6 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
     participant_responses = responses.loc[responses["participant_code"] == participant]
     assert len(participant_responses) == 5
     assert participant_responses["rationale_participation_derived"].notna().all()
-
 
 
 def _export_event_rows(client, participant_code):
@@ -214,103 +262,157 @@ def _synthetic_generation_request(participant_code, trial, **overrides):
 
 def test_speculative_generation_is_not_logged_until_committed(client, monkeypatch):
     async def fake_generate(req, condition):
-        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
-            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
-        }
+        return [
+            "Synthetic rationale one.",
+            "Synthetic rationale two.",
+            "Synthetic rationale three.",
+        ], {"provider": "mock", "model": "mock-v1", "study_data_eligible": False}
 
     monkeypatch.setattr(main, "generate", fake_generate)
     participant = "SYNTH-SPEC-COMMIT"
-    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    session = client.post(
+        "/api/session/start", json={"participant_code": participant}
+    ).json()
     trial = session["schedule"][0]
     generation_id = "SYNTH-GEN-COMMIT-001"
 
-    response = client.post("/api/generate", json=_synthetic_generation_request(
-        participant, trial, speculative=True, generation_id=generation_id
-    ))
+    response = client.post(
+        "/api/generate",
+        json=_synthetic_generation_request(
+            participant, trial, speculative=True, generation_id=generation_id
+        ),
+    )
     assert response.status_code == 200
     assert response.json()["generation_id"] == generation_id
     assert response.json()["rationales"][0] == "Synthetic rationale one."
-    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+    assert not [
+        row
+        for row in _export_event_rows(client, participant)
+        if row["event_type"] == "generation"
+    ]
 
-    committed = client.post("/api/generate/commit", json={
-        "participant_code": participant,
-        "condition": trial["condition_code"],
-        "item_id": trial["item_id"],
-        "generation_id": generation_id,
-    })
+    committed = client.post(
+        "/api/generate/commit",
+        json={
+            "participant_code": participant,
+            "condition": trial["condition_code"],
+            "item_id": trial["item_id"],
+            "generation_id": generation_id,
+        },
+    )
     assert committed.status_code == 200
     assert committed.json()["committed"] is True
-    generation_rows = [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+    generation_rows = [
+        row
+        for row in _export_event_rows(client, participant)
+        if row["event_type"] == "generation"
+    ]
     assert len(generation_rows) == 1
     import json
+
     payload = json.loads(generation_rows[0]["payload_json"])
     assert payload["self_input_to_model"] == ""
 
 
-def test_cancelled_speculative_result_is_discarded_without_generation_event(client, monkeypatch):
+def test_cancelled_speculative_result_is_discarded_without_generation_event(
+    client, monkeypatch
+):
     async def fake_generate(req, condition):
-        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
-            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
-        }
+        return [
+            "Synthetic rationale one.",
+            "Synthetic rationale two.",
+            "Synthetic rationale three.",
+        ], {"provider": "mock", "model": "mock-v1", "study_data_eligible": False}
 
     monkeypatch.setattr(main, "generate", fake_generate)
     participant = "SYNTH-SPEC-CANCEL"
-    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    session = client.post(
+        "/api/session/start", json={"participant_code": participant}
+    ).json()
     trial = session["schedule"][0]
     generation_id = "SYNTH-GEN-CANCEL-001"
 
-    response = client.post("/api/generate", json=_synthetic_generation_request(
-        participant, trial, speculative=True, generation_id=generation_id
-    ))
+    response = client.post(
+        "/api/generate",
+        json=_synthetic_generation_request(
+            participant, trial, speculative=True, generation_id=generation_id
+        ),
+    )
     assert response.status_code == 200
-    cancelled = client.post("/api/generate/cancel", json={
-        "participant_code": participant,
-        "condition": trial["condition_code"],
-        "item_id": trial["item_id"],
-        "generation_id": generation_id,
-    })
+    cancelled = client.post(
+        "/api/generate/cancel",
+        json={
+            "participant_code": participant,
+            "condition": trial["condition_code"],
+            "item_id": trial["item_id"],
+            "generation_id": generation_id,
+        },
+    )
     assert cancelled.status_code == 200
     assert cancelled.json()["pending_result_discarded"] is True
-    committed = client.post("/api/generate/commit", json={
-        "participant_code": participant,
-        "condition": trial["condition_code"],
-        "item_id": trial["item_id"],
-        "generation_id": generation_id,
-    })
+    committed = client.post(
+        "/api/generate/commit",
+        json={
+            "participant_code": participant,
+            "condition": trial["condition_code"],
+            "item_id": trial["item_id"],
+            "generation_id": generation_id,
+        },
+    )
     assert committed.status_code == 409
-    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+    assert not [
+        row
+        for row in _export_event_rows(client, participant)
+        if row["event_type"] == "generation"
+    ]
 
 
 def test_cancel_tombstone_rejects_late_speculative_request(client, monkeypatch):
     async def fake_generate(req, condition):
-        return ["Synthetic rationale one.", "Synthetic rationale two.", "Synthetic rationale three."], {
-            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
-        }
+        return [
+            "Synthetic rationale one.",
+            "Synthetic rationale two.",
+            "Synthetic rationale three.",
+        ], {"provider": "mock", "model": "mock-v1", "study_data_eligible": False}
 
     monkeypatch.setattr(main, "generate", fake_generate)
     participant = "SYNTH-SPEC-LATE"
-    session = client.post("/api/session/start", json={"participant_code": participant}).json()
+    session = client.post(
+        "/api/session/start", json={"participant_code": participant}
+    ).json()
     trial = session["schedule"][0]
     generation_id = "SYNTH-GEN-LATE-001"
 
-    cancelled = client.post("/api/generate/cancel", json={
-        "participant_code": participant,
-        "condition": trial["condition_code"],
-        "item_id": trial["item_id"],
-        "generation_id": generation_id,
-    })
+    cancelled = client.post(
+        "/api/generate/cancel",
+        json={
+            "participant_code": participant,
+            "condition": trial["condition_code"],
+            "item_id": trial["item_id"],
+            "generation_id": generation_id,
+        },
+    )
     assert cancelled.status_code == 200
-    late = client.post("/api/generate", json=_synthetic_generation_request(
-        participant, trial, speculative=True, generation_id=generation_id
-    ))
+    late = client.post(
+        "/api/generate",
+        json=_synthetic_generation_request(
+            participant, trial, speculative=True, generation_id=generation_id
+        ),
+    )
     assert late.status_code == 409
-    assert not [row for row in _export_event_rows(client, participant) if row["event_type"] == "generation"]
+    assert not [
+        row
+        for row in _export_event_rows(client, participant)
+        if row["event_type"] == "generation"
+    ]
 
 
-
-def test_cancel_active_speculative_generation_cancels_inflight_task(monkeypatch, tmp_path):
+def test_cancel_active_speculative_generation_cancels_inflight_task(
+    monkeypatch, tmp_path
+):
     monkeypatch.setattr(
-        storage, "settings",
+        storage,
+        "settings",
         SimpleNamespace(database_path=str(tmp_path / "active-cancel-test.sqlite3")),
     )
     started_events = []
@@ -325,7 +427,9 @@ def test_cancel_active_speculative_generation_cancels_inflight_task(monkeypatch,
     async def run():
         started_events.append(asyncio.Event())
         transport = httpx.ASGITransport(app=main.app)
-        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test"
+        ) as client:
             participant = "SYNTH-ACTIVE-CANCEL"
             session_response = await client.post(
                 "/api/session/start", json={"participant_code": participant}
@@ -333,31 +437,43 @@ def test_cancel_active_speculative_generation_cancels_inflight_task(monkeypatch,
             assert session_response.status_code == 200
             trial = session_response.json()["schedule"][0]
             generation_id = "SYNTH-GEN-ACTIVE-001"
-            generation_task = asyncio.create_task(client.post(
-                "/api/generate",
-                json=_synthetic_generation_request(
-                    participant, trial, speculative=True, generation_id=generation_id
-                ),
-            ))
+            generation_task = asyncio.create_task(
+                client.post(
+                    "/api/generate",
+                    json=_synthetic_generation_request(
+                        participant,
+                        trial,
+                        speculative=True,
+                        generation_id=generation_id,
+                    ),
+                )
+            )
             await asyncio.wait_for(started_events[0].wait(), timeout=2)
-            cancel_response = await client.post("/api/generate/cancel", json={
-                "participant_code": participant,
-                "condition": trial["condition_code"],
-                "item_id": trial["item_id"],
-                "generation_id": generation_id,
-            })
+            cancel_response = await client.post(
+                "/api/generate/cancel",
+                json={
+                    "participant_code": participant,
+                    "condition": trial["condition_code"],
+                    "item_id": trial["item_id"],
+                    "generation_id": generation_id,
+                },
+            )
             assert cancel_response.status_code == 200
             assert cancel_response.json()["in_flight"] is True
             result = await asyncio.wait_for(
                 asyncio.gather(generation_task, return_exceptions=True), timeout=2
             )
             assert isinstance(result[0], asyncio.CancelledError)
-            rows = list(csv.DictReader(io.StringIO(
-                (await client.get("/researcher/export.csv")).text
-            )))
+            rows = list(
+                csv.DictReader(
+                    io.StringIO((await client.get("/researcher/export.csv")).text)
+                )
+            )
             assert not [
-                row for row in rows
-                if row["participant_code"] == participant and row["event_type"] == "generation"
+                row
+                for row in rows
+                if row["participant_code"] == participant
+                and row["event_type"] == "generation"
             ]
 
     asyncio.run(run())
@@ -375,7 +491,9 @@ def _configure_test_admin(monkeypatch, *, enabled=True):
     )
 
 
-def test_admin_api_requires_login_and_is_disabled_without_environment_credentials(client, monkeypatch):
+def test_admin_api_requires_login_and_is_disabled_without_environment_credentials(
+    client, monkeypatch
+):
     _configure_test_admin(monkeypatch, enabled=False)
     status = client.get("/api/admin/status")
     assert status.status_code == 200
@@ -384,42 +502,54 @@ def test_admin_api_requires_login_and_is_disabled_without_environment_credential
 
     private = client.get("/api/admin/participants")
     assert private.status_code == 401
-    login = client.post("/api/admin/login", json={
-        "username": "study-admin", "password": "test-only-password"
-    })
+    login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
     assert login.status_code == 503
 
 
-def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(client, monkeypatch):
+def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(
+    client, monkeypatch
+):
     _configure_test_admin(monkeypatch)
     synthetic = "SYNTHETIC-ADMIN-RESET"
     started = client.post("/api/session/start", json={"participant_code": synthetic})
     assert started.status_code == 200
     first_trial = started.json()["schedule"][0]
-    saved = client.post("/api/response", json=_save_payload(
-        synthetic, first_trial, rating=5, final_text="Synthetic final answer"
-    ))
+    saved = client.post(
+        "/api/response",
+        json=_save_payload(
+            synthetic, first_trial, rating=5, final_text="Synthetic final answer"
+        ),
+    )
     assert saved.status_code == 200
 
     real_code = "REAL-PARTICIPANT-01"
-    real_session = client.post("/api/session/start", json={"participant_code": real_code})
+    real_session = client.post(
+        "/api/session/start", json={"participant_code": real_code}
+    )
     assert real_session.status_code == 200
 
     unauthenticated = client.get("/api/admin/participants")
     assert unauthenticated.status_code == 401
-    bad_login = client.post("/api/admin/login", json={
-        "username": "study-admin", "password": "wrong-password"
-    })
+    bad_login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "wrong-password"},
+    )
     assert bad_login.status_code == 401
-    good_login = client.post("/api/admin/login", json={
-        "username": "study-admin", "password": "test-only-password"
-    })
+    good_login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
     assert good_login.status_code == 200
     assert good_login.json()["authenticated"] is True
 
     overview = client.get("/api/admin/participants")
     assert overview.status_code == 200
-    target = next(p for p in overview.json()["participants"] if p["participant_code"] == synthetic)
+    target = next(
+        p for p in overview.json()["participants"] if p["participant_code"] == synthetic
+    )
     assert target["is_test_account"] is True
     assert target["responses_saved"] == 1
     assert target["next_index"] == 1
@@ -429,7 +559,10 @@ def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(client
     detail = detail_response.json()
     assert detail["responses"][0]["payload"]["rating"] == 5
     assert detail["responses"][0]["payload"]["final_text"] == "Synthetic final answer"
-    admin_mutation = client.put("/api/admin/participants/" + synthetic, json={"rating": 1, "final_text": "forged"})
+    admin_mutation = client.put(
+        "/api/admin/participants/" + synthetic,
+        json={"rating": 1, "final_text": "forged"},
+    )
     assert admin_mutation.status_code == 405
 
     invalid_confirmation = client.post(
@@ -456,26 +589,40 @@ def test_admin_can_inspect_read_only_details_and_reset_test_accounts_only(client
     assert client.get("/api/session/" + synthetic).status_code == 404
     audit = client.get("/api/admin/audit")
     assert audit.status_code == 200
-    entry = next(row for row in audit.json()["entries"] if row["target_participant_code"] == synthetic)
+    entry = next(
+        row
+        for row in audit.json()["entries"]
+        if row["target_participant_code"] == synthetic
+    )
     assert entry["admin_username"] == "study-admin"
     assert entry["action"] == "reset_test_participant"
 
 
-def test_participant_can_revise_a_saved_response_without_changing_task_history_or_progress(client):
+def test_participant_can_revise_a_saved_response_without_changing_task_history_or_progress(
+    client,
+):
     participant = "SYNTH-REVISION-001"
     started = client.post("/api/session/start", json={"participant_code": participant})
     trial = started.json()["schedule"][0]
     original = _save_payload(
-        participant, trial, rating=3, final_text="Original text",
-        task_actions=[{"action": "original_task_action"}], task_duration_ms=1234,
+        participant,
+        trial,
+        rating=3,
+        final_text="Original text",
+        task_actions=[{"action": "original_task_action"}],
+        task_duration_ms=1234,
     )
     saved = client.post("/api/response", json=original)
     assert saved.status_code == 200
     assert saved.json()["session"]["next_index"] == 1
 
     revised_request = _save_payload(
-        participant, trial, rating=6, final_text="Corrected text",
-        task_actions=[{"action": "should_not_replace_task_history"}], task_duration_ms=9999,
+        participant,
+        trial,
+        rating=6,
+        final_text="Corrected text",
+        task_actions=[{"action": "should_not_replace_task_history"}],
+        task_duration_ms=9999,
     )
     revised = client.post("/api/response/revise", json=revised_request)
     assert revised.status_code == 200

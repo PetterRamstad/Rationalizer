@@ -97,7 +97,7 @@ All commands below assume that the current working directory is `projects/ration
 ### 2. Create and activate a Python virtual environment
 
 ```powershell
-py -3.11 -m venv .venv
+python -3.11 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 

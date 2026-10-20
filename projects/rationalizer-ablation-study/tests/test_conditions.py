@@ -69,21 +69,34 @@ def test_prompt_requests_three_optional_candidates():
 
 def test_initial_explanation_may_be_blank():
     request = GenerateRequest(
-        participant_code="SYNTHETIC-002", condition="A0", item_id="Q1",
-        item_text="Statement", rating=4
+        participant_code="SYNTHETIC-002",
+        condition="A0",
+        item_id="Q1",
+        item_text="Statement",
+        rating=4,
     )
     assert request.self_input == ""
 
 
 def test_response_supports_participation_and_user_effect_measures():
     response = SaveResponseRequest(
-        participant_code="SYNTHETIC-003", condition="A1", item_id="Q1",
-        item_text="Statement", rating=4, self_input_to_model="",
-        pre_display_text="", final_text="", selected_rationales=[],
+        participant_code="SYNTHETIC-003",
+        condition="A1",
+        item_id="Q1",
+        item_text="Statement",
+        rating=4,
+        self_input_to_model="",
+        pre_display_text="",
+        final_text="",
+        selected_rationales=[],
         not_selected_rationales=["Candidate A"],
         outcome_ratings={"agency": 5, "authenticity": "NA", "effort": None},
-        time_to_first_character_ms=None, reflection_wait_ms=15000,
-        generation_ms=800, elapsed_ms=18000, task_actions=[], task_duration_ms=12000,
+        time_to_first_character_ms=None,
+        reflection_wait_ms=15000,
+        generation_ms=800,
+        elapsed_ms=18000,
+        task_actions=[],
+        task_duration_ms=12000,
         trial_position=0,
     )
     assert response.outcome_ratings["agency"] == 5
@@ -93,11 +106,16 @@ def test_response_supports_participation_and_user_effect_measures():
 
 
 def test_parse_rationales_accepts_exactly_three_nonempty_strings():
-    assert parse_rationales('{"rationales":["one","two","three"]}') == ["one", "two", "three"]
+    assert parse_rationales('{"rationales":["one","two","three"]}') == [
+        "one",
+        "two",
+        "three",
+    ]
 
 
 def test_parse_rationales_rejects_invalid_shape():
     import pytest
+
     with pytest.raises(ValueError):
         parse_rationales('{"rationales":["one","two"]}')
 

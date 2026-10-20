@@ -1,4 +1,5 @@
 """Generation adapters: mock for development, Ollama local API, or OpenAI-compatible local runtime."""
+
 import json
 
 import httpx
@@ -20,16 +21,21 @@ def build_prompt(req: GenerateRequest, condition) -> str:
     ]
 
     if condition.rich_context and req.task_context:
-        lines.append("Study/task context (use only as supporting evidence): " + req.task_context)
-    lines.extend([
-        "Item being rated: " + req.item_text,
-        "Scale: " + req.scale_labels,
-        "Participant rating: " + str(req.rating),
-    ])
+        lines.append(
+            "Study/task context (use only as supporting evidence): " + req.task_context
+        )
+    lines.extend(
+        [
+            "Item being rated: " + req.item_text,
+            "Scale: " + req.scale_labels,
+            "Participant rating: " + str(req.rating),
+        ]
+    )
 
     if condition.behavior_notes and req.behavior_notes:
         lines.append(
-            "Observed interaction summary (only these actions are known): " + req.behavior_notes
+            "Observed interaction summary (only these actions are known): "
+            + req.behavior_notes
         )
 
     self_input = req.self_input.strip()
@@ -85,24 +91,30 @@ def build_prompt(req: GenerateRequest, condition) -> str:
             + " | ".join(req.rejected_rationales)
         )
 
-    lines.extend([
-        "Generate exactly three short, distinct, optional rationale candidates.",
-        "Quality requirements:",
-        "- Return exactly three candidates that differ in meaning or emphasis, not just synonyms.",
-        "- Write each in first person, as a sentence the participant could keep or edit.",
-        "- Keep each candidate concise, usually about 8–25 words.",
-        "- Avoid generic filler such as 'my overall impression' or 'a combination of strengths and limitations' "
-        "unless the supplied evidence specifically supports it.",
-        "- Do not persuade the participant to change the rating, add new information, or systematically "
-        "make explanations more positive or more negative.",
-        "Return only valid JSON with a key named 'rationales' containing exactly three non-empty strings.",
-    ])
+    lines.extend(
+        [
+            "Generate exactly three short, distinct, optional rationale candidates.",
+            "Quality requirements:",
+            "- Return exactly three candidates that differ in meaning or emphasis, not just synonyms.",
+            "- Write each in first person, as a sentence the participant could keep or edit.",
+            "- Keep each candidate concise, usually about 8–25 words.",
+            "- Avoid generic filler such as 'my overall impression' or 'a combination of strengths and limitations' "
+            "unless the supplied evidence specifically supports it.",
+            "- Do not persuade the participant to change the rating, add new information, or systematically "
+            "make explanations more positive or more negative.",
+            "Return only valid JSON with a key named 'rationales' containing exactly three non-empty strings.",
+        ]
+    )
     return chr(10).join(lines)
 
 
 def mock_generate(req: GenerateRequest) -> list[str]:
     """Deterministic mock output for interface tests only; never use for study data."""
-    direction = "positive" if req.rating >= 5 else ("negative" if req.rating <= 3 else "mixed or neutral")
+    direction = (
+        "positive"
+        if req.rating >= 5
+        else ("negative" if req.rating <= 3 else "mixed or neutral")
+    )
     return [
         f"My {direction} rating reflects how the task felt to me.",
         "The way the task worked influenced my overall impression.",
@@ -118,8 +130,10 @@ def parse_rationales(content: str) -> list[str]:
     if not isinstance(parsed, dict):
         raise ValueError("Generator must return a JSON object with a rationales list.")
     values = parsed.get("rationales", [])
-    if not isinstance(values, list) or len(values) != 3 or not all(
-        isinstance(value, str) and value.strip() for value in values
+    if (
+        not isinstance(values, list)
+        or len(values) != 3
+        or not all(isinstance(value, str) and value.strip() for value in values)
     ):
         raise ValueError("Generator must return exactly three non-empty strings.")
     return [value.strip() for value in values]
@@ -128,13 +142,17 @@ def parse_rationales(content: str) -> list[str]:
 async def generate(req: GenerateRequest, condition):
     if settings.generator == "mock":
         return mock_generate(req), {
-            "provider": "mock", "model": "mock-v1", "study_data_eligible": False
+            "provider": "mock",
+            "model": "mock-v1",
+            "study_data_eligible": False,
         }
 
     prompt = build_prompt(req, condition)
     if settings.generator == "ollama":
         if not settings.ollama_model or settings.ollama_model.startswith("REPLACE_"):
-            raise RuntimeError("Set OLLAMA_MODEL to an installed Llama model name before using Ollama.")
+            raise RuntimeError(
+                "Set OLLAMA_MODEL to an installed Llama model name before using Ollama."
+            )
         body = {
             "model": settings.ollama_model,
             "messages": [
@@ -199,7 +217,12 @@ async def generate(req: GenerateRequest, condition):
                 json=body,
             )
             response.raise_for_status()
-        content = response.json().get("choices", [{}])[0].get("message", {}).get("content", "")
+        content = (
+            response.json()
+            .get("choices", [{}])[0]
+            .get("message", {})
+            .get("content", "")
+        )
         values = parse_rationales(content)
         return values, {
             "provider": "openai_compatible_local_runtime",

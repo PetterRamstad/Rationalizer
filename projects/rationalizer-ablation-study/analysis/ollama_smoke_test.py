@@ -5,11 +5,12 @@ RATIONALIZER_DB. This script uses a uniquely named synthetic session, makes one
 real /api/generate request, and verifies the persisted generation event in CSV
 export. It does not complete a trial and never makes research data eligible.
 """
+
 import argparse
 import csv
 import io
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import httpx
 
@@ -18,7 +19,7 @@ DEFAULT_APP_URL = "http://127.0.0.1:8000"
 
 
 def synthetic_code() -> str:
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     return "SYNTHETIC-OLLAMA-" + stamp
 
 
@@ -44,7 +45,10 @@ def run_smoke_test(
         and status.get("ready_for_research") is False
     )
     if not expected_status:
-        raise RuntimeError("Ollama status is not ready for this synthetic test: " + json.dumps(status, sort_keys=True))
+        raise RuntimeError(
+            "Ollama status is not ready for this synthetic test: "
+            + json.dumps(status, sort_keys=True)
+        )
 
     response = client.post(
         base_url + "/api/session/start",
@@ -82,36 +86,55 @@ def run_smoke_test(
     result = response.json()
     rationales = result.get("rationales")
     metadata = result.get("generator", {})
-    if not isinstance(rationales, list) or len(rationales) != 3 or not all(
-        isinstance(value, str) and value.strip() for value in rationales
+    if (
+        not isinstance(rationales, list)
+        or len(rationales) != 3
+        or not all(isinstance(value, str) and value.strip() for value in rationales)
     ):
-        raise RuntimeError("Generation did not return exactly three non-empty rationale strings.")
+        raise RuntimeError(
+            "Generation did not return exactly three non-empty rationale strings."
+        )
     if metadata.get("provider") != "ollama" or metadata.get("model") != expected_model:
-        raise RuntimeError("Generation returned unexpected provider/model metadata: " + json.dumps(metadata, sort_keys=True))
+        raise RuntimeError(
+            "Generation returned unexpected provider/model metadata: "
+            + json.dumps(metadata, sort_keys=True)
+        )
     if metadata.get("study_data_eligible") is not False:
-        raise RuntimeError("Ollama synthetic output must remain marked study_data_eligible=false.")
+        raise RuntimeError(
+            "Ollama synthetic output must remain marked study_data_eligible=false."
+        )
     generation_ms = result.get("generation_ms")
     if not isinstance(generation_ms, int) or generation_ms < 0:
-        raise RuntimeError("Generation endpoint did not return non-negative integer latency.")
+        raise RuntimeError(
+            "Generation endpoint did not return non-negative integer latency."
+        )
 
     response = client.get(base_url + "/researcher/export.csv")
     response.raise_for_status()
     found = False
     for row in csv.DictReader(io.StringIO(response.text)):
-        if row.get("participant_code") != participant_code or row.get("event_type") != "generation":
+        if (
+            row.get("participant_code") != participant_code
+            or row.get("event_type") != "generation"
+        ):
             continue
         try:
             payload = json.loads(row.get("payload_json", "{}"))
         except json.JSONDecodeError:
             continue
         saved_meta = payload.get("generator", {})
-        if saved_meta.get("provider") == "ollama" and saved_meta.get("model") == expected_model:
+        if (
+            saved_meta.get("provider") == "ollama"
+            and saved_meta.get("model") == expected_model
+        ):
             saved_rationales = payload.get("rationales")
             found = isinstance(saved_rationales, list) and len(saved_rationales) == 3
             if found:
                 break
     if not found:
-        raise RuntimeError("Could not find the matching Ollama generation event in CSV export.")
+        raise RuntimeError(
+            "Could not find the matching Ollama generation event in CSV export."
+        )
 
     return {
         "status": "passed",
@@ -132,14 +155,20 @@ def run_smoke_test(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--base-url", default=DEFAULT_APP_URL, help="Base URL of the local FastAPI app.")
-    parser.add_argument("--timeout", type=float, default=120.0, help="HTTP timeout in seconds.")
+    parser.add_argument(
+        "--base-url", default=DEFAULT_APP_URL, help="Base URL of the local FastAPI app."
+    )
+    parser.add_argument(
+        "--timeout", type=float, default=120.0, help="HTTP timeout in seconds."
+    )
     args = parser.parse_args()
     try:
         with httpx.Client(timeout=args.timeout) as client:
             result = run_smoke_test(client, base_url=args.base_url)
     except Exception as exc:
-        raise SystemExit(f"Ollama synthetic smoke test FAILED: {type(exc).__name__}: {exc}") from exc
+        raise SystemExit(
+            f"Ollama synthetic smoke test FAILED: {type(exc).__name__}: {exc}"
+        ) from exc
     print(json.dumps(result, indent=2))
 
 

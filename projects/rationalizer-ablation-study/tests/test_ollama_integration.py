@@ -43,18 +43,22 @@ class FakeAsyncClient:
     async def post(self, url, json):
         self.url = url
         self.body = json
-        return FakeResponse({
-            "model": self.body["model"],
-            "message": {
-                "content": json_module.dumps({
-                    "rationales": [
-                        "The displayed feedback helped clarify the next step.",
-                        "I could find the information needed for this fictional task.",
-                        "The interaction gave me a reason for my rating.",
-                    ]
-                })
+        return FakeResponse(
+            {
+                "model": self.body["model"],
+                "message": {
+                    "content": json_module.dumps(
+                        {
+                            "rationales": [
+                                "The displayed feedback helped clarify the next step.",
+                                "I could find the information needed for this fictional task.",
+                                "The interaction gave me a reason for my rating.",
+                            ]
+                        }
+                    )
+                },
             }
-        })
+        )
 
 
 def sample_request():
@@ -83,7 +87,9 @@ def test_ollama_adapter_uses_selected_exact_tag_and_chat_json_contract(monkeypat
     )
     monkeypatch.setattr(generator.httpx, "AsyncClient", FakeAsyncClient)
 
-    rationales, metadata = asyncio.run(generator.generate(sample_request(), get_condition("A0")))
+    rationales, metadata = asyncio.run(
+        generator.generate(sample_request(), get_condition("A0"))
+    )
 
     client = FakeAsyncClient.instances[-1]
     assert client.url == "http://127.0.0.1:11434/api/chat"
@@ -104,13 +110,17 @@ def test_ollama_adapter_uses_selected_exact_tag_and_chat_json_contract(monkeypat
     }
 
 
-@pytest.mark.parametrize("content", ['["one","two","three"]', '"a string"', "null", "42"])
+@pytest.mark.parametrize(
+    "content", ['["one","two","three"]', '"a string"', "null", "42"]
+)
 def test_rationale_parser_rejects_valid_json_that_is_not_an_object(content):
     with pytest.raises(ValueError, match="JSON object"):
         generator.parse_rationales(content)
 
 
-def test_ollama_status_requires_exact_installed_tag_and_keeps_research_disabled(monkeypatch):
+def test_ollama_status_requires_exact_installed_tag_and_keeps_research_disabled(
+    monkeypatch,
+):
     class TagsClient:
         def __init__(self, timeout):
             self.timeout = timeout
@@ -152,56 +162,85 @@ def test_ollama_status_requires_exact_installed_tag_and_keeps_research_disabled(
 
 def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
     code = "SYNTHETIC-OLLAMA-SMOKE-001"
-    metadata = {"provider": "ollama", "model": EXPECTED_MODEL, "study_data_eligible": False}
+    metadata = {
+        "provider": "ollama",
+        "model": EXPECTED_MODEL,
+        "study_data_eligible": False,
+    }
     output = {"generator": metadata, "rationales": ["one", "two", "three"]}
     stream = io.StringIO()
     writer = csv.DictWriter(
         stream,
-        fieldnames=["event_id", "timestamp_utc", "participant_code", "condition_code", "item_id", "event_type", "payload_json"],
+        fieldnames=[
+            "event_id",
+            "timestamp_utc",
+            "participant_code",
+            "condition_code",
+            "item_id",
+            "event_type",
+            "payload_json",
+        ],
     )
     writer.writeheader()
-    writer.writerow({
-        "event_id": "1",
-        "timestamp_utc": "2026-10-15T12:00:00+00:00",
-        "participant_code": code,
-        "condition_code": "A0",
-        "item_id": "Q1",
-        "event_type": "generation",
-        "payload_json": json_module.dumps({"generator": metadata, "rationales": output["rationales"]}),
-    })
+    writer.writerow(
+        {
+            "event_id": "1",
+            "timestamp_utc": "2026-10-15T12:00:00+00:00",
+            "participant_code": code,
+            "condition_code": "A0",
+            "item_id": "Q1",
+            "event_type": "generation",
+            "payload_json": json_module.dumps(
+                {"generator": metadata, "rationales": output["rationales"]}
+            ),
+        }
+    )
     csv_text = stream.getvalue()
 
     def handler(request):
         if request.url.path == "/api/model/status":
-            return httpx.Response(200, json={
-                "provider": "ollama",
-                "configured_model": EXPECTED_MODEL,
-                "ollama_reachable": True,
-                "configured_model_installed": True,
-                "ready_for_synthetic_testing": True,
-                "ready_for_research": False,
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "provider": "ollama",
+                    "configured_model": EXPECTED_MODEL,
+                    "ollama_reachable": True,
+                    "configured_model_installed": True,
+                    "ready_for_synthetic_testing": True,
+                    "ready_for_research": False,
+                },
+            )
         if request.url.path == "/api/session/start":
             body = json_module.loads(request.content)
             assert body["participant_code"] == code
-            return httpx.Response(200, json={
-                "participant_code": code,
-                "schedule": [{"condition_code": "A0", "item_id": "Q1", "position": 0}],
-                "next_index": 0,
-                "complete": False,
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "participant_code": code,
+                    "schedule": [
+                        {"condition_code": "A0", "item_id": "Q1", "position": 0}
+                    ],
+                    "next_index": 0,
+                    "complete": False,
+                },
+            )
         if request.url.path == "/api/generate":
             body = json_module.loads(request.content)
             assert body["participant_code"] == code
             assert body["condition"] == "A0"
             assert body["self_input"].startswith("SYNTHETIC_SMOKE_INPUT")
-            return httpx.Response(200, json={
-                "rationales": output["rationales"],
-                "generation_ms": 14500,
-                "generator": metadata,
-            })
+            return httpx.Response(
+                200,
+                json={
+                    "rationales": output["rationales"],
+                    "generation_ms": 14500,
+                    "generator": metadata,
+                },
+            )
         if request.url.path == "/researcher/export.csv":
-            return httpx.Response(200, text=csv_text, headers={"Content-Type": "text/csv"})
+            return httpx.Response(
+                200, text=csv_text, headers={"Content-Type": "text/csv"}
+            )
         return httpx.Response(404)
 
     with httpx.Client(transport=httpx.MockTransport(handler)) as client:
@@ -221,7 +260,9 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
 
 
 @pytest.mark.parametrize("reported_model", ["llama3.1:8b", None])
-def test_ollama_adapter_rejects_missing_or_different_reported_model(monkeypatch, reported_model):
+def test_ollama_adapter_rejects_missing_or_different_reported_model(
+    monkeypatch, reported_model
+):
     class WrongModelClient(FakeAsyncClient):
         async def post(self, url, json):
             response = await super().post(url, json)
@@ -241,4 +282,3 @@ def test_ollama_adapter_rejects_missing_or_different_reported_model(monkeypatch,
 
     with pytest.raises(RuntimeError, match="expected exact tag"):
         asyncio.run(generator.generate(sample_request(), get_condition("A0")))
-

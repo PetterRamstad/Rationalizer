@@ -1,4 +1,5 @@
 """Five fixed conditions for a user-effects ablation study."""
+
 from dataclasses import dataclass
 
 
@@ -20,7 +21,9 @@ CONDITIONS = {
     "A0": Condition("A0", "Full Rationalizer", True, True, True, 15, True),
     "A1": Condition("A1", "Reduced context", False, True, True, 15, True),
     "A2": Condition("A2", "No self-input prioritization", True, True, False, 15, True),
-    "A3": Condition("A3", "Neutral wait, no guided reflection", True, True, True, 15, False),
+    "A3": Condition(
+        "A3", "Neutral wait, no guided reflection", True, True, True, 15, False
+    ),
     "A4": Condition("A4", "No behavior grounding", True, False, True, 15, True),
 }
 

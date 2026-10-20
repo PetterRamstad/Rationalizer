@@ -2,11 +2,15 @@ from pydantic import BaseModel, Field
 
 
 class StartSessionRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
 
 class GenerateRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     item_text: str = Field(min_length=1, max_length=2000)
@@ -22,14 +26,18 @@ class GenerateRequest(BaseModel):
 
 
 class GenerationControlRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     generation_id: str = Field(min_length=1, max_length=64)
 
 
 class SaveResponseRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     item_text: str = Field(min_length=1, max_length=2000)
@@ -50,7 +58,9 @@ class SaveResponseRequest(BaseModel):
 
 
 class EventRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     condition: str
     item_id: str = Field(min_length=1, max_length=64)
     event_type: str = Field(min_length=1, max_length=80)
@@ -58,7 +68,9 @@ class EventRequest(BaseModel):
 
 
 class SessionFeedbackRequest(BaseModel):
-    participant_code: str = Field(min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
     answers: dict[str, str] = Field(default_factory=dict)
 
 

@@ -7,7 +7,6 @@ import time
 from pathlib import Path
 
 import httpx
-
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -53,11 +52,18 @@ _GENERATION_STATE_TTL_SECONDS = 600
 
 
 def _generation_scope(value) -> dict:
-    return {"participant_code": value.participant_code, "condition": value.condition, "item_id": value.item_id}
+    return {
+        "participant_code": value.participant_code,
+        "condition": value.condition,
+        "item_id": value.item_id,
+    }
 
 
 def _scope_matches(left: dict, right: dict) -> bool:
-    return all(left.get(key) == right.get(key) for key in ("participant_code", "condition", "item_id"))
+    return all(
+        left.get(key) == right.get(key)
+        for key in ("participant_code", "condition", "item_id")
+    )
 
 
 def _prune_generation_state() -> None:
@@ -81,7 +87,7 @@ _ADMIN_SESSION_SECONDS = 8 * 60 * 60
 
 
 def _admin_signature(expiry: str) -> str:
-    message = f"{settings.admin_username}:{expiry}".encode("utf-8")
+    message = f"{settings.admin_username}:{expiry}".encode()
     return hmac.new(
         settings.admin_session_secret.encode("utf-8"), message, hashlib.sha256
     ).hexdigest()
@@ -139,7 +145,9 @@ def admin_login(req: AdminLoginRequest, request: Request, response: Response):
     username_ok = hmac.compare_digest(req.username, settings.admin_username)
     password_ok = hmac.compare_digest(req.password, settings.admin_password)
     if not (username_ok and password_ok):
-        raise HTTPException(status_code=401, detail="Invalid admin username or password.")
+        raise HTTPException(
+            status_code=401, detail="Invalid admin username or password."
+        )
     expiry = str(int(time.time()) + _ADMIN_SESSION_SECONDS)
     token = expiry + "." + _admin_signature(expiry)
     response.set_cookie(
@@ -184,8 +192,12 @@ def admin_reset_participant(
     username = _require_admin(request)
     # Keep destructive operations strictly scoped to named synthetic/test accounts.
     from .storage import is_test_participant_code
+
     if not is_test_participant_code(participant_code):
-        raise HTTPException(status_code=403, detail="Only synthetic/test-prefixed accounts may be reset.")
+        raise HTTPException(
+            status_code=403,
+            detail="Only synthetic/test-prefixed accounts may be reset.",
+        )
     if req.confirmation != f"RESET {participant_code}":
         raise HTTPException(
             status_code=400,
@@ -233,7 +245,9 @@ async def model_status():
         configured = settings.ollama_model.strip()
         try:
             async with httpx.AsyncClient(timeout=3.0) as client:
-                response = await client.get(settings.ollama_base_url.rstrip("/") + "/api/tags")
+                response = await client.get(
+                    settings.ollama_base_url.rstrip("/") + "/api/tags"
+                )
                 response.raise_for_status()
             installed = [
                 item.get("name") or item.get("model")
@@ -241,7 +255,8 @@ async def model_status():
                 if item.get("name") or item.get("model")
             ]
             matched = bool(configured) and any(
-                name == configured or (":" not in configured and name.startswith(configured + ":"))
+                name == configured
+                or (":" not in configured and name.startswith(configured + ":"))
                 for name in installed
             )
             return {
@@ -254,7 +269,8 @@ async def model_status():
                 "ready_for_research": False,
                 "message": (
                     "Model is installed; run the synthetic prompt-fidelity checks before study use."
-                    if matched else "Select an exact installed model name from ollama list and configure OLLAMA_MODEL."
+                    if matched
+                    else "Select an exact installed model name from ollama list and configure OLLAMA_MODEL."
                 ),
             }
         except Exception:
@@ -270,7 +286,9 @@ async def model_status():
     return {
         "provider": settings.generator,
         "configured_model": settings.llm_model or None,
-        "ready_for_synthetic_testing": bool(settings.llm_base_url and settings.llm_model),
+        "ready_for_synthetic_testing": bool(
+            settings.llm_base_url and settings.llm_model
+        ),
         "ready_for_research": False,
         "message": "A compatible runtime is configured, but it must be tested before any study use.",
     }
@@ -281,7 +299,10 @@ def start_session(req: StartSessionRequest):
     session, created = get_or_create_session(req.participant_code)
     if created:
         log_event(
-            req.participant_code, "SESSION", "SESSION", "session_started",
+            req.participant_code,
+            "SESSION",
+            "SESSION",
+            "session_started",
             {
                 "sequence_index": session["sequence_index"],
                 "item_rotation": session["item_rotation"],
@@ -291,7 +312,10 @@ def start_session(req: StartSessionRequest):
         )
     else:
         log_event(
-            req.participant_code, "SESSION", "SESSION", "session_resumed",
+            req.participant_code,
+            "SESSION",
+            "SESSION",
+            "session_resumed",
             {"next_index": session["next_index"], "complete": session["complete"]},
         )
     return session
@@ -317,7 +341,9 @@ def api_event(req: EventRequest):
     # Every trial event must match the server-owned schedule. The participant
     # cannot change condition/item by editing browser fields or API requests.
     if req.condition == "SESSION" or req.item_id == "SESSION":
-        raise HTTPException(status_code=400, detail="Session-level records use dedicated endpoints.")
+        raise HTTPException(
+            status_code=400, detail="Session-level records use dedicated endpoints."
+        )
     try:
         get_condition(req.condition)
     except ValueError as exc:
@@ -325,9 +351,16 @@ def api_event(req: EventRequest):
     expected = get_current_trial(req.participant_code)
     if expected is None:
         raise HTTPException(status_code=409, detail="No active assigned trial.")
-    if expected["condition_code"] != req.condition or expected["item_id"] != req.item_id:
-        raise HTTPException(status_code=409, detail="Event does not match the current assigned trial.")
-    log_event(req.participant_code, req.condition, req.item_id, req.event_type, req.payload)
+    if (
+        expected["condition_code"] != req.condition
+        or expected["item_id"] != req.item_id
+    ):
+        raise HTTPException(
+            status_code=409, detail="Event does not match the current assigned trial."
+        )
+    log_event(
+        req.participant_code, req.condition, req.item_id, req.event_type, req.payload
+    )
     return {"saved": True}
 
 
@@ -340,41 +373,80 @@ async def api_generate(req: GenerateRequest):
     if speculative:
         _prune_generation_state()
         if not generation_id:
-            raise HTTPException(status_code=400, detail="Speculative generation requires a generation_id.")
+            raise HTTPException(
+                status_code=400,
+                detail="Speculative generation requires a generation_id.",
+            )
         if generation_id in _CANCELLED_GENERATIONS:
-            raise HTTPException(status_code=409, detail="Speculative generation was cancelled.")
-        if generation_id in _ACTIVE_GENERATIONS or generation_id in _PENDING_GENERATIONS:
-            raise HTTPException(status_code=409, detail="generation_id is already in use.")
-        _ACTIVE_GENERATIONS[generation_id] = {"task": task, "scope": scope, "created_at": time.monotonic()}
+            raise HTTPException(
+                status_code=409, detail="Speculative generation was cancelled."
+            )
+        if (
+            generation_id in _ACTIVE_GENERATIONS
+            or generation_id in _PENDING_GENERATIONS
+        ):
+            raise HTTPException(
+                status_code=409, detail="generation_id is already in use."
+            )
+        _ACTIVE_GENERATIONS[generation_id] = {
+            "task": task,
+            "scope": scope,
+            "created_at": time.monotonic(),
+        }
     try:
         condition = get_condition(req.condition)
         expected = get_current_trial(req.participant_code)
         if expected is None:
-            raise HTTPException(status_code=409, detail="No active trial. Start or resume a session.")
-        if expected["condition_code"] != req.condition or expected["item_id"] != req.item_id:
-            raise HTTPException(status_code=409, detail="Condition/item do not match the assigned session trial.")
+            raise HTTPException(
+                status_code=409, detail="No active trial. Start or resume a session."
+            )
+        if (
+            expected["condition_code"] != req.condition
+            or expected["item_id"] != req.item_id
+        ):
+            raise HTTPException(
+                status_code=409,
+                detail="Condition/item do not match the assigned session trial.",
+            )
         prompt = build_prompt(req, condition)
         prompt_digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
         start = time.perf_counter()
         rationales, meta = await generate(req, condition)
         elapsed = int((time.perf_counter() - start) * 1000)
         event_payload = {
-            "rating": req.rating, "rationales": rationales, "generation_ms": elapsed, "generator": meta,
+            "rating": req.rating,
+            "rationales": rationales,
+            "generation_ms": elapsed,
+            "generator": meta,
             "item_text": req.item_text,
-            "context_supplied_to_prompt": condition.rich_context and bool(req.task_context),
-            "behavior_notes_supplied_to_prompt": condition.behavior_notes and bool(req.behavior_notes),
-            "behavior_notes_text_to_model": req.behavior_notes if condition.behavior_notes else None,
+            "context_supplied_to_prompt": condition.rich_context
+            and bool(req.task_context),
+            "behavior_notes_supplied_to_prompt": condition.behavior_notes
+            and bool(req.behavior_notes),
+            "behavior_notes_text_to_model": req.behavior_notes
+            if condition.behavior_notes
+            else None,
             "self_input_to_model": req.self_input,
-            "prompt_template_version": "user-effects-0.6", "prompt_sha256": prompt_digest,
+            "prompt_template_version": "user-effects-0.6",
+            "prompt_sha256": prompt_digest,
         }
         result = {"rationales": rationales, "generation_ms": elapsed, "generator": meta}
         if speculative:
             _PENDING_GENERATIONS[generation_id] = {
-                "scope": scope, "event_payload": event_payload, "result": result, "created_at": time.monotonic()
+                "scope": scope,
+                "event_payload": event_payload,
+                "result": result,
+                "created_at": time.monotonic(),
             }
             result["generation_id"] = generation_id
             return result
-        log_event(req.participant_code, req.condition, req.item_id, "generation", event_payload)
+        log_event(
+            req.participant_code,
+            req.condition,
+            req.item_id,
+            "generation",
+            event_payload,
+        )
         return result
     except HTTPException:
         raise
@@ -383,7 +455,10 @@ async def api_generate(req: GenerateRequest):
     except asyncio.CancelledError:
         raise
     except Exception as exc:
-        raise HTTPException(status_code=502, detail="Generation failed; check server logs and configuration.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Generation failed; check server logs and configuration.",
+        ) from exc
     finally:
         if speculative and generation_id:
             active = _ACTIVE_GENERATIONS.get(generation_id)
@@ -400,9 +475,15 @@ async def api_cancel_generation(req: GenerationControlRequest):
     pending = _PENDING_GENERATIONS.get(generation_id)
     for entry in (active, pending):
         if entry is not None and not _scope_matches(entry["scope"], scope):
-            raise HTTPException(status_code=409, detail="Generation does not match this participant/trial.")
+            raise HTTPException(
+                status_code=409,
+                detail="Generation does not match this participant/trial.",
+            )
     # Tombstone covers cancellation racing ahead of the generation request.
-    _CANCELLED_GENERATIONS[generation_id] = {"scope": scope, "created_at": time.monotonic()}
+    _CANCELLED_GENERATIONS[generation_id] = {
+        "scope": scope,
+        "created_at": time.monotonic(),
+    }
     if pending is not None:
         _PENDING_GENERATIONS.pop(generation_id, None)
     cancelled_active = active is not None
@@ -424,14 +505,32 @@ async def api_commit_generation(req: GenerationControlRequest):
     scope = _generation_scope(req)
     pending = _PENDING_GENERATIONS.get(generation_id)
     if pending is None:
-        raise HTTPException(status_code=409, detail="No pending speculative result is available to commit.")
+        raise HTTPException(
+            status_code=409,
+            detail="No pending speculative result is available to commit.",
+        )
     if not _scope_matches(pending["scope"], scope):
-        raise HTTPException(status_code=409, detail="Generation does not match this participant/trial.")
+        raise HTTPException(
+            status_code=409, detail="Generation does not match this participant/trial."
+        )
     expected = get_current_trial(req.participant_code)
-    if expected is None or expected["condition_code"] != req.condition or expected["item_id"] != req.item_id:
-        raise HTTPException(status_code=409, detail="Condition/item do not match the assigned session trial.")
+    if (
+        expected is None
+        or expected["condition_code"] != req.condition
+        or expected["item_id"] != req.item_id
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Condition/item do not match the assigned session trial.",
+        )
     _PENDING_GENERATIONS.pop(generation_id, None)
-    log_event(req.participant_code, req.condition, req.item_id, "generation", pending["event_payload"])
+    log_event(
+        req.participant_code,
+        req.condition,
+        req.item_id,
+        "generation",
+        pending["event_payload"],
+    )
     return {"committed": True, **pending["result"]}
 
 
@@ -452,13 +551,18 @@ def api_response(req: SaveResponseRequest):
     payload["selected_suggestion_count"] = len(selected)
     payload["not_selected_suggestion_count"] = len(payload["not_selected_rationales"])
     payload["participation_category"] = (
-        "both" if final_text and selected else
-        "self_text_only" if final_text else
-        "suggestions_only" if selected else
-        "none"
+        "both"
+        if final_text and selected
+        else "self_text_only"
+        if final_text
+        else "suggestions_only"
+        if selected
+        else "none"
     )
     try:
-        session = save_session_response(req.participant_code, req.condition, req.item_id, payload)
+        session = save_session_response(
+            req.participant_code, req.condition, req.item_id, payload
+        )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
@@ -486,18 +590,25 @@ def revise_response(req: SaveResponseRequest):
     final_text = payload["final_text"].strip()
     payload["rationale_participation"] = bool(final_text or selected)
     payload["final_text_present"] = bool(final_text)
-    payload["self_input_before_suggestions_present"] = bool(payload["pre_display_text"].strip())
+    payload["self_input_before_suggestions_present"] = bool(
+        payload["pre_display_text"].strip()
+    )
     payload["selected_suggestion_count"] = len(selected)
     payload["not_selected_suggestion_count"] = len(payload["not_selected_rationales"])
     payload["participation_category"] = (
-        "both" if final_text and selected else
-        "self_text_only" if final_text else
-        "suggestions_only" if selected else
-        "none"
+        "both"
+        if final_text and selected
+        else "self_text_only"
+        if final_text
+        else "suggestions_only"
+        if selected
+        else "none"
     )
     try:
-        session, revision_number, supersedes_event_id, revised_payload = revise_session_response(
-            req.participant_code, req.condition, req.item_id, payload
+        session, revision_number, supersedes_event_id, revised_payload = (
+            revise_session_response(
+                req.participant_code, req.condition, req.item_id, payload
+            )
         )
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
@@ -520,8 +631,13 @@ def revise_response(req: SaveResponseRequest):
 def session_feedback(req: SessionFeedbackRequest):
     session = get_session(req.participant_code)
     if session is None or not session["complete"]:
-        raise HTTPException(status_code=409, detail="Session must be complete before submitting final feedback.")
-    log_event(req.participant_code, "SESSION", "SESSION", "session_feedback", req.answers)
+        raise HTTPException(
+            status_code=409,
+            detail="Session must be complete before submitting final feedback.",
+        )
+    log_event(
+        req.participant_code, "SESSION", "SESSION", "session_feedback", req.answers
+    )
     return {"saved": True}
 
 
@@ -531,8 +647,13 @@ def export_csv():
     rows = export_rows()
     output = io.StringIO()
     columns = [
-        "event_id", "timestamp_utc", "participant_code", "condition_code",
-        "item_id", "event_type", "payload_json",
+        "event_id",
+        "timestamp_utc",
+        "participant_code",
+        "condition_code",
+        "item_id",
+        "event_type",
+        "payload_json",
     ]
     writer = csv.DictWriter(output, fieldnames=columns)
     writer.writeheader()

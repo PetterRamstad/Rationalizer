@@ -1,6 +1,11 @@
 from collections import Counter
 
-from rationalizer_app.scheduling import CONDITION_CODES, ITEM_IDS, WILLIAMS_SEQUENCES, build_schedule
+from rationalizer_app.scheduling import (
+    CONDITION_CODES,
+    ITEM_IDS,
+    WILLIAMS_SEQUENCES,
+    build_schedule,
+)
 
 
 def test_all_williams_sequences_contain_every_condition_once():
@@ -35,7 +40,9 @@ def test_each_participant_schedule_has_five_unique_items_and_conditions():
         for rotation in range(5):
             schedule = build_schedule(sequence_index, rotation)
             assert len(schedule) == 5
-            assert {trial["condition_code"] for trial in schedule} == set(CONDITION_CODES)
+            assert {trial["condition_code"] for trial in schedule} == set(
+                CONDITION_CODES
+            )
             assert {trial["item_id"] for trial in schedule} == set(ITEM_IDS)
             assert [trial["position"] for trial in schedule] == list(range(5))
 
@@ -45,6 +52,10 @@ def test_item_condition_mapping_rotates_fairly():
         assigned_items = set()
         for rotation in range(5):
             schedule = build_schedule(0, rotation)
-            found = next(trial["item_id"] for trial in schedule if trial["condition_code"] == condition)
+            found = next(
+                trial["item_id"]
+                for trial in schedule
+                if trial["condition_code"] == condition
+            )
             assigned_items.add(found)
         assert assigned_items == set(ITEM_IDS)

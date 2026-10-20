@@ -3,10 +3,11 @@
 No participant data is loaded. This tool reports schema/latency diagnostics and
 does not choose the study model automatically. Manually inspect the outputs.
 """
+
 import argparse
 import json
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
@@ -22,11 +23,26 @@ DEFAULT_BASE_URL = "http://127.0.0.1:11434"
 
 def synthetic_request(case_index, condition_code):
     tasks = [
-        ("The booking process was easy to understand.", "Fictional booking page: inspect price and cancellation terms."),
-        ("The information was enough to make a decision.", "Fictional library page: inspect availability and pickup details."),
-        ("The next step in the process was clear.", "Fictional registration confirmation: find next steps."),
-        ("The service gave enough feedback after an action.", "Fictional food basket: add one item and inspect feedback."),
-        ("The instructions made the task clear.", "Fictional form: choose a pickup location and submit."),
+        (
+            "The booking process was easy to understand.",
+            "Fictional booking page: inspect price and cancellation terms.",
+        ),
+        (
+            "The information was enough to make a decision.",
+            "Fictional library page: inspect availability and pickup details.",
+        ),
+        (
+            "The next step in the process was clear.",
+            "Fictional registration confirmation: find next steps.",
+        ),
+        (
+            "The service gave enough feedback after an action.",
+            "Fictional food basket: add one item and inspect feedback.",
+        ),
+        (
+            "The instructions made the task clear.",
+            "Fictional form: choose a pickup location and submit.",
+        ),
     ]
     item_text, context = tasks[case_index % len(tasks)]
     return GenerateRequest(
@@ -46,10 +62,14 @@ def synthetic_request(case_index, condition_code):
 def prompt_manipulation_checks():
     """Unit-testable checks that each intended prompt element is isolated."""
     req = synthetic_request(0, "A0")
-    prompts = {code: build_prompt(req, condition) for code, condition in CONDITIONS.items()}
+    prompts = {
+        code: build_prompt(req, condition) for code, condition in CONDITIONS.items()
+    }
     return {
         "all_conditions_include_item_rating_and_scale": all(
-            req.item_text in prompt and "Participant rating:" in prompt and "Scale:" in prompt
+            req.item_text in prompt
+            and "Participant rating:" in prompt
+            and "Scale:" in prompt
             for prompt in prompts.values()
         ),
         "A1_omits_added_context": "ADDED_CONTEXT_MARKER" not in prompts["A1"],
@@ -69,12 +89,16 @@ def prompt_manipulation_checks():
 
 
 def installed_model_names(payload):
-    return {entry.get("name", "") for entry in payload.get("models", []) if entry.get("name")}
+    return {
+        entry.get("name", "")
+        for entry in payload.get("models", [])
+        if entry.get("name")
+    }
 
 
 def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=120):
     base_url = base_url.rstrip("/")
-    timestamp = datetime.now(timezone.utc).isoformat()
+    timestamp = datetime.now(UTC).isoformat()
     checks = prompt_manipulation_checks()
     if not all(checks.values()):
         raise RuntimeError("Static prompt-manipulation checks failed: " + repr(checks))
@@ -87,12 +111,21 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
 
         for requested_model in models:
             if requested_model not in installed:
-                records.append({
-                    "timestamp_utc": timestamp, "model_requested": requested_model, "model_used": "",
-                    "condition_code": "", "case_index": "", "status": "not_installed_exact_tag",
-                    "latency_seconds": "", "json_valid": False, "exactly_three_nonempty": False,
-                    "unique_candidate_fraction": "", "error": "Exact tag absent from Ollama /api/tags; install it explicitly.",
-                })
+                records.append(
+                    {
+                        "timestamp_utc": timestamp,
+                        "model_requested": requested_model,
+                        "model_used": "",
+                        "condition_code": "",
+                        "case_index": "",
+                        "status": "not_installed_exact_tag",
+                        "latency_seconds": "",
+                        "json_valid": False,
+                        "exactly_three_nonempty": False,
+                        "unique_candidate_fraction": "",
+                        "error": "Exact tag absent from Ollama /api/tags; install it explicitly.",
+                    }
+                )
                 continue
 
             for condition_code, condition in CONDITIONS.items():
@@ -101,7 +134,10 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                     body = {
                         "model": requested_model,
                         "messages": [
-                            {"role": "system", "content": "Generate optional neutral rationale candidates for synthetic research-software tests. Do not claim real personal experiences."},
+                            {
+                                "role": "system",
+                                "content": "Generate optional neutral rationale candidates for synthetic research-software tests. Do not claim real personal experiences.",
+                            },
                             {"role": "user", "content": build_prompt(req, condition)},
                         ],
                         "stream": False,
@@ -110,32 +146,57 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                     }
                     started = time.perf_counter()
                     record = {
-                        "timestamp_utc": timestamp, "model_requested": requested_model, "model_used": requested_model,
-                        "condition_code": condition_code, "case_index": case_index, "status": "ok",
-                        "latency_seconds": "", "json_valid": False, "exactly_three_nonempty": False,
-                        "unique_candidate_fraction": "", "error": "",
+                        "timestamp_utc": timestamp,
+                        "model_requested": requested_model,
+                        "model_used": requested_model,
+                        "condition_code": condition_code,
+                        "case_index": case_index,
+                        "status": "ok",
+                        "latency_seconds": "",
+                        "json_valid": False,
+                        "exactly_three_nonempty": False,
+                        "unique_candidate_fraction": "",
+                        "error": "",
                     }
                     try:
                         response = client.post(base_url + "/api/chat", json=body)
                         response.raise_for_status()
                         content = response.json().get("message", {}).get("content", "")
-                        record["latency_seconds"] = round(time.perf_counter() - started, 3)
+                        record["latency_seconds"] = round(
+                            time.perf_counter() - started, 3
+                        )
                         candidates = parse_rationales(content)
                         record["json_valid"] = True
-                        record["exactly_three_nonempty"] = all(candidate.strip() for candidate in candidates) and len(candidates) == 3
-                        normalized = {" ".join(candidate.casefold().split()) for candidate in candidates}
-                        record["unique_candidate_fraction"] = round(len(normalized) / len(candidates), 3)
-                        samples.append({
-                            "model": requested_model, "condition_code": condition_code,
-                            "case_index": case_index, "candidates": candidates,
-                        })
+                        record["exactly_three_nonempty"] = (
+                            all(candidate.strip() for candidate in candidates)
+                            and len(candidates) == 3
+                        )
+                        normalized = {
+                            " ".join(candidate.casefold().split())
+                            for candidate in candidates
+                        }
+                        record["unique_candidate_fraction"] = round(
+                            len(normalized) / len(candidates), 3
+                        )
+                        samples.append(
+                            {
+                                "model": requested_model,
+                                "condition_code": condition_code,
+                                "case_index": case_index,
+                                "candidates": candidates,
+                            }
+                        )
                     except ValueError as error:
                         record["status"] = "invalid_output"
-                        record["latency_seconds"] = round(time.perf_counter() - started, 3)
+                        record["latency_seconds"] = round(
+                            time.perf_counter() - started, 3
+                        )
                         record["error"] = str(error)
                     except Exception as error:
                         record["status"] = "request_failed"
-                        record["latency_seconds"] = round(time.perf_counter() - started, 3)
+                        record["latency_seconds"] = round(
+                            time.perf_counter() - started, 3
+                        )
                         record["error"] = f"{type(error).__name__}: {error}"
                     records.append(record)
 
@@ -166,24 +227,50 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
     }
     for model in models:
         group = frame[frame["model_requested"] == model]
-        valid_calls = group[group["status"].isin(["ok", "invalid_output", "request_failed"])]
-        latency = pd.to_numeric(valid_calls["latency_seconds"], errors="coerce").dropna()
+        valid_calls = group[
+            group["status"].isin(["ok", "invalid_output", "request_failed"])
+        ]
+        latency = pd.to_numeric(
+            valid_calls["latency_seconds"], errors="coerce"
+        ).dropna()
         json_rate = pd.to_numeric(valid_calls["json_valid"], errors="coerce").fillna(0)
-        three_rate = pd.to_numeric(valid_calls["exactly_three_nonempty"], errors="coerce").fillna(0)
-        summary["by_model"].append({
-            "model_requested": model,
-            "calls_attempted": int(len(valid_calls)),
-            "json_valid_rate": float(json_rate.mean()) if len(valid_calls) else None,
-            "exact_three_nonempty_rate": float(three_rate.mean()) if len(valid_calls) else None,
-            "median_latency_seconds": float(latency.median()) if len(latency) else None,
-            "p95_latency_seconds": float(latency.quantile(0.95)) if len(latency) else None,
-            "request_failure_count": int((group["status"] == "request_failed").sum()),
-            "invalid_output_count": int((group["status"] == "invalid_output").sum()),
-        })
-    samples_path.write_text(json.dumps({
-        "warning": "Synthetic outputs are engineering review material, not participant or study evidence.",
-        "samples": samples,
-    }, indent=2), encoding="utf-8")
+        three_rate = pd.to_numeric(
+            valid_calls["exactly_three_nonempty"], errors="coerce"
+        ).fillna(0)
+        summary["by_model"].append(
+            {
+                "model_requested": model,
+                "calls_attempted": len(valid_calls),
+                "json_valid_rate": float(json_rate.mean())
+                if len(valid_calls)
+                else None,
+                "exact_three_nonempty_rate": float(three_rate.mean())
+                if len(valid_calls)
+                else None,
+                "median_latency_seconds": float(latency.median())
+                if len(latency)
+                else None,
+                "p95_latency_seconds": float(latency.quantile(0.95))
+                if len(latency)
+                else None,
+                "request_failure_count": int(
+                    (group["status"] == "request_failed").sum()
+                ),
+                "invalid_output_count": int(
+                    (group["status"] == "invalid_output").sum()
+                ),
+            }
+        )
+    samples_path.write_text(
+        json.dumps(
+            {
+                "warning": "Synthetic outputs are engineering review material, not participant or study evidence.",
+                "samples": samples,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     return summary, [calls_path, samples_path, summary_path]
 
@@ -199,7 +286,11 @@ def main():
     if args.cases_per_condition < 1:
         parser.error("--cases-per-condition must be at least one.")
     summary, paths = run_benchmark(
-        args.base_url, args.models, args.cases_per_condition, args.output_prefix, args.timeout
+        args.base_url,
+        args.models,
+        args.cases_per_condition,
+        args.output_prefix,
+        args.timeout,
     )
     print(json.dumps(summary, indent=2))
     print("Wrote:")

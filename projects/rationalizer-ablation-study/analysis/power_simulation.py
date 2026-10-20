@@ -4,6 +4,7 @@ The Gaussian-copula latent correlation is an assumption, not the observed binary
 ICC. Defaults are illustrative only, not estimates from Rationalizer or a final
 sample-size recommendation.
 """
+
 import argparse
 from pathlib import Path
 
@@ -68,8 +69,7 @@ def simulate_scenario(
         latent = rng.multivariate_normal(np.zeros(5), correlation, size=sample_size)
         observed = (latent < thresholds).astype(int)
         p_values = [
-            paired_exact_p(observed[:, 0], observed[:, index])
-            for index in range(1, 5)
+            paired_exact_p(observed[:, 0], observed[:, index]) for index in range(1, 5)
         ]
         adjusted = multipletests(p_values, alpha=alpha, method="holm")[1]
         current = adjusted < alpha
@@ -89,10 +89,15 @@ def simulate_scenario(
         "alpha_familywise": alpha,
         "holm_contrasts": 4,
         "repetitions": repetitions,
-        **{f"power_A0_vs_{condition}": float(power) for condition, power in zip(ABLATIONS, powers)},
+        **{
+            f"power_A0_vs_{condition}": float(power)
+            for condition, power in zip(ABLATIONS, powers)
+        },
         "power_at_least_one_rejected_contrast": any_power,
         "power_all_four_contrasts_rejected": all_reject / repetitions,
-        "mcse_any_rejection_power": float(np.sqrt(any_power * (1 - any_power) / repetitions)),
+        "mcse_any_rejection_power": float(
+            np.sqrt(any_power * (1 - any_power) / repetitions)
+        ),
     }
 
 
@@ -101,24 +106,44 @@ def run_grid(sample_sizes, baseline, odds_ratio, rhos, repetitions, seed):
     scenario_index = 0
     for rho in rhos:
         for size in sample_sizes:
-            rows.append(simulate_scenario(
-                sample_size=size,
-                baseline_participation=baseline,
-                odds_ratio=odds_ratio,
-                latent_rho=rho,
-                repetitions=repetitions,
-                seed=seed + scenario_index,
-            ))
+            rows.append(
+                simulate_scenario(
+                    sample_size=size,
+                    baseline_participation=baseline,
+                    odds_ratio=odds_ratio,
+                    latent_rho=rho,
+                    repetitions=repetitions,
+                    seed=seed + scenario_index,
+                )
+            )
             scenario_index += 1
     return pd.DataFrame(rows)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sample-sizes", nargs="+", type=int, default=[20, 30, 40, 50, 60, 80, 100])
-    parser.add_argument("--baseline", type=float, default=0.60, help="Illustrative baseline participation.")
-    parser.add_argument("--odds-ratio", type=float, default=1.5, help="Illustrative ablation odds ratio.")
-    parser.add_argument("--rhos", nargs="+", type=float, default=[0.1, 0.3, 0.5], help="Illustrative latent correlations.")
+    parser.add_argument(
+        "--sample-sizes", nargs="+", type=int, default=[20, 30, 40, 50, 60, 80, 100]
+    )
+    parser.add_argument(
+        "--baseline",
+        type=float,
+        default=0.60,
+        help="Illustrative baseline participation.",
+    )
+    parser.add_argument(
+        "--odds-ratio",
+        type=float,
+        default=1.5,
+        help="Illustrative ablation odds ratio.",
+    )
+    parser.add_argument(
+        "--rhos",
+        nargs="+",
+        type=float,
+        default=[0.1, 0.3, 0.5],
+        help="Illustrative latent correlations.",
+    )
     parser.add_argument("--repetitions", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--output", default="analysis/power_simulation_scenarios.csv")
@@ -131,14 +156,23 @@ def main():
     if any(not 0 <= rho < 1 for rho in args.rhos):
         parser.error("Every rho must be in [0, 1).")
 
-    frame = run_grid(args.sample_sizes, args.baseline, args.odds_ratio, args.rhos, args.repetitions, args.seed)
+    frame = run_grid(
+        args.sample_sizes,
+        args.baseline,
+        args.odds_ratio,
+        args.rhos,
+        args.repetitions,
+        args.seed,
+    )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     frame.to_csv(output, index=False)
     print(frame.to_string(index=False))
     print("\nInterpretation guardrails:")
     print("- Results are scenarios, not an empirical sample-size recommendation.")
-    print("- Justify baseline, effect, dependence, exclusion rule and primary test before preregistration.")
+    print(
+        "- Justify baseline, effect, dependence, exclusion rule and primary test before preregistration."
+    )
     print("- Latent-normal rho is not the observed binary ICC.")
     print("- Power for any contrast and all four contrasts are different targets.")
     print(f"\nWrote: {output}")

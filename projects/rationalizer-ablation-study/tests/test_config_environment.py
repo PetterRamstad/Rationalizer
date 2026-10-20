@@ -5,7 +5,9 @@ from pathlib import Path
 from rationalizer_app import config
 
 
-def test_loads_dotenv_when_present_and_preserves_process_environment(tmp_path: Path, monkeypatch):
+def test_loads_dotenv_when_present_and_preserves_process_environment(
+    tmp_path: Path, monkeypatch
+):
     env_file = tmp_path / ".env"
     env_file.write_text("RATIONALIZER_GENERATOR=ollama\nCUSTOM_SETTING=from_env_file\n")
     (tmp_path / ".env.example").write_text("RATIONALIZER_GENERATOR=mock\n")
@@ -19,6 +21,7 @@ def test_loads_dotenv_when_present_and_preserves_process_environment(tmp_path: P
             if key not in os.environ:
                 monkeypatch.setenv(key, value)
 
+    monkeypatch.delenv("RATIONALIZER_GENERATOR", raising=False)
     monkeypatch.setattr(config, "load_dotenv", fake_load_dotenv)
 
     source = config._load_environment(tmp_path)
@@ -26,10 +29,13 @@ def test_loads_dotenv_when_present_and_preserves_process_environment(tmp_path: P
     assert source == ".env"
     assert calls == [(".env", False)]
     assert os.environ["RATIONALIZER_GENERATOR"] == "ollama"
+    assert os.environ["RATIONALIZER_DB"] == "data/ollama-smoke.sqlite3"
     assert os.environ["CUSTOM_SETTING"] == "from_process"
 
 
-def test_falls_back_to_example_and_warns_when_env_missing(tmp_path: Path, monkeypatch, caplog):
+def test_falls_back_to_example_and_warns_when_env_missing(
+    tmp_path: Path, monkeypatch, caplog
+):
     example = tmp_path / ".env.example"
     example.write_text("RATIONALIZER_GENERATOR=mock\n")
     monkeypatch.delenv("RATIONALIZER_GENERATOR", raising=False)
