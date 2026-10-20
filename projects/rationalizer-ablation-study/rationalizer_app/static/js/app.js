@@ -221,8 +221,8 @@ function restoreTaskVisualState(actions){
  if($("pickupSelect"))$("pickupSelect").value=pickup;
  if($("formMessage")&&formSubmitted)$("formMessage").textContent="Form submitted successfully.";
  if($("tripSelectionStatus")&&selectedTrip){$("tripSelectionStatus").textContent="Selected option: "+selectedTrip+".";setExclusiveSelection('[data-action^="select_trip_"]',"select_trip_"+selectedTrip);}
- if($("libraryDecisionStatus")&&libraryDecision)$("libraryDecisionStatus").textContent="Decision recorded: "+libraryDecision.replaceAll("_"," ")+".";
- if($("registrationDecisionStatus")&&registrationDecision)$("registrationDecisionStatus").textContent="Decision recorded: "+registrationDecision.replaceAll("_"," ")+".";
+ if($("libraryDecisionStatus")&&libraryDecision){$("libraryDecisionStatus").textContent=libraryDecision==="reserve"?"Decision recorded: reserve this book.":"Decision recorded: do not reserve yet.";setExclusiveSelection('[data-action="reserve_book"], [data-action="do_not_reserve_book"]',libraryDecision==="reserve"?"reserve_book":"do_not_reserve_book");if($("reserveReveal"))$("reserveReveal").hidden=libraryDecision!=="reserve";}
+ if($("registrationDecisionStatus")&&registrationDecision){$("registrationDecisionStatus").textContent=registrationDecision==="resend"?"Decision recorded: request another confirmation.":"Decision recorded: keep using the existing link.";setExclusiveSelection('[data-action="resend_confirmation"], [data-action="keep_existing_confirmation"]',registrationDecision==="resend"?"resend_confirmation":"keep_existing_confirmation");if($("resendReveal"))$("resendReveal").hidden=registrationDecision!=="resend";}
 }
 function restoreReviewResponse(response){
  loadedReviewResponse=response;const p=response.payload||{};
