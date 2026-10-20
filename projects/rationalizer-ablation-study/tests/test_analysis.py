@@ -221,3 +221,25 @@ def test_response_table_uses_latest_revision_but_preserves_raw_event_history():
     assert responses.iloc[0]["event_type"] == "response_revision"
     assert responses.iloc[0]["rating"] == 6
     assert responses.iloc[0]["final_text"] == "Corrected"
+
+
+
+def test_demo_results_data_is_explicitly_synthetic_and_has_five_conditions():
+    from analysis.results_report import simulate_demo
+
+    responses = simulate_demo(n=8, seed=17)
+    assert len(responses) == 40
+    assert responses["participant_code"].str.startswith("DEMO-SYNTH-").all()
+    assert set(responses["condition_code"]) == {"A0", "A1", "A2", "A3", "A4"}
+    assert responses.groupby("participant_code")["condition_code"].nunique().eq(5).all()
+
+
+def test_demo_report_has_prominent_synthetic_warning():
+    from analysis.results_report import make_report, simulate_demo
+
+    responses = simulate_demo(n=12, seed=18)
+    report = make_report(responses, "demo", [])
+    assert "SYNTHETIC DEMONSTRATION ONLY" in report
+    assert "fabricated" in report
+    assert "Primary outcome" in report
+    assert "Friedman" in report
