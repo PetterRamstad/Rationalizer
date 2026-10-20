@@ -400,3 +400,15 @@ button.secondary { border-color: var(--line); background: rgba(255,255,255,.65);
   .trial-navigation #previousTrial,.trial-navigation #nextTrial,.trial-navigation #returnSessionSummary { justify-self: stretch; }
   .trial-navigation button { width: 100%; }
 }
+
+
+/* Persistent selection state is distinct from keyboard focus. */
+#taskUI button.is-selected {
+  border-color: #7196d8;
+  background: #f5f8ff;
+  box-shadow: 0 0 0 3px rgba(113,150,216,.18), inset 0 1px 0 rgba(255,255,255,.95);
+}
+#taskUI button.is-selected:hover:not(:disabled) {
+  border-color: #5279bd;
+  background: #eef4ff;
+}
