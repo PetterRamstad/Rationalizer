@@ -25,6 +25,14 @@ function showTransition(message,kind="success"){
  notice.textContent=message;
  notice.hidden=false;
 }
+function setExclusiveSelection(buttonSelector, selectedAction){
+ const buttons=$("taskUI").querySelectorAll(buttonSelector);
+ buttons.forEach(button=>{
+  const selected=button.dataset.action===selectedAction;
+  button.classList.toggle("is-selected",selected);
+  button.setAttribute("aria-pressed",String(selected));
+ });
+}
 let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
 let generationAbortController=null,speculativeGenerationId=null,speculativeData=null,speculativeError=null,speculativeCancelPromise=Promise.resolve();
 let participantStartedWriting=false,speculativeInvalidated=false,intervalElapsed=false,speculativeFinalizeStarted=false;
@@ -341,15 +349,13 @@ $("taskUI").addEventListener("click",async(event)=>{
  const action=button.dataset.action;let extra={};
  const option=action.startsWith("view_policy_")?action.replace("view_policy_",""):action.startsWith("select_trip_")?action.replace("select_trip_",""):null;
  if(action.startsWith("view_policy_")){taskState.policiesViewed=taskState.policiesViewed||[];if(!taskState.policiesViewed.includes(option))taskState.policiesViewed.push(option);const id={saver:"policySaver",standard:"policyStandard",flex:"policyFlex"}[option];if($(id))$(id).hidden=false;extra={trip_option:option};}
- if(action.startsWith("select_trip_")){taskState.selectedTrip=option;const details={saver:{price_nok:980,cancellation:"non_refundable"},standard:{price_nok:1200,cancellation:"24_hours_before"},flex:{price_nok:1450,cancellation:"2_hours_before"}};extra={selected_option:option,...details[option]};$("tripSelectionStatus").textContent="Selected option: "+option+".";}
+ if(action.startsWith("select_trip_")){taskState.selectedTrip=option;setExclusiveSelection('[data-action^="select_trip_"]',action);const details={saver:{price_nok:980,cancellation:"non_refundable"},standard:{price_nok:1200,cancellation:"24_hours_before"},flex:{price_nok:1450,cancellation:"2_hours_before"}};extra={selected_option:option,...details[option]};$("tripSelectionStatus").textContent="Selected option: "+option+".";}
  if(action==="check_availability"){taskState.availabilityChecked=true;$("availabilityReveal").hidden=false;extra={availability_result:"two_copies"};}
  if(action==="check_pickup"){taskState.pickupDetailsChecked=true;$("pickupReveal").hidden=false;extra={pickup_location:"Central Library"};}
  if(action==="check_reviews")$("reviewsReveal").hidden=false;
- if(action==="reserve_book"){taskState.libraryDecision="reserve";$("reserveReveal").hidden=false;$("libraryDecisionStatus").textContent="Decision recorded: reserve.";extra={decision:"reserve"};}
- if(action==="do_not_reserve_book"){taskState.libraryDecision="do_not_reserve";$("libraryDecisionStatus").textContent="Decision recorded: do not reserve yet.";extra={decision:"do_not_reserve"};}
+ if(action==="reserve_book"||action==="do_not_reserve_book"){const reserve=action==="reserve_book";taskState.libraryDecision=reserve?"reserve":"do_not_reserve";setExclusiveSelection('[data-action="reserve_book"], [data-action="do_not_reserve_book"]',action);$("libraryDecisionStatus").textContent=reserve?"Decision recorded: reserve this book.":"Decision recorded: do not reserve yet.";extra={decision:taskState.libraryDecision};}
  if(action==="open_next_steps")$("nextStepsReveal").hidden=false;
- if(action==="resend_confirmation"){taskState.registrationDecision="resend";$("resendReveal").hidden=false;$("registrationDecisionStatus").textContent="Decision recorded: request another confirmation.";extra={decision:"resend"};}
- if(action==="keep_existing_confirmation"){taskState.registrationDecision="keep_existing";$("registrationDecisionStatus").textContent="Decision recorded: keep using the existing link.";extra={decision:"keep_existing"};}
+ if(action==="resend_confirmation"||action==="keep_existing_confirmation"){const resend=action==="resend_confirmation";taskState.registrationDecision=resend?"resend":"keep_existing";setExclusiveSelection('[data-action="resend_confirmation"], [data-action="keep_existing_confirmation"]',action);$("registrationDecisionStatus").textContent=resend?"Decision recorded: request another confirmation.":"Decision recorded: keep using the existing link.";extra={decision:taskState.registrationDecision};}
  if(action==="add_to_basket"){taskState.basketCount++;$("basketCount").textContent=String(taskState.basketCount);if($("removeBasket"))$("removeBasket").disabled=false;if(taskState.basketInspected)$("basketSummary").textContent="Basket contains "+taskState.basketCount+" item"+(taskState.basketCount===1?"":"s")+". Total: NOK "+(taskState.basketCount*89)+".";extra={basket_count:taskState.basketCount,basket_total_nok:taskState.basketCount*89};}
  if(action==="remove_from_basket"){taskState.basketCount=Math.max(0,taskState.basketCount-1);$("basketCount").textContent=String(taskState.basketCount);$("removeBasket").disabled=taskState.basketCount===0;if(taskState.basketInspected)$("basketSummary").textContent="Basket contains "+taskState.basketCount+" item"+(taskState.basketCount===1?"":"s")+". Total: NOK "+(taskState.basketCount*89)+".";extra={basket_count:taskState.basketCount,basket_total_nok:taskState.basketCount*89};}
  if(action==="inspect_basket"){taskState.basketInspected=true;$("basketReveal").hidden=false;$("basketSummary").textContent="Basket contains "+taskState.basketCount+" item"+(taskState.basketCount===1?"":"s")+". Total: NOK "+(taskState.basketCount*89)+".";extra={basket_count:taskState.basketCount,basket_total_nok:taskState.basketCount*89};}
