@@ -52,7 +52,13 @@ def md_table(df):
     d=df.copy()
     for c in d.columns:
         if pd.api.types.is_float_dtype(d[c]): d[c]=d[c].map(lambda x:'NA' if pd.isna(x) else f'{x:.3f}')
-    return d.to_markdown(index=False)
+    headers = [str(c) for c in d.columns]
+    values = [[str(value) for value in row] for row in d.astype(str).itertuples(index=False, name=None)]
+    widths = [max(len(headers[i]), *(len(row[i]) for row in values)) for i in range(len(headers))]
+    header = "| " + " | ".join(headers[i].ljust(widths[i]) for i in range(len(headers))) + " |"
+    rule = "| " + " | ".join("-" * widths[i] for i in range(len(headers))) + " |"
+    body = ["| " + " | ".join(row[i].ljust(widths[i]) for i in range(len(headers))) + " |" for row in values]
+    return "\\n".join([header, rule, *body])
 
 def rating_results(responses):
     omnibus=[]; contrasts=[]
