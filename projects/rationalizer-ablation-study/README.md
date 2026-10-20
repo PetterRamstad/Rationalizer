@@ -300,9 +300,50 @@ The benchmark records JSON validity, compliance with the three-candidate format,
 
 Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware. See `study/model_benchmark_protocol.md`.
 
+## Results analysis: synthetic demo or real export
+
+The analysis folder includes `analysis/results_report.py`, which generates a detailed Markdown report with descriptive condition summaries, the planned A0-vs-ablation contrasts, p-values, Holm-adjusted p-values, confidence intervals, and secondary rating analyses.
+
+### Option 1: synthetic demo report
+
+Use this to preview what a results report might look like before real participant data are available:
+
+```powershell
+python -m analysis.results_report --mode demo
+```
+
+This creates `analysis/results_demo.md` using fabricated data for 40 synthetic sessions by default. To change the synthetic sample size or seed:
+
+```powershell
+python -m analysis.results_report --mode demo --demo-n 40 --seed 20261020 --output analysis/results_demo.md
+```
+
+**The demo is for testing the reporting pipeline only.** Its apparent effects, p-values, confidence intervals, and statistical significance are simulated and must not be cited, submitted, or described as results from your two completed runs or any human-participant study. The generated report prominently labels this limitation.
+
+### Option 2: analyse an actual application export
+
+Export the event CSV from the researcher export endpoint, then run:
+
+```powershell
+python -m analysis.results_report --mode real --input path\to\study_events.csv
+```
+
+This creates `analysis/results_real.md`. The real mode requires an explicit input file and does not accept demo seed/sample-size arguments. It analyses the supplied data; it does not automatically establish that the data are approved, complete, eligible, or ready for confirmatory reporting. Review the validation section and resolve data-quality issues before interpreting the results.
+
+The report includes:
+- Descriptive rates and the four participation patterns.
+- Candidate marginal logistic GEE clustered by participant, adjusted for condition, item, and trial position.
+- Paired exact McNemar sensitivity comparisons with participant-bootstrap confidence intervals.
+- Friedman omnibus tests and paired Wilcoxon comparisons for secondary 1–7 ratings.
+- Holm corrections for the four planned primary contrasts and within each secondary rating measure.
+
+The statistical approach is consistent with the current candidate analysis plan, but should be checked against the final approved/preregistered plan. Small pilot samples can produce unstable estimates or non-estimable models. Do not choose the analysis that gives the most favourable p-value.
+
+The older `analysis/analysis_template.py` remains available for descriptive summaries and candidate inferential analyses. The power-sensitivity script below is for planning only, not for analysing observed outcomes.
+
 ## Analysis and power simulation
 
-The analysis folder contains starter code for loading and checking event exports, as well as power-sensitivity tooling. These tools are under development and should be reviewed before use with real study data.
+The analysis folder also contains power-sensitivity tooling. These tools require review before use with real study data.
 
 Example power-simulation command:
 
