@@ -22,6 +22,28 @@ def client(tmp_path, monkeypatch):
         yield test_client
 
 
+def _authenticated_export_response(client):
+    """Authenticate a test-only researcher before fetching the protected CSV."""
+    original = main.settings
+    main.settings = SimpleNamespace(
+        **{
+            **vars(original),
+            "admin_username": "test-export-admin",
+            "admin_password": "test-export-password",
+            "admin_session_secret": "test-export-secret-" * 3,
+        }
+    )
+    try:
+        login = client.post(
+            "/api/admin/login",
+            json={"username": "test-export-admin", "password": "test-export-password"},
+        )
+        assert login.status_code == 200
+        return client.get("/researcher/export.csv")
+    finally:
+        main.settings = original
+
+
 def _save_payload(participant_code, trial, **overrides):
     payload = {
         "participant_code": participant_code,
@@ -84,6 +106,12 @@ def test_start_session_assigns_and_resumes_same_schedule(client):
     data = first.json()
     assert len(data["schedule"]) == 5
     assert data["next_index"] == 0
+    assert data["schedule"][0]["condition_code"] in {"A0", "A1", "A2", "A3", "A4"}
+    assert data["schedule"][0]["item_id"] is not None
+    assert all(
+        trial["condition_code"] is None and trial["item_id"] is None
+        for trial in data["schedule"][1:]
+    )
     second = client.post(
         "/api/session/start", json={"participant_code": "SYNTH-API-01"}
     )
@@ -91,6 +119,35 @@ def test_start_session_assigns_and_resumes_same_schedule(client):
     assert second.json()["schedule"] == data["schedule"]
     assert second.json()["next_index"] == 0
 
+
+
+def test_public_session_views_hide_future_assignments_but_reveal_next_trial_after_save(client):
+    participant = "SYNTH-BLINDING-01"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    assert started.status_code == 200
+    public = started.json()
+    internal = storage.get_session(participant)
+    assert public["schedule"][0]["item_id"] == internal["schedule"][0]["item_id"]
+    assert public["schedule"][0]["condition_code"] == internal["schedule"][0]["condition_code"]
+    assert all(
+        item["item_id"] is None and item["condition_code"] is None
+        for item in public["schedule"][1:]
+    )
+
+    private_view = client.get(f"/api/session/{participant}")
+    assert private_view.status_code == 200
+    assert private_view.json()["schedule"][1]["condition_code"] is None
+
+    saved = client.post("/api/response", json=_save_payload(participant, internal["schedule"][0]))
+    assert saved.status_code == 200
+    updated_public = saved.json()["session"]
+    assert updated_public["next_index"] == 1
+    assert updated_public["schedule"][1]["item_id"] == internal["schedule"][1]["item_id"]
+    assert updated_public["schedule"][1]["condition_code"] == internal["schedule"][1]["condition_code"]
+    assert all(
+        item["item_id"] is None and item["condition_code"] is None
+        for item in updated_public["schedule"][2:]
+    )
 
 def test_events_and_response_must_match_current_assigned_trial(client):
     participant = "SYNTH-API-02"
@@ -174,7 +231,7 @@ def test_session_feedback_requires_all_five_trials(client):
     )
     assert feedback.status_code == 409
     session = started.json()
-    for trial in session["schedule"]:
+    for trial in storage.get_session(participant)["schedule"]:
         response = client.post("/api/response", json=_save_payload(participant, trial))
         assert response.status_code == 200
         session = response.json()["session"]
@@ -205,7 +262,7 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
     participant = "SYNTH-API-EXPORT"
     started = client.post("/api/session/start", json={"participant_code": participant})
     assert started.status_code == 200
-    for trial in started.json()["schedule"]:
+    for trial in storage.get_session(participant)["schedule"]:
         response = client.post(
             "/api/response",
             json=_save_payload(
@@ -218,7 +275,7 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
             ),
         )
         assert response.status_code == 200
-    exported = client.get("/researcher/export.csv")
+    exported = _authenticated_export_response(client)
     assert exported.status_code == 200
     rows = list(csv.DictReader(io.StringIO(exported.text)))
     response_rows = [
@@ -241,7 +298,7 @@ def test_export_csv_contains_five_synthetic_response_rows_and_ingests_into_analy
 
 
 def _export_event_rows(client, participant_code):
-    rows = list(csv.DictReader(io.StringIO(client.get("/researcher/export.csv").text)))
+    rows = list(csv.DictReader(io.StringIO(_authenticated_export_response(client).text)))
     return [row for row in rows if row["participant_code"] == participant_code]
 
 
@@ -464,11 +521,26 @@ def test_cancel_active_speculative_generation_cancels_inflight_task(
                 asyncio.gather(generation_task, return_exceptions=True), timeout=2
             )
             assert isinstance(result[0], asyncio.CancelledError)
-            rows = list(
-                csv.DictReader(
-                    io.StringIO((await client.get("/researcher/export.csv")).text)
-                )
+            original_settings = main.settings
+            main.settings = SimpleNamespace(
+                **{
+                    **vars(original_settings),
+                    "admin_username": "test-export-admin",
+                    "admin_password": "test-export-password",
+                    "admin_session_secret": "test-export-secret-" * 3,
+                }
             )
+            try:
+                login = await client.post(
+                    "/api/admin/login",
+                    json={"username": "test-export-admin", "password": "test-export-password"},
+                )
+                assert login.status_code == 200
+                exported = await client.get("/researcher/export.csv")
+                assert exported.status_code == 200
+            finally:
+                main.settings = original_settings
+            rows = list(csv.DictReader(io.StringIO(exported.text)))
             assert not [
                 row
                 for row in rows
@@ -502,6 +574,7 @@ def test_admin_api_requires_login_and_is_disabled_without_environment_credential
 
     private = client.get("/api/admin/participants")
     assert private.status_code == 401
+    assert client.get("/researcher/export.csv").status_code == 401
     login = client.post(
         "/api/admin/login",
         json={"username": "study-admin", "password": "test-only-password"},

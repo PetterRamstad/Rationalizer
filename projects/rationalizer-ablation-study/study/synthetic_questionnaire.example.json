@@ -1,0 +1,131 @@
+{
+  "title": "Synthetic full-protocol fixture for Rationalizer ablation study",
+  "notice": "SYNTHETIC TEST FIXTURE ONLY. The task statements mirror the current app. This is not the approved questionnaire and must not be used to collect human data. Verify wording and condition materials with the supervisor before any pilot.",
+  "rating_scale": {
+    "minimum": 1,
+    "maximum": 7,
+    "labels": [
+      "Strongly disagree",
+      "Disagree",
+      "Somewhat disagree",
+      "Neither agree nor disagree",
+      "Somewhat agree",
+      "Agree",
+      "Strongly agree"
+    ]
+  },
+  "post_trial_experience_items": {
+    "agency": "I felt in control of my final explanation.",
+    "authenticity": "My final explanation reflects my own view.",
+    "helpfulness": "The suggestions helped me express my reasoning.",
+    "influence": "The suggestions influenced how I explained my rating.",
+    "effort": "Writing this explanation required mental effort."
+  },
+  "items": [
+    {
+      "id": "Q1",
+      "prompt": "The booking process was easy to understand.",
+      "task_instruction": "Compare the three trip options. Choose an option under NOK 1,500 that allows cancellation until 24 hours before departure or later. Read the selected option's cancellation terms before choosing; do not enter personal or payment details.",
+      "context": "Fictional travel-booking page. Compare Saver (NOK 980, non-refundable), Standard (NOK 1,200, cancellation until 24 hours before departure), and Flex (NOK 1,450, cancellation until 2 hours before departure).",
+      "rationale_options": [
+        {
+          "id": "Q1-R1",
+          "text": "The booking process was easy to understand."
+        },
+        {
+          "id": "Q1-R2",
+          "text": "I needed to compare cancellation details before deciding."
+        },
+        {
+          "id": "Q1-R3",
+          "text": "The available options made the decision more complicated."
+        }
+      ],
+      "behavior_summary": "Fictional action log: participant inspected cancellation terms for Standard and selected Standard. This is a fixture example, not an observed person."
+    },
+    {
+      "id": "Q2",
+      "prompt": "The information provided was sufficient to make a decision.",
+      "task_instruction": "Check the book's availability and pickup details. Reader reviews are optional. Then decide whether to reserve the book or leave the decision open.",
+      "context": "Fictional library catalogue. Decide whether to reserve Practical Interface Design after checking availability and pickup details. Reviews are optional.",
+      "rationale_options": [
+        {
+          "id": "Q2-R1",
+          "text": "The availability and pickup details gave me enough information."
+        },
+        {
+          "id": "Q2-R2",
+          "text": "I would have needed more information to decide confidently."
+        },
+        {
+          "id": "Q2-R3",
+          "text": "The decision depended on which details I considered important."
+        }
+      ],
+      "behavior_summary": "Fictional action log: participant checked availability and pickup details, then chose to reserve the book. This is a fixture example, not an observed person."
+    },
+    {
+      "id": "Q3",
+      "prompt": "The next step in the process was clear.",
+      "task_instruction": "Find the next-step instructions on the confirmation page. After reviewing them, decide whether to request another confirmation or keep using the existing link.",
+      "context": "Fictional event registration. The task is to open next-step instructions and record a decision about resending a confirmation.",
+      "rationale_options": [
+        {
+          "id": "Q3-R1",
+          "text": "The next-step instructions explained what I should do."
+        },
+        {
+          "id": "Q3-R2",
+          "text": "I needed to look for the instructions before deciding."
+        },
+        {
+          "id": "Q3-R3",
+          "text": "I was not fully sure which next step was appropriate."
+        }
+      ],
+      "behavior_summary": "Fictional action log: participant opened next-step instructions and chose to keep using the existing link. This is a fixture example, not an observed person."
+    },
+    {
+      "id": "Q4",
+      "prompt": "The service gave enough feedback about the action taken.",
+      "task_instruction": "Add tomato soup to the basket and inspect the basket count and total. You may remove the item to see how the basket updates.",
+      "context": "Fictional food-ordering page. The basket shows quantity and a total calculated at NOK 89 per item.",
+      "rationale_options": [
+        {
+          "id": "Q4-R1",
+          "text": "The basket count and total showed the result of my action."
+        },
+        {
+          "id": "Q4-R2",
+          "text": "I needed to open the basket to check the updated state."
+        },
+        {
+          "id": "Q4-R3",
+          "text": "The feedback did not fully explain what had changed."
+        }
+      ],
+      "behavior_summary": "Fictional action log: participant added tomato soup, opened the basket summary, and saw quantity 1 and total NOK 89. This is a fixture example, not an observed person."
+    },
+    {
+      "id": "Q5",
+      "prompt": "The instructions made it clear how to complete the task.",
+      "task_instruction": "Submit a fictional pickup request using one of the listed locations. Complete the form in any order and use any feedback shown if you need to correct it. Do not enter personal information.",
+      "context": "Fictional online form. Choose Central or West Library and submit. Empty submission produces validation feedback; a valid submission produces confirmation.",
+      "rationale_options": [
+        {
+          "id": "Q5-R1",
+          "text": "The instructions made the form steps understandable."
+        },
+        {
+          "id": "Q5-R2",
+          "text": "I relied on feedback to understand what was missing."
+        },
+        {
+          "id": "Q5-R3",
+          "text": "I was uncertain about how to finish the form."
+        }
+      ],
+      "behavior_summary": "Fictional action log: participant selected Central Library and submitted the fictional form successfully. This is a fixture example, not an observed person."
+    }
+  ]
+}

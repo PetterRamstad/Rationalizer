@@ -1,0 +1,595 @@
+[
+  {
+    "participant_id": "SYN-0001",
+    "condition": "A0",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0001",
+      "technology_familiarity": 1,
+      "ai_trust": 1,
+      "time_pressure": 3,
+      "explanation_preference": 2,
+      "evaluation_style": "analytical",
+      "response_verbosity": "concise",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0001",
+    "condition": "A1",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R2"
+    ],
+    "written_rationale": "The explanation was too brief and could benefit from more examples.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0001",
+      "technology_familiarity": 1,
+      "ai_trust": 1,
+      "time_pressure": 3,
+      "explanation_preference": 2,
+      "evaluation_style": "analytical",
+      "response_verbosity": "concise",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0001",
+    "condition": "A2",
+    "item_id": "Q_DEMO_01",
+    "rating": 2,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0001",
+      "technology_familiarity": 1,
+      "ai_trust": 1,
+      "time_pressure": 3,
+      "explanation_preference": 2,
+      "evaluation_style": "analytical",
+      "response_verbosity": "concise",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0001",
+    "condition": "A3",
+    "item_id": "Q_DEMO_01",
+    "rating": 2,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0001",
+      "technology_familiarity": 1,
+      "ai_trust": 1,
+      "time_pressure": 3,
+      "explanation_preference": 2,
+      "evaluation_style": "analytical",
+      "response_verbosity": "concise",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0001",
+    "condition": "A4",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0001",
+      "technology_familiarity": 1,
+      "ai_trust": 1,
+      "time_pressure": 3,
+      "explanation_preference": 2,
+      "evaluation_style": "analytical",
+      "response_verbosity": "concise",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0002",
+    "condition": "A0",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0002",
+      "technology_familiarity": 2,
+      "ai_trust": 1,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "pragmatic",
+      "response_verbosity": "moderate",
+      "rationale_selectivity": 5
+    }
+  },
+  {
+    "participant_id": "SYN-0002",
+    "condition": "A1",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0002",
+      "technology_familiarity": 2,
+      "ai_trust": 1,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "pragmatic",
+      "response_verbosity": "moderate",
+      "rationale_selectivity": 5
+    }
+  },
+  {
+    "participant_id": "SYN-0002",
+    "condition": "A2",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0002",
+      "technology_familiarity": 2,
+      "ai_trust": 1,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "pragmatic",
+      "response_verbosity": "moderate",
+      "rationale_selectivity": 5
+    }
+  },
+  {
+    "participant_id": "SYN-0002",
+    "condition": "A3",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0002",
+      "technology_familiarity": 2,
+      "ai_trust": 1,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "pragmatic",
+      "response_verbosity": "moderate",
+      "rationale_selectivity": 5
+    }
+  },
+  {
+    "participant_id": "SYN-0002",
+    "condition": "A4",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0002",
+      "technology_familiarity": 2,
+      "ai_trust": 1,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "pragmatic",
+      "response_verbosity": "moderate",
+      "rationale_selectivity": 5
+    }
+  },
+  {
+    "participant_id": "SYN-0003",
+    "condition": "A0",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "I found the experience somewhat satisfactory, but I didn't feel the need to provide additional rationale since the task was straightforward. The guided reflection and behavior summary were helpful, but I didn't find the explanation to be overly relevant or lacking in evidence.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0003",
+      "technology_familiarity": 4,
+      "ai_trust": 1,
+      "time_pressure": 1,
+      "explanation_preference": 1,
+      "evaluation_style": "skeptical",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0003",
+    "condition": "A1",
+    "item_id": "Q_DEMO_01",
+    "rating": 2,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0003",
+      "technology_familiarity": 4,
+      "ai_trust": 1,
+      "time_pressure": 1,
+      "explanation_preference": 1,
+      "evaluation_style": "skeptical",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0003",
+    "condition": "A2",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R2"
+    ],
+    "written_rationale": "The explanation provided was a bit too brief and lacked some supporting evidence that I would have found useful. I think a more detailed explanation with more examples would have been better.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0003",
+      "technology_familiarity": 4,
+      "ai_trust": 1,
+      "time_pressure": 1,
+      "explanation_preference": 1,
+      "evaluation_style": "skeptical",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0003",
+    "condition": "A3",
+    "item_id": "Q_DEMO_01",
+    "rating": 2,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "Given my skeptical evaluation style and low preference for detailed explanations, I found the demonstration lacking. The explanation seemed too brief and didn't provide enough evidence to fully understand the technology. I prefer to form my own understanding rather than rely on provided explanations.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0003",
+      "technology_familiarity": 4,
+      "ai_trust": 1,
+      "time_pressure": 1,
+      "explanation_preference": 1,
+      "evaluation_style": "skeptical",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0003",
+    "condition": "A4",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0003",
+      "technology_familiarity": 4,
+      "ai_trust": 1,
+      "time_pressure": 1,
+      "explanation_preference": 1,
+      "evaluation_style": "skeptical",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0004",
+    "condition": "A0",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R1"
+    ],
+    "written_rationale": "The explanation was relevant, but I feel like I could have added more details to the reflection part. Overall, it was a good experience.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0004",
+      "technology_familiarity": 2,
+      "ai_trust": 5,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "reflective",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0004",
+    "condition": "A1",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0004",
+      "technology_familiarity": 2,
+      "ai_trust": 5,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "reflective",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0004",
+    "condition": "A2",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R2"
+    ],
+    "written_rationale": "I found the explanation a bit lacking in detail, so I would have preferred if it had included more concrete examples to support the points made. This would have helped me understand the technology better.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0004",
+      "technology_familiarity": 2,
+      "ai_trust": 5,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "reflective",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0004",
+    "condition": "A3",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0004",
+      "technology_familiarity": 2,
+      "ai_trust": 5,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "reflective",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0004",
+    "condition": "A4",
+    "item_id": "Q_DEMO_01",
+    "rating": 3,
+    "participated": false,
+    "selected_rationale_ids": [],
+    "written_rationale": "",
+    "completion_outcome": false,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0004",
+      "technology_familiarity": 2,
+      "ai_trust": 5,
+      "time_pressure": 5,
+      "explanation_preference": 1,
+      "evaluation_style": "reflective",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 2
+    }
+  },
+  {
+    "participant_id": "SYN-0005",
+    "condition": "A0",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R1"
+    ],
+    "written_rationale": "The explanation was relevant and helpful. I found it easy to follow and understand the purpose of the demonstration task.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0005",
+      "technology_familiarity": 5,
+      "ai_trust": 4,
+      "time_pressure": 2,
+      "explanation_preference": 4,
+      "evaluation_style": "decisive",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 3
+    }
+  },
+  {
+    "participant_id": "SYN-0005",
+    "condition": "A1",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R1"
+    ],
+    "written_rationale": "The explanation was relevant and helpful, which made the task easier to understand and complete.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0005",
+      "technology_familiarity": 5,
+      "ai_trust": 4,
+      "time_pressure": 2,
+      "explanation_preference": 4,
+      "evaluation_style": "decisive",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 3
+    }
+  },
+  {
+    "participant_id": "SYN-0005",
+    "condition": "A2",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R1"
+    ],
+    "written_rationale": "The explanation was relevant, but I think it could have included a bit more detail to fully cover all aspects of the demonstration.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0005",
+      "technology_familiarity": 5,
+      "ai_trust": 4,
+      "time_pressure": 2,
+      "explanation_preference": 4,
+      "evaluation_style": "decisive",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 3
+    }
+  },
+  {
+    "participant_id": "SYN-0005",
+    "condition": "A3",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R2"
+    ],
+    "written_rationale": "The explanation was helpful, but it could have included more examples to fully illustrate the points. I find it easier to understand concepts when I hear or see them explained in my own words, but the software's explanation was still useful.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0005",
+      "technology_familiarity": 5,
+      "ai_trust": 4,
+      "time_pressure": 2,
+      "explanation_preference": 4,
+      "evaluation_style": "decisive",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 3
+    }
+  },
+  {
+    "participant_id": "SYN-0005",
+    "condition": "A4",
+    "item_id": "Q_DEMO_01",
+    "rating": 4,
+    "participated": true,
+    "selected_rationale_ids": [
+      "R1"
+    ],
+    "written_rationale": "The explanation was relevant, but I would have appreciated more specific examples.",
+    "completion_outcome": true,
+    "synthetic": true,
+    "model": "qwen2.5:7b",
+    "seed": 42,
+    "persona": {
+      "participant_id": "SYN-0005",
+      "technology_familiarity": 5,
+      "ai_trust": 4,
+      "time_pressure": 2,
+      "explanation_preference": 4,
+      "evaluation_style": "decisive",
+      "response_verbosity": "detailed",
+      "rationale_selectivity": 3
+    }
+  }
+]

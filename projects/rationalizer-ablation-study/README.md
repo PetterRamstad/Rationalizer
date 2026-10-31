@@ -148,7 +148,7 @@ Open these local URLs:
 - Condition configuration: [http://127.0.0.1:8000/api/conditions](http://127.0.0.1:8000/api/conditions)
 - Synthetic event CSV export: [http://127.0.0.1:8000/researcher/export.csv](http://127.0.0.1:8000/researcher/export.csv)
 
-Keep Uvicorn bound to localhost. The CSV export and participant codes are not authentication mechanisms.
+Keep Uvicorn bound to localhost. Researcher CSV export requires configured admin authentication, but participant codes are still not authentication for participant/session endpoints.
 
 ### 7. Try a synthetic session
 
@@ -431,7 +431,7 @@ Stop the existing Uvicorn process before starting another one, or deliberately c
 
 ## Privacy, safety, and research limitations
 
-- Run locally and keep the server bound to localhost. The participant code is not authentication, and the CSV export route is unauthenticated.
+- Run locally and keep the server bound to localhost. Researcher CSV export requires configured admin authentication, but participant codes are not authentication for participant/session endpoints. Do not expose the prototype to a network before the remaining security review.
 - Use fictional synthetic data for development and integration testing. Do not put real participant information into synthetic tests.
 - Both mock and Ollama generations are marked `study_data_eligible: false`. Do not infer research readiness from a passing smoke test.
 - The project is a prototype. The task bank is non-equivalent, user-experience items may be unvalidated, the scheduler is not a hardened randomization system, and refreshes may duplicate task-action events.
@@ -450,4 +450,46 @@ Stop the existing Uvicorn process before starting another one, or deliberately c
 - `study/model_benchmark_protocol.md`: model benchmark protocol
 - `study/power_simulation_protocol.md`: power simulation assumptions
 - `study/development_roadmap.md` and `study/design_decisions_and_open_issues.md`: development status and unresolved decisions
+
+
+## LLM-powered synthetic participants (exploratory)
+
+The new `analysis.synthetic_participants` CLI runs fictional personas through a configurable questionnaire under A0–A4 using a local Ollama model. It is intended for pipeline testing and hypothesis exploration, not as a substitute for human participants or as evidence that a condition works better.
+
+### Install and run
+
+From `projects/rationalizer-ablation-study`:
+
+```powershell
+python -m pip install -e ".[dev]"
+ollama pull qwen2.5:7b
+python -m analysis.synthetic_participants --config study/synthetic_questionnaire.example.json --n 5 --seed 42
+```
+
+The example fixture now covers all five task-specific rating items (Q1-Q5) and all five post-trial experience ratings (agency, authenticity, helpfulness, influence, and effort), using the application's 1-7 scale. It also records pre-display text, final text, selected and not-selected suggestions, four contribution patterns, condition manipulation metadata, and a fixed 15-second interval. The fixture is still synthetic and illustrative, not an approved questionnaire or validated simulation of real people.
+
+Each persona completes five trials, one per condition, with deterministic rotation so that each persona sees each of Q1-Q5 once. This is five model calls per persona. The default model can be overridden with `--model` or `SYNTHETIC_LLM_MODEL`; the Ollama URL can be overridden with `OLLAMA_BASE_URL`. Failed calls are recorded in a separate error JSON rather than fabricated as responses. Outputs are written under `outputs/synthetic/` by default.
+
+### Create visual analysis
+
+Use the generated response CSV path printed by the simulation:
+
+```powershell
+python -m analysis.synthetic_results --input outputs/synthetic/synthetic_responses_<run-id>.csv --output-dir outputs/synthetic/report
+```
+
+Open `outputs/synthetic/report/index.html` in a browser. The report includes:
+
+- Task-specific rating distributions for each condition.
+- Combined rationale participation rate, derived from final text or selected suggestions.
+- Individual persona task-rating profiles across conditions.
+- Mean task ratings and standard deviations.
+- Mean values for all five post-trial experience ratings, plus a separate experience-rating chart.
+- A condition-summary CSV and HTML table.
+
+### Output interpretation and limitations
+
+The generated records include a `synthetic` marker, persona traits, condition, item, model, and seed. The primary completion indicator is derived from non-empty final text OR at least one selected suggestion, matching the project's documented outcome definition. The synthetic output does not represent observed interaction telemetry. The simulator uses one model call to produce the fictional task rating, pre-display text, final text, selections and five experience ratings; it does not execute the actual browser flow or generate candidate suggestions through the application's real condition-specific LLM pipeline before simulating selection. Treat it as a schema/reporting and exploratory scenario generator, not an end-to-end treatment simulation. For real app-study analysis, prefer the backend event export and validate the outcome from raw final-text and selection fields.
+
+The initial persona attributes are hand-designed hypotheses, not a representative demographic sample. A fixed persona seed reproduces persona traits but does not guarantee identical LLM outputs. Model versions, prompts, and stochastic sampling can affect results. These data are useful for exercising analysis code and examining possible behaviors, but they cannot establish realistic human behavior, estimate real-world treatment effects, or replace the existing power sensitivity analysis. Calibrate against suitable human data only when ethically approved data are available.
 

@@ -294,6 +294,23 @@ async def model_status():
     }
 
 
+def _participant_session_view(session: dict) -> dict:
+    """Return session progress without disclosing future task/condition assignments."""
+    view = dict(session)
+    next_index = int(session["next_index"])
+    complete = bool(session["complete"])
+    public_schedule = []
+    for position, trial in enumerate(session["schedule"]):
+        if complete or position < next_index:
+            public_schedule.append(dict(trial))
+        elif position == next_index:
+            public_schedule.append(dict(trial))
+        else:
+            public_schedule.append({"position": position, "item_id": None, "condition_code": None})
+    view["schedule"] = public_schedule
+    return view
+
+
 @app.post("/api/session/start")
 def start_session(req: StartSessionRequest):
     session, created = get_or_create_session(req.participant_code)
@@ -318,7 +335,7 @@ def start_session(req: StartSessionRequest):
             "session_resumed",
             {"next_index": session["next_index"], "complete": session["complete"]},
         )
-    return session
+    return _participant_session_view(session)
 
 
 @app.get("/api/session/{participant_code}")
@@ -326,7 +343,7 @@ def read_session(participant_code: str):
     session = get_session(participant_code)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found.")
-    return session
+    return _participant_session_view(session)
 
 
 @app.get("/api/session/{participant_code}/responses")
@@ -574,7 +591,7 @@ def api_response(req: SaveResponseRequest):
             "final_text_present": payload["final_text_present"],
             "selected_suggestion_count": payload["selected_suggestion_count"],
         },
-        "session": session,
+        "session": _participant_session_view(session),
     }
 
 
@@ -623,7 +640,7 @@ def revise_response(req: SaveResponseRequest):
             "final_text_present": revised_payload["final_text_present"],
             "selected_suggestion_count": revised_payload["selected_suggestion_count"],
         },
-        "session": session,
+        "session": _participant_session_view(session),
     }
 
 
@@ -642,8 +659,10 @@ def session_feedback(req: SessionFeedbackRequest):
 
 
 @app.get("/researcher/export.csv")
-def export_csv():
-    # Prototype endpoint has no authentication: keep bound to localhost only.
+def export_csv(request: Request):
+    # Event exports can contain participant text and prompt snapshots. Require
+    # the same explicit admin authentication as the researcher dashboard.
+    _require_admin(request)
     rows = export_rows()
     output = io.StringIO()
     columns = [

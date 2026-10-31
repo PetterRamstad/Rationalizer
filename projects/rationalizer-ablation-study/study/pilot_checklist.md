@@ -3,9 +3,10 @@
 ## Synthetic software tests
 - [ ] Python tests pass on the exact branch/commit.
 - [ ] Browser JavaScript syntax check passes.
+- [ ] Researcher CSV export returns 401 without admin login and succeeds only with configured admin credentials.
 - [ ] Session starts/resumes with a pseudonymous code and server schedule.
 - [ ] Five assigned trials have each condition once and each item once.
-- [ ] Condition assignment and item mapping are not exposed in the participant-facing page.
+- [ ] Condition assignment and item mapping are not exposed in the participant-facing page or unnecessary public API payloads; inspect network responses, not only rendered text.
 - [ ] Server rejects events and responses for the wrong condition, item, or trial position.
 - [ ] Trial response advances exactly one position; duplicate response is rejected.
 - [ ] Session feedback is rejected until all five trials are complete.
@@ -22,6 +23,7 @@
 - [ ] Task-state restoration displays logged actions correctly in read-only review mode.
 - [ ] Task actions are logged and the generated behavior summary is derived from those actions.
 - [ ] A4 omits behavior notes from the prompt but task events remain logged.
+- [ ] Public `/api/conditions` response does not reveal full manipulation metadata for every condition.
 - [ ] Initial/model-input/pre-display/final text snapshots are distinct fields.
 - [ ] Empty initial text and empty final text are accepted.
 - [ ] Candidate selection/deselection and outcome rating values preserve skipped vs. NA.
