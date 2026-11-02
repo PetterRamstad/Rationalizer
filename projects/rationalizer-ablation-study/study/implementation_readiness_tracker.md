@@ -1,7 +1,7 @@
 # Implementation and human-study readiness tracker
 
-Status reviewed: 2026-10-20
-Branch: `feature/llm-synthetic-participants`
+Status reviewed: 2026-11-02
+Branch: `feature/researcher-dashboard-completion`
 
 This document tracks implementation work separately from approvals. It is not an approval to recruit or collect human data.
 
@@ -34,8 +34,8 @@ This document tracks implementation work separately from approvals. It is not an
 
 ## Phase 3. Application end-to-end validation
 
-- [ ] Run the complete test suite on this branch and record the exact command, commit, and result.
-- [ ] Run JavaScript syntax checks and static/lint checks configured by the project.
+- [ ] Run the complete test suite on the final branch head and record the exact command, commit, and result. Earlier CI test run passed 92 tests at commit `e4cf99f1fd768350249fbf89b3bc1e17f604dcb2`, before the final dashboard/detail/task-summary edits.
+- [ ] Confirm the final branch head passes JavaScript syntax checks for both participant and researcher scripts. The workflow includes both `node --check rationalizer_app/static/js/app.js` and `node --check rationalizer_app/static/js/admin.js`.
 - [ ] Manually test a complete five-trial session in a clean browser using synthetic test codes only.
 - [ ] Verify one task per condition, task-condition rotation, sequence assignment, no condition leakage in participant UI, and the 15-second interval in all conditions.
 - [ ] Verify task-goal logging separately from participant advancement.
@@ -49,7 +49,15 @@ This document tracks implementation work separately from approvals. It is not an
 - [x] Added API regression tests for future assignment concealment and current-trial reveal after saving.
 - [x] User reports the full test suite passes after the schedule-response change.
 - [ ] Manually verify refresh/resume and navigation in a browser using synthetic test codes.
-- [ ] Remaining security review: participant codes are still not authentication for participant/session endpoints, and `/api/conditions` exposes all manipulation metadata. Keep the prototype bound to localhost until reviewed.
+- [x] Added authenticated researcher participant registration with duplicate-code protection and a separate registry containing pseudonymous codes only.
+- [x] Added researcher schedule preparation using the existing Williams-style sequence and task rotation. Preparation only works for registered codes, allocates once, and logs the action.
+- [x] Participant overview distinguishes registered-only, allocated, in-progress, and completed records; registered-only participant details are inspectable.
+- [x] Added automatically refreshing researcher summaries for primary participation, four contribution patterns, condition-level rating distributions, task-level rating summaries, and five experience ratings by condition, with valid n values.
+- [x] Added authenticated JSON backup export alongside the existing authenticated CSV event export, plus local backup instructions.
+- [x] Narrowed `/api/conditions` to return only the current participant trial's reflection duration and cue. The previous endpoint exposed all five conditions' manipulation metadata.
+- [ ] Add/confirm a documented researcher process for logging technical interruptions, pauses, withdrawals, and protocol deviations without free-text sensitive content.
+- [ ] Security review remains required: participant codes are pseudonymous identifiers, not authentication for participant/session endpoints. Keep the prototype bound to localhost until reviewed.
+- [ ] Manually verify the researcher page and full five-trial participant flow in the intended local browser environment.
 
 ## Phase 4. Local model benchmark and freeze
 
