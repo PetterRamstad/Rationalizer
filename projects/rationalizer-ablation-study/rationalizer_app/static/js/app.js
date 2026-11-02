@@ -330,12 +330,12 @@ async function startOrResumeSession(){
  }
  $("startSession").disabled=true;
  try{
-  const conditionResponse=await fetch("/api/conditions");
-  if(!conditionResponse.ok)throw new Error("Could not load condition definitions.");
-  CONDITION_INFO=await conditionResponse.json();
   const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
   if(!response.ok)throw new Error("Could not start/resume session.");
   sessionData=await response.json();sessionStarted=true;
+  const conditionResponse=await fetch("/api/conditions?participant_code="+encodeURIComponent(code));
+  if(!conditionResponse.ok)throw new Error("Could not load the current trial cue.");
+  CONDITION_INFO=await conditionResponse.json();
   await refreshSavedResponses();
   $("sessionStatus").className="notice notice--info session-status";
   $("pid").disabled=true;
