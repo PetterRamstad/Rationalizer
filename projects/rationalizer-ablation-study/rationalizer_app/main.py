@@ -31,6 +31,7 @@ from .storage import (
     admin_list_participants,
     admin_register_participant,
     admin_participant_detail,
+    admin_prepare_participant_session,
     export_rows,
     get_current_trial,
     get_or_create_session,
@@ -40,6 +41,7 @@ from .storage import (
     reset_test_participant,
     revise_session_response,
     save_session_response,
+    session_has_started,
 )
 
 app = FastAPI(title="Rationalizer User-Effects Ablation Study Prototype")
@@ -192,6 +194,16 @@ def admin_summary(request: Request):
     return admin_condition_summary()
 
 
+@app.post("/api/admin/participants/{participant_code}/prepare")
+def admin_prepare_session(participant_code: str, request: Request):
+    username = _require_admin(request)
+    try:
+        session, created = admin_prepare_participant_session(participant_code, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"prepared": True, "new_schedule_allocated": created, "session": session}
+
+
 @app.get("/api/admin/participants/{participant_code}")
 def admin_participant(participant_code: str, request: Request):
     _require_admin(request)
@@ -335,7 +347,7 @@ def _participant_session_view(session: dict) -> dict:
 @app.post("/api/session/start")
 def start_session(req: StartSessionRequest):
     session, created = get_or_create_session(req.participant_code)
-    if created:
+    if created or not session_has_started(req.participant_code):
         log_event(
             req.participant_code,
             "SESSION",
@@ -346,6 +358,7 @@ def start_session(req: StartSessionRequest):
                 "item_rotation": session["item_rotation"],
                 "schedule": session["schedule"],
                 "schedule_version": "williams-5-v1",
+                "researcher_prepared": not created,
             },
         )
     else:
