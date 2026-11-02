@@ -491,6 +491,8 @@ def admin_list_participants():
                     "event_count": 0,
                     "last_activity": None,
                     "task_completion_keys": set(),
+                    "session_started": False,
+                    "session_prepared": False,
                 },
             )
             summary["event_count"] += 1
@@ -503,6 +505,10 @@ def admin_list_participants():
                 summary["task_completion_keys"].add(
                     (row["condition_code"], row["item_id"])
                 )
+            if row["event_type"] == "session_started":
+                summary["session_started"] = True
+            if row["event_type"] == "session_prepared":
+                summary["session_prepared"] = True
         response_counts = {}
         for row in latest_responses:
             response_counts[row["participant_code"]] = (
@@ -518,12 +524,16 @@ def admin_list_participants():
                     "event_count": 0,
                     "last_activity": None,
                     "task_completion_keys": set(),
+                    "session_started": False,
+                    "session_prepared": False,
                 },
             )
             progress = session["next_index"] if session else 0
             registration = registry.get(code)
             if session and session["complete"]:
                 status = "complete"
+            elif session and summary["session_prepared"] and not summary["session_started"]:
+                status = "allocated"
             elif session:
                 status = "in_progress"
             elif registration:
@@ -673,6 +683,109 @@ def admin_audit_rows(limit: int = 100):
             item["payload"] = json.loads(item.pop("payload_json"))
             result.append(item)
         return result
+    finally:
+        conn.close()
+
+
+
+def admin_prepare_participant_session(participant_code: str, admin_username: str):
+    """Allocate and lock the existing counterbalanced schedule for a registered code."""
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        registered = conn.execute(
+            "SELECT 1 FROM participant_registry WHERE participant_code = ?",
+            (participant_code,),
+        ).fetchone()
+        if registered is None:
+            raise ValueError("Register this participant code before preparing a session.")
+
+        row = conn.execute(
+            "SELECT * FROM sessions WHERE participant_code = ?",
+            (participant_code,),
+        ).fetchone()
+        created = row is None
+        if created:
+            sequence_counts = {
+                int(record["sequence_index"]): int(record["n"])
+                for record in conn.execute(
+                    "SELECT sequence_index, COUNT(*) AS n FROM sessions GROUP BY sequence_index"
+                ).fetchall()
+            }
+            rotation_counts = {
+                int(record["item_rotation"]): int(record["n"])
+                for record in conn.execute(
+                    "SELECT item_rotation, COUNT(*) AS n FROM sessions GROUP BY item_rotation"
+                ).fetchall()
+            }
+            sequence_index = choose_least_used_index(
+                sequence_counts, len(WILLIAMS_SEQUENCES), participant_code, "sequence"
+            )
+            item_rotation = choose_least_used_index(
+                rotation_counts, len(ITEM_IDS), participant_code, "item-rotation"
+            )
+            schedule = build_schedule(sequence_index, item_rotation)
+            now = _utc_now()
+            conn.execute(
+                """INSERT INTO sessions
+                (participant_code, sequence_index, item_rotation, schedule_json, next_index, created_utc, updated_utc)
+                VALUES (?, ?, ?, ?, 0, ?, ?)""",
+                (
+                    participant_code,
+                    sequence_index,
+                    item_rotation,
+                    json.dumps(schedule),
+                    now,
+                    now,
+                ),
+            )
+            _insert_event(
+                conn,
+                participant_code,
+                "SESSION",
+                "SESSION",
+                "session_prepared",
+                {
+                    "sequence_index": sequence_index,
+                    "item_rotation": item_rotation,
+                    "schedule_version": "williams-5-v1",
+                    "prepared_by": admin_username,
+                },
+            )
+            row = conn.execute(
+                "SELECT * FROM sessions WHERE participant_code = ?",
+                (participant_code,),
+            ).fetchone()
+
+        now = _utc_now()
+        conn.execute(
+            """INSERT INTO admin_audit
+            (timestamp_utc, admin_username, target_participant_code, action, payload_json)
+            VALUES (?, ?, ?, ?, ?)""",
+            (
+                now,
+                admin_username,
+                participant_code,
+                "prepare_participant_session",
+                json.dumps({"new_schedule_allocated": created}),
+            ),
+        )
+        conn.commit()
+        return _session_from_row(row), created
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def session_has_started(participant_code: str) -> bool:
+    conn = connect()
+    try:
+        return conn.execute(
+            "SELECT 1 FROM events WHERE participant_code = ? AND event_type = 'session_started' LIMIT 1",
+            (participant_code,),
+        ).fetchone() is not None
     finally:
         conn.close()
 
