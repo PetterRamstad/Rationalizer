@@ -762,6 +762,11 @@ def test_admin_registration_is_authenticated_unique_and_does_not_start_session(
     assert participant["status"] == "registered"
     assert participant["responses_saved"] == 0
     assert participant["registered_by"] == "study-admin"
+    detail = client.get("/api/admin/participants/P001")
+    assert detail.status_code == 200
+    assert detail.json()["registration"]["registered_by"] == "study-admin"
+    assert detail.json()["session"] is None
+    assert detail.json()["responses"] == []
 
 
 def test_admin_condition_summary_uses_saved_response_denominators_and_four_patterns(
