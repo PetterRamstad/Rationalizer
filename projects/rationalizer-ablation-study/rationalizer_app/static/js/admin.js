@@ -130,6 +130,15 @@ async function refreshSummary(){
    acc.sum+=value.mean*value.n;acc.n+=value.n;
   });
  });
+ const taskBody=$("taskRatingSummaryRows");taskBody.replaceChildren();
+ (body.tasks||[]).forEach(task=>{
+  const tr=document.createElement("tr"),ratings=task.ratings||{};
+  appendText(tr,"td",task.item_id,"admin-code");
+  appendText(tr,"td",task.n);
+  appendText(tr,"td",task.mean_rating==null?"Not available":task.mean_rating.toFixed(2));
+  appendText(tr,"td",Array.from({length:7},(_,i)=>(i+1)+":"+(ratings[String(i+1)]||0)).join(" · "));
+  taskBody.append(tr);
+ });
  const exp=$("experienceSummary");exp.replaceChildren();
  const entries=Object.entries(experienceValues);
  if(!entries.length)appendText(exp,"p","Experience ratings will appear after the first saved trial.","muted");
