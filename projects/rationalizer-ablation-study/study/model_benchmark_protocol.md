@@ -19,6 +19,8 @@ The default benchmark uses ten fictional cases per condition. The same ordered c
 
 The cases are designed to exercise input variation, not to represent a population or realistic distribution of participant responses. They are not validated stimuli, participant data, a human pilot, or evidence of treatment effects. The task contexts and behavior summaries are explicitly fictional.
 
+The evidence inventory is maintained in `analysis/benchmark_evidence_specs.json`. For every scenario it lists information that may be used and conclusions that must not be inferred. It also defines a small set of case-specific phrase patterns that should trigger human inspection. Keep this file synchronized with the synthetic case bank whenever cases change. These watch patterns are intentionally incomplete and are not a general fact checker.
+
 Use fewer cases only for a quick diagnostic run. The accepted range is 1-10, and the default uses all ten.
 
 ## Run
@@ -27,12 +29,14 @@ Start Ollama and install the exact candidate tags to test, then from the study p
 
     python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix analysis/model_benchmark
 
-The script uses the application's prompt builder/parser, verifies static condition manipulation, requests JSON output through the local /api/chat endpoint, and records latency, JSON syntax validity, exactly-three-nonempty compliance, normalized exact-string distinctness, and failures. It emits:
+The script uses the application's prompt builder/parser, verifies static condition manipulation, requests JSON output through the local /api/chat endpoint, and records latency, JSON syntax validity, exactly-three-nonempty compliance, normalized exact-string distinctness, and failures. It emits six files:
 
-- analysis/model_benchmark_calls.csv: one row per attempted request or unavailable exact model tag.
-- analysis/model_benchmark_synthetic_outputs.json: successful candidate outputs with scenario metadata.
-- analysis/model_benchmark_summary.json: model-level and condition-level reliability, latency and exact-string distinctness summaries.
-- analysis/model_benchmark_qualitative_review.csv: structured manual-review sheet containing the synthetic inputs, condition exposure flags, generated candidates, and blank scoring fields.
+- `analysis/model_benchmark_calls.csv`: one row per attempted request or unavailable exact model tag.
+- `analysis/model_benchmark_synthetic_outputs.json`: successful candidate outputs with scenario metadata.
+- `analysis/model_benchmark_summary.json`: model-level and condition-level reliability, latency, exact-string distinctness, and automatic quality-diagnostic summaries.
+- `analysis/model_benchmark_qualitative_review.csv`: shuffled manual-review sheet with blank scoring fields. Model tags are replaced by neutral labels such as `Model 01`.
+- `analysis/model_benchmark_quality_checks.csv`: one row per generated candidate with first-person presence, word count, a lexical evidence-overlap diagnostic, case-specific watch-rule hits, and pairwise candidate-token similarity values.
+- `analysis/model_benchmark_review_key.csv`: maps neutral labels back to exact model tags. Keep this file separate from reviewers until scoring is complete.
 
 Use a different --output-prefix when retaining multiple benchmark runs. Do not overwrite a run that you still need for comparison.
 
@@ -63,7 +67,11 @@ For each successful row, enter scores from 1 (poor) to 5 (strong) in these colum
 
 Assess grounding against context_in_prompt and behavior_in_prompt, not merely whether a detail appears somewhere in the CSV. For example, A1 omits task context and A4 omits the behavior summary, while the participant's own self-input remains available in both. A suggestion may mention a detail that is present in the self-input even when the corresponding context or behavior field is excluded.
 
-The qualitative-review CSV is shuffled automatically after generation and includes a review_order column. Model names remain visible, so this is shuffled-order review rather than blinded review. Do not use automatic exact-string distinctness as a substitute for semantic review. Prefer a second reviewer for at least a subset of rows and discuss disagreements. Define any scoring aggregation or acceptance threshold before looking at which model performs better. The current protocol does not prescribe a validated threshold or a formal inter-rater reliability method.
+The qualitative-review CSV is shuffled automatically and uses neutral model codes, so the reviewer-facing file does not reveal exact model tags. The separate review-key CSV breaks that blinding. Give reviewers only the qualitative-review CSV and keep the key away from them until scores have been recorded. The code assignment and row order are randomized for each run, so do not try to match labels across separate benchmark runs.
+
+The automatic quality-check file is deliberately conservative. First-person and word-count checks assess prompt compliance. Lexical overlap is a word-sharing diagnostic, not semantic entailment. Pairwise token Jaccard values are reported without a pass/fail threshold. Case-specific watch-pattern hits are prompts for human inspection, not definitive findings of unsupported content; a missing hit does not establish grounding. The summary deliberately avoids a composite model score.
+
+Do not use automatic exact-string distinctness as a substitute for semantic review. Prefer two reviewers for all outputs when feasible. For a smaller initial pass, have a second reviewer independently score a stratified subset spanning both models, every condition, and each case profile. Compare disagreements, clarify the rubric, and record adjudications before interpreting model differences. Define scoring aggregation and acceptance thresholds before looking at model identities. The rubric is not yet validated and should not be described as a validated measurement instrument.
 
 A3 differs from A0 through the interface reflection cue, not through a different generation prompt. This offline benchmark supplies fixed synthetic self-input and therefore cannot test whether guided reflection changes what a real participant writes.
 
@@ -80,4 +88,8 @@ A3 differs from A0 through the interface reflection cue, not through a different
 - A1 omits added task context; A2 lacks the explicit self-input-priority instruction but retains self-input; A4 omits the behavior summary; shared fields remain stable.
 - Condition fidelity, including the limitation that the A3 interface cue is not varied by this offline benchmark.
 
-Benchmarking is synthetic engineering validation, not a human pilot or study evidence. Do not tune on participant outcomes. Freeze the chosen exact tag, Ollama/model version, generation settings, prompt version and item bank before collecting human data. The app's mock generator remains the CI default.
+Benchmarking is synthetic engineering validation, not a human pilot or study evidence. Do not tune on participant outcomes. Re-run the full matched benchmark after any model, prompt, temperature, system instruction, or case-bank change. Separate cold-start latency from warm-request latency where possible, and do not compare runs made under materially different hardware or background-load conditions.
+
+The following are provisional engineering gates for the next model-selection review, not validated research standards: 100% valid JSON and exactly three non-empty candidates; all static condition-manipulation checks passing; at least 95% first-person compliance; every case-specific watch hit manually adjudicated; no critical unsupported claim in the reviewed acceptance set; and manual average scores of at least 4/5 for grounding, rating consistency, self-input continuity, neutrality, and condition fidelity, with at least 3.5/5 for candidate diversity. Treat a p95 warm latency below eight seconds as a provisional usability target, not as a universal requirement. Report cold-start latency separately. Review each condition independently so a good overall average cannot hide a recurring A1, A2, or A4 problem.
+
+Do not use these targets to retrospectively select whichever model looks best. Confirm or revise them before the next full run and before reviewers see model identities. Freeze the chosen exact tag, Ollama/model version, generation settings, prompt revision, case bank, evaluation code, and review rubric before collecting human data. The app's mock generator remains the CI default.
