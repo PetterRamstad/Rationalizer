@@ -110,7 +110,7 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
         output_prefix=prefix,
     )
 
-    assert len(paths) == 4
+    assert len(paths) == 6
     assert all(Path(path).exists() for path in paths)
     model = summary["by_model"][0]
     assert model["calls_attempted"] == 10
@@ -129,6 +129,8 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
         rows = list(csv.DictReader(handle))
     assert len(rows) == 10
     assert sorted(int(row["review_order"]) for row in rows) == list(range(1, 11))
+    assert "model_requested" not in rows[0]
+    assert all(row["review_model_code"].startswith("Model ") for row in rows)
     assert all(row["candidate_1"] for row in rows)
     assert all(row["candidate_2"] for row in rows)
     assert all(row["candidate_3"] for row in rows)
@@ -143,6 +145,18 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
     assert a4["behavior_in_prompt"] == "False"
     assert a0["context_in_prompt"] == "True"
     assert a0["behavior_in_prompt"] == "True"
+
+    quality_rows = list(csv.DictReader(Path(paths[4]).open(newline="", encoding="utf-8")))
+    assert len(quality_rows) == 30
+    assert all(row["candidate_text"] for row in quality_rows)
+    assert "watch_rule_hits" in quality_rows[0]
+    review_key = list(csv.DictReader(Path(paths[5]).open(newline="", encoding="utf-8")))
+    assert len(review_key) == 1
+    assert review_key[0]["model_requested"] == "test-model:1"
+    assert review_key[0]["review_model_code"] in {
+        row["review_model_code"] for row in rows
+    }
+    assert summary["quality_check_summary"]["overall"]["candidate_count"] == 30
 
     samples = json_module.loads(Path(paths[1]).read_text(encoding="utf-8"))
     assert len(samples["samples"]) == 10
