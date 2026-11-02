@@ -197,7 +197,7 @@ async function openParticipant(code){
 function renderDetail(d){
  const session=d.session, saved=d.responses||[], events=d.events||[];
  $("detailTitle").textContent=d.participant_code;
- $("detailSubtitle").textContent=d.is_test_account?"Synthetic/test account · reset eligible":"Non-test account · reset disabled";
+ $("detailSubtitle").textContent=d.is_test_account?"Synthetic/test account · reset eligible":(d.registration&&!d.session?"Registered only · schedule not yet prepared":"Non-test account · reset disabled");
  const next=session?session.next_index:0,total=session?session.schedule.length:5;
  $("detailSummary").replaceChildren(
   makeStat("Status",session?(session.complete?"Complete":"In progress"):"No session",session?fmtDate(session.updated_utc):"No session record"),
