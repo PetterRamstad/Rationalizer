@@ -31,6 +31,7 @@ from .storage import (
     admin_condition_summary,
     admin_list_participants,
     admin_register_participant,
+    admin_session_backup_rows,
     admin_participant_detail,
     admin_prepare_participant_session,
     admin_record_technical_issue,
@@ -717,6 +718,7 @@ def export_json(request: Request):
         content={
             "schema_version": 1,
             "events": export_rows(),
+            "sessions": admin_session_backup_rows(),
             "registered_participants": admin_registered_participants(),
             "note": "Contains pseudonymous participant responses. Store securely and keep this file out of Git.",
         },
