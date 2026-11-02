@@ -37,7 +37,7 @@ async function refreshStatus(){
   if(status.authenticated){
    $("adminLoginPanel").hidden=true;$("adminDashboard").hidden=false;
    setNotice("Signed in as "+status.username+". Participant answers and task events are read-only in this view.","success");
-   await refreshParticipants();await refreshAudit();
+   await refreshParticipants();await refreshSummary();await refreshAudit();
   }else{
    $("adminLoginPanel").hidden=false;$("adminDashboard").hidden=true;
    setNotice("Admin access is enabled. Sign in to view participant progress.","info");
@@ -66,11 +66,72 @@ async function refreshParticipants(){
  const testCount=participantCache.filter(p=>p.is_test_account).length;
  const completeCount=participantCache.filter(p=>p.status==="complete").length;
  $("adminStats").replaceChildren(
-  makeStat("Participant codes",participantCache.length,"Accounts with session or event records"),
+  makeStat("Registered codes",participantCache.length,"Registered or previously active pseudonymous codes"),
+  makeStat("Registered only",participantCache.filter(p=>p.status==="registered").length,"No participant session has started"),
   makeStat("In progress",participantCache.filter(p=>p.status==="in_progress").length,"Sessions not yet complete"),
-  makeStat("Completed",completeCount,"All assigned trial responses saved"),
-  makeStat("Resettable test accounts",testCount,"Only explicitly prefixed accounts")
+  makeStat("Completed",completeCount,"All five assigned responses saved")
  );
+}
+async function registerParticipant(event){
+ event.preventDefault();
+ const button=$("registerParticipantButton"),status=$("registerParticipantStatus");
+ const code=$("registerParticipantCode").value.trim();
+ button.disabled=true;status.className="notice transition-notice";status.textContent="Registering code…";
+ try{
+  const response=await jsonRequest("/api/admin/participants/register",{method:"POST",body:JSON.stringify({participant_code:code})});
+  const body=await response.json();if(!response.ok)throw new Error(body.detail||"Registration failed.");
+  $("registerParticipantCode").value="";
+  status.className="notice notice--success transition-notice";
+  status.textContent="Registered "+body.participant_code+". The participant can now start their five-trial session.";
+  await refreshParticipants();await refreshAudit();
+ }catch(error){status.className="notice notice--error transition-notice";status.textContent=String(error)}
+ finally{button.disabled=false}
+}
+function renderParticipationBars(rows){
+ const wrap=$("participationBars");wrap.replaceChildren();
+ rows.forEach(row=>{
+  const line=document.createElement("div");line.className="admin-condition-bar-row";
+  const label=appendText(line,"div",row.condition_code,"admin-condition-bar-label");
+  const track=document.createElement("div");track.className="admin-condition-bar-track";
+  const fill=document.createElement("div");fill.className="admin-condition-bar-fill";
+  const rate=row.participation_rate==null?0:Math.max(0,Math.min(100,row.participation_rate*100));
+  fill.style.width=rate+"%";track.append(fill);
+  const value=appendText(line,"div",row.n?row.participated+" / "+row.n+" ("+(rate*1).toFixed(1)+"%)":"No data","admin-condition-bar-value");
+  line.append(track);wrap.append(line);
+ });
+}
+async function refreshSummary(){
+ const response=await fetch("/api/admin/summary",{credentials:"same-origin"});
+ if(response.status===401){await refreshStatus();return}
+ const body=await response.json();if(!response.ok)throw new Error(body.detail||"Could not load condition summaries.");
+ const rows=body.conditions||[];
+ $("summaryDenominator").textContent=body.responses_used+" saved response records";
+ $("summaryStatus").textContent=body.definition||"";
+ renderParticipationBars(rows);
+ const tbody=$("conditionSummaryRows");tbody.replaceChildren();
+ const experienceValues={};
+ rows.forEach(row=>{
+  const tr=document.createElement("tr"),patterns=row.patterns||{},rate=row.participation_rate;
+  appendText(tr,"td",row.condition_code,"admin-code");
+  appendText(tr,"td",row.n);
+  appendText(tr,"td",rate==null?"Not available":row.participated+" / "+row.n+" ("+(rate*100).toFixed(1)+"%)");
+  appendText(tr,"td",patterns.self_text_only||0);
+  appendText(tr,"td",patterns.suggestions_only||0);
+  appendText(tr,"td",patterns.both||0);
+  appendText(tr,"td",patterns.none||0);
+  const ratings=row.ratings||{},ratingN=Object.values(ratings).reduce((a,b)=>a+b,0);
+  const ratingSum=Object.entries(ratings).reduce((a,[v,n])=>a+Number(v)*n,0);
+  appendText(tr,"td",ratingN?(ratingSum/ratingN).toFixed(2)+" (n="+ratingN+")":"Not available");
+  tbody.append(tr);
+  Object.entries(row.experience||{}).forEach(([key,value])=>{
+   const acc=experienceValues[key]||(experienceValues[key]={sum:0,n:0});
+   acc.sum+=value.mean*value.n;acc.n+=value.n;
+  });
+ });
+ const exp=$("experienceSummary");exp.replaceChildren();
+ const entries=Object.entries(experienceValues);
+ if(!entries.length)appendText(exp,"p","Experience ratings will appear after the first saved trial.","muted");
+ entries.forEach(([key,value])=>exp.append(makeStat(key.charAt(0).toUpperCase()+key.slice(1), (value.sum/value.n).toFixed(2), "Across "+value.n+" valid ratings. Descriptive only.")));
 }
 function renderParticipants(){
  const query=$("participantSearch").value.trim().toLowerCase();
@@ -183,8 +244,9 @@ async function refreshAudit(){
  });
 }
 $("adminLoginForm").addEventListener("submit",login);
+$("registerParticipantForm").addEventListener("submit",registerParticipant);
 $("logoutAdmin").addEventListener("click",logout);
-$("refreshAdmin").addEventListener("click",async()=>{try{await refreshParticipants();await refreshAudit();setNotice("Overview refreshed.","success")}catch(e){setNotice(String(e),"error")}});
+$("refreshAdmin").addEventListener("click",async()=>{try{await refreshParticipants();await refreshSummary();await refreshAudit();setNotice("Overview refreshed.","success")}catch(e){setNotice(String(e),"error")}});
 $("refreshAudit").addEventListener("click",refreshAudit);
 $("participantSearch").addEventListener("input",renderParticipants);
 $("closeDetail").addEventListener("click",()=>{$("participantDetail").hidden=true;currentDetail=null});
