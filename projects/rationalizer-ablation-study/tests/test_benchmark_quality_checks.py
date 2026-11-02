@@ -91,3 +91,18 @@ def test_quality_summary_is_diagnostic_not_a_composite_score():
     assert summary["overall"]["mean_lexical_evidence_overlap_fraction"] == 0.375
     assert "overall_score" not in summary
     assert summary["by_model"]["model-a"]["candidate_count"] == 2
+
+def test_form_submission_watch_rule_matches_compound_and_passive_wording():
+    case = dict(SYNTHETIC_CASES[9])
+    candidates = [
+        "I selected the pickup location and submitted the form.",
+        "I submitted the form.",
+        "The form was submitted successfully.",
+    ]
+
+    rows = evaluate_candidates(
+        "test-model:1", "A0", case, CONDITIONS["A0"], candidates
+    )
+
+    assert all("form_submitted" in row["watch_rule_hits"] for row in rows)
+
