@@ -1,4 +1,3 @@
-import json
 import re
 
 from analysis.benchmark_quality_checks import (
