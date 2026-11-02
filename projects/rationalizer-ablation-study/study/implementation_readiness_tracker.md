@@ -34,8 +34,8 @@ This document tracks implementation work separately from approvals. It is not an
 
 ## Phase 3. Application end-to-end validation
 
-- [ ] Run the complete test suite on the final branch head and record the exact command, commit, and result. Earlier CI test run passed 92 tests at commit `e4cf99f1fd768350249fbf89b3bc1e17f604dcb2`, before the final dashboard/detail/task-summary edits.
-- [ ] Confirm the final branch head passes JavaScript syntax checks for both participant and researcher scripts. The workflow includes both `node --check rationalizer_app/static/js/app.js` and `node --check rationalizer_app/static/js/admin.js`.
+- [x] GitHub Actions run #400 on implementation commit `6906d7dc45e6a2c7d7758d2a4b014ac88f00aff1`: `pytest -q` passed with **93 passed, 1 warning**.
+- [x] GitHub Actions run #400 passed the JavaScript syntax step for both `rationalizer_app/static/js/app.js` and `rationalizer_app/static/js/admin.js`. The only subsequent branch commit changed README documentation.
 - [ ] Manually test a complete five-trial session in a clean browser using synthetic test codes only.
 - [ ] Verify one task per condition, task-condition rotation, sequence assignment, no condition leakage in participant UI, and the 15-second interval in all conditions.
 - [ ] Verify task-goal logging separately from participant advancement.
