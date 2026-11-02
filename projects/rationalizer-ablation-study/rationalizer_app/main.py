@@ -18,6 +18,7 @@ from .schemas import (
     AdminLoginRequest,
     AdminRegisterParticipantRequest,
     AdminResetRequest,
+    AdminTechnicalIssueRequest,
     EventRequest,
     GenerateRequest,
     GenerationControlRequest,
@@ -32,6 +33,7 @@ from .storage import (
     admin_register_participant,
     admin_participant_detail,
     admin_prepare_participant_session,
+    admin_record_technical_issue,
     export_rows,
     get_current_trial,
     get_or_create_session,
@@ -192,6 +194,19 @@ def admin_register(req: AdminRegisterParticipantRequest, request: Request):
 def admin_summary(request: Request):
     _require_admin(request)
     return admin_condition_summary()
+
+
+@app.post("/api/admin/participants/{participant_code}/issues")
+def admin_record_issue(
+    participant_code: str,
+    req: AdminTechnicalIssueRequest,
+    request: Request,
+):
+    username = _require_admin(request)
+    try:
+        return admin_record_technical_issue(participant_code, req.category, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @app.post("/api/admin/participants/{participant_code}/prepare")
