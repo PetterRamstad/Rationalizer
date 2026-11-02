@@ -235,17 +235,20 @@ def admin_audit(request: Request):
 
 
 @app.get("/api/conditions")
-def conditions():
+def conditions(participant_code: str):
+    """Return only the reflection cue needed for the participant's current assigned trial."""
+    session = get_session(participant_code)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Start a session before loading its condition cue.")
+    current = get_current_trial(participant_code)
+    if current is None:
+        return {}
+    condition = get_condition(current["condition_code"])
     return {
-        code: {
-            "name": condition.name,
-            "rich_context": condition.rich_context,
-            "behavior_notes": condition.behavior_notes,
-            "prioritize_self_input": condition.prioritize_self_input,
+        current["condition_code"]: {
             "reflection_seconds": condition.reflection_seconds,
             "guided_reflection": condition.guided_reflection,
         }
-        for code, condition in CONDITIONS.items()
     }
 
 
