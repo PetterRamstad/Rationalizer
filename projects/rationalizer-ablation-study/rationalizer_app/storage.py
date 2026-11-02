@@ -580,6 +580,11 @@ def admin_participant_detail(participant_code: str):
             "SELECT * FROM sessions WHERE participant_code = ?", (participant_code,)
         ).fetchone()
         session = _session_from_row(session_row)
+        registry_row = conn.execute(
+            "SELECT participant_code, registered_utc, registered_by FROM participant_registry WHERE participant_code = ?",
+            (participant_code,),
+        ).fetchone()
+        registration = dict(registry_row) if registry_row else None
         event_rows = [
             dict(row)
             for row in conn.execute(
@@ -587,7 +592,7 @@ def admin_participant_detail(participant_code: str):
                 (participant_code,),
             ).fetchall()
         ]
-        if session is None and not event_rows:
+        if session is None and not event_rows and registration is None:
             return None
         for row in event_rows:
             try:
@@ -609,6 +614,7 @@ def admin_participant_detail(participant_code: str):
         return {
             "participant_code": participant_code,
             "is_test_account": is_test_participant_code(participant_code),
+            "registration": registration,
             "session": session,
             "responses": sorted(latest_responses, key=lambda item: item["event_id"]),
             "events": event_rows,
