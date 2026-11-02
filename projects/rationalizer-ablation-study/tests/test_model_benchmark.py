@@ -1,5 +1,5 @@
 import csv
-import json
+import json as json_module
 from pathlib import Path
 
 from analysis.model_benchmark import (
@@ -78,7 +78,7 @@ class FakeBenchmarkClient:
         return FakeResponse(
             {
                 "message": {
-                    "content": json.dumps(
+                    "content": json_module.dumps(
                         {
                             "rationales": [
                                 "I could follow the information shown.",
@@ -143,7 +143,7 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
     assert a0["context_in_prompt"] == "True"
     assert a0["behavior_in_prompt"] == "True"
 
-    samples = json.loads(Path(paths[1]).read_text(encoding="utf-8"))
+    samples = json_module.loads(Path(paths[1]).read_text(encoding="utf-8"))
     assert len(samples["samples"]) == 10
     assert samples["samples"][0]["scenario_id"] == SYNTHETIC_CASES[0]["scenario_id"]
 
