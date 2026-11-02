@@ -270,9 +270,9 @@ The automated suite checks application behavior, configuration loading, conditio
 
 Database files and generated CSVs are local artifacts. Keep synthetic test data separate from any future approved research data. The export endpoint has no authentication, so only run the app on localhost and do not expose it to a shared network.
 
-### Optional local admin dashboard
+### Researcher dashboard and participant registration
 
-The admin page is at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin), but admin access is disabled unless all three settings are configured in `.env`:
+The researcher page is at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin). Admin access is disabled unless all three settings are configured in the local `.env` file:
 
 ```dotenv
 RATIONALIZER_ADMIN_USERNAME=study-admin
@@ -286,7 +286,13 @@ Generate a secret locally with:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Use a unique local password and never commit real credentials or secrets. The dashboard is a local development safeguard, not production-grade authentication. Keep it disabled during human-participant data collection.
+After signing in, register a pseudonymous participant code before the session. Registration does not create a session or expose a task-condition schedule. The participant enters that code on the participant page and the server allocates the existing counterbalanced five-trial schedule when the participant starts. The researcher dashboard distinguishes registered-only, in-progress, and completed sessions.
+
+The condition overview is calculated from the latest saved response or revision for each participant-condition-task. It displays the primary participation definition (non-empty final text OR at least one selected suggestion), the four contribution patterns, valid-response denominators, task-rating distributions, and descriptive means for available experience ratings. It is a monitoring view, not the inferential analysis.
+
+The researcher can download an authenticated CSV event export or JSON backup. Both can contain participant responses and must be stored securely. Keep exported files and database backups outside the Git repository. The JSON backup includes raw event rows and pseudonymous registry records; it is not a substitute for a tested institutional backup/retention procedure.
+
+Use a unique local password and never commit real credentials or secrets. This dashboard uses local admin authentication but is not production-grade access control. Participant codes are not authentication for participant/session endpoints. Keep the server bound to localhost and do not expose the prototype to a network. Human data collection remains blocked until the supervisor and applicable institutional approvals are documented.
 
 ## Optional: benchmark local models
 
@@ -493,3 +499,10 @@ The generated records include a `synthetic` marker, persona traits, condition, i
 
 The initial persona attributes are hand-designed hypotheses, not a representative demographic sample. A fixed persona seed reproduces persona traits but does not guarantee identical LLM outputs. Model versions, prompts, and stochastic sampling can affect results. These data are useful for exercising analysis code and examining possible behaviors, but they cannot establish realistic human behavior, estimate real-world treatment effects, or replace the existing power sensitivity analysis. Calibrate against suitable human data only when ethically approved data are available.
 
+
+
+### Back up and export local study data
+
+Before and after a synthetic test session, download the authenticated JSON export from the researcher dashboard. It includes event rows and registered pseudonymous codes. It is useful for portable review and reconciliation, but it does not contain the SQLite schema or replace a database backup.
+
+For a complete local database copy, stop Uvicorn first and copy the configured SQLite file (by default `data/study.sqlite3`) to a separate protected location. Do not store backups under the repository directory, sync them to an unapproved cloud drive, or commit them to Git. Verify a backup by opening a copy, never by experimenting on the only original. Follow the storage, retention, access, and deletion procedure approved for the study before any human data are collected.
