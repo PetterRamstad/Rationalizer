@@ -29,6 +29,16 @@ Start Ollama and install the exact candidate tags to test, then from the study p
 
     python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix analysis/model_benchmark
 
+For a quick pipeline check, use two cases per condition and a separate output prefix:
+
+    python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --cases-per-condition 2 --output-prefix analysis/model_benchmark_smoke
+
+For the planned three independent full runs in Windows PowerShell, use a new prefix for each run:
+
+    1..3 | ForEach-Object { python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix "analysis/model_benchmark_repeat_$_" }
+
+A full run makes 100 generation requests for two models (2 x 5 conditions x 10 cases). Three full repeats make 300 requests. Preserve all three output sets; do not overwrite them. Run the quick check first, inspect its files, then run the full repeats under the same hardware and Ollama conditions.
+
 The script uses the application's prompt builder/parser, verifies static condition manipulation, requests JSON output through the local /api/chat endpoint, and records request sequence, first-request cold-start latency, subsequent warm-request latency, JSON syntax validity, exactly-three-nonempty compliance, normalized exact-string distinctness, and failures. It emits six files:
 
 - `analysis/model_benchmark_calls.csv`: one row per attempted request or unavailable exact model tag.
