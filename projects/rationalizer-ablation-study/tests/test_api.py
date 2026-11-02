@@ -834,6 +834,8 @@ def test_admin_json_export_is_protected_and_contains_registry_and_events(
         json={"participant_code": "PJSON01"},
     )
     assert registered.status_code == 200
+    started = client.post("/api/session/start", json={"participant_code": "PJSON01"})
+    assert started.status_code == 200
     exported = client.get("/researcher/export.json")
     assert exported.status_code == 200
     assert exported.headers["content-disposition"].find("study_backup.json") >= 0
@@ -844,6 +846,10 @@ def test_admin_json_export_is_protected_and_contains_registry_and_events(
         for row in backup["registered_participants"]
     )
     assert isinstance(backup["events"], list)
+    assert len(backup["sessions"]) == 1
+    assert backup["sessions"][0]["participant_code"] == "PJSON01"
+    assert len(backup["sessions"][0]["schedule"]) == 5
+    assert backup["sessions"][0]["next_index"] == 0
 
 
 def test_admin_can_prepare_registered_schedule_once_and_participant_sees_only_current_trial(
