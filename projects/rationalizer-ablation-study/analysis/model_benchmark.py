@@ -335,6 +335,19 @@ def _empty_metric_summary(group):
         group.loc[group["status"] == "ok", "unique_candidate_fraction"],
         errors="coerce",
     ).dropna()
+    phases = (
+        attempted["latency_phase"]
+        if "latency_phase" in attempted.columns
+        else pd.Series(index=attempted.index, dtype="object")
+    )
+    cold_latency = pd.to_numeric(
+        attempted.loc[phases == "cold_start", "latency_seconds"],
+        errors="coerce",
+    ).dropna()
+    warm_latency = pd.to_numeric(
+        attempted.loc[phases == "warm", "latency_seconds"],
+        errors="coerce",
+    ).dropna()
     return {
         "calls_attempted": int(len(attempted)),
         "json_valid_rate": (
@@ -355,41 +368,16 @@ def _empty_metric_summary(group):
         "p95_latency_seconds": (
             float(latency.quantile(0.95)) if len(latency) else None
         ),
-        "cold_start_request_count": int(
-            (attempted.get("latency_phase", pd.Series(dtype=str)) == "cold_start").sum()
-        ),
+        "cold_start_request_count": int((phases == "cold_start").sum()),
         "cold_start_latency_seconds": (
-            float(
-                pd.to_numeric(
-                    attempted.loc[attempted.get("latency_phase") == "cold_start", "latency_seconds"],
-                    errors="coerce",
-                ).dropna().iloc[0]
-            )
-            if len(attempted) and (attempted.get("latency_phase") == "cold_start").any()
-            else None
+            float(cold_latency.iloc[0]) if len(cold_latency) else None
         ),
-        "warm_request_count": int(
-            (attempted.get("latency_phase", pd.Series(dtype=str)) == "warm").sum()
-        ),
+        "warm_request_count": int((phases == "warm").sum()),
         "warm_median_latency_seconds": (
-            float(
-                pd.to_numeric(
-                    attempted.loc[attempted.get("latency_phase") == "warm", "latency_seconds"],
-                    errors="coerce",
-                ).dropna().median()
-            )
-            if len(attempted) and (attempted.get("latency_phase") == "warm").any()
-            else None
+            float(warm_latency.median()) if len(warm_latency) else None
         ),
         "warm_p95_latency_seconds": (
-            float(
-                pd.to_numeric(
-                    attempted.loc[attempted.get("latency_phase") == "warm", "latency_seconds"],
-                    errors="coerce",
-                ).dropna().quantile(0.95)
-            )
-            if len(attempted) and (attempted.get("latency_phase") == "warm").any()
-            else None
+            float(warm_latency.quantile(0.95)) if len(warm_latency) else None
         ),
         "mean_exact_unique_candidate_fraction": (
             float(distinctness.mean()) if len(distinctness) else None
