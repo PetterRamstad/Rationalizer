@@ -44,6 +44,13 @@ def connect():
         )"""
     )
     conn.execute(
+        """CREATE TABLE IF NOT EXISTS participant_registry (
+            participant_code TEXT PRIMARY KEY,
+            registered_utc TEXT NOT NULL,
+            registered_by TEXT NOT NULL
+        )"""
+    )
+    conn.execute(
         """CREATE TABLE IF NOT EXISTS admin_audit (
             audit_id INTEGER PRIMARY KEY AUTOINCREMENT,
             timestamp_utc TEXT NOT NULL,
@@ -656,5 +663,96 @@ def admin_audit_rows(limit: int = 100):
             item["payload"] = json.loads(item.pop("payload_json"))
             result.append(item)
         return result
+    finally:
+        conn.close()
+
+
+# Researcher registry and aggregate views. Registry records contain pseudonymous codes only.
+def admin_register_participant(participant_code: str, admin_username: str):
+    code = participant_code.strip()
+    if not code or len(code) > 64 or not code.replace("-", "").replace("_", "").isalnum():
+        raise ValueError("Participant code may contain only letters, numbers, hyphens and underscores.")
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        exists = conn.execute(
+            "SELECT 1 FROM sessions WHERE participant_code = ? UNION SELECT 1 FROM events WHERE participant_code = ? LIMIT 1",
+            (code, code),
+        ).fetchone()
+        registered = conn.execute(
+            "SELECT 1 FROM participant_registry WHERE participant_code = ?", (code,)
+        ).fetchone()
+        if exists or registered:
+            raise ValueError("This participant code is already registered or has an existing session.")
+        now = _utc_now()
+        conn.execute(
+            "INSERT INTO participant_registry (participant_code, registered_utc, registered_by) VALUES (?, ?, ?)",
+            (code, now, admin_username),
+        )
+        conn.execute(
+            "INSERT INTO admin_audit (timestamp_utc, admin_username, target_participant_code, action, payload_json) VALUES (?, ?, ?, ?, ?)",
+            (now, admin_username, code, "register_participant", json.dumps({"registry_only": True})),
+        )
+        conn.commit()
+        return {"participant_code": code, "registered_utc": now, "status": "registered"}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
+def admin_registered_participants():
+    conn = connect()
+    try:
+        return [dict(row) for row in conn.execute(
+            "SELECT participant_code, registered_utc, registered_by FROM participant_registry ORDER BY registered_utc DESC"
+        ).fetchall()]
+    finally:
+        conn.close()
+
+
+def admin_condition_summary():
+    """Summarize the latest saved response per participant and condition."""
+    conn = connect()
+    try:
+        rows = conn.execute(
+            """SELECT e.* FROM events e
+            WHERE e.event_type IN ('response', 'response_revision')
+            ORDER BY e.event_id"""
+        ).fetchall()
+        latest = {}
+        for row in rows:
+            payload = json.loads(row["payload_json"] or "{}")
+            latest[(row["participant_code"], row["condition_code"], row["item_id"])] = payload
+        codes = ("A0", "A1", "A2", "A3", "A4")
+        patterns = ("self_text_only", "suggestions_only", "both", "none")
+        summary = {code: {"condition_code": code, "n": 0, "participated": 0, "patterns": {p: 0 for p in patterns}, "ratings": {}, "experience": {}} for code in codes}
+        for (_, condition, _), payload in latest.items():
+            if condition not in summary:
+                continue
+            entry = summary[condition]
+            entry["n"] += 1
+            final_text = bool(str(payload.get("final_text") or "").strip())
+            selected = bool(payload.get("selected_rationales") or [])
+            participated = final_text or selected
+            entry["participated"] += int(participated)
+            pattern = ("both" if final_text and selected else "self_text_only" if final_text else "suggestions_only" if selected else "none")
+            entry["patterns"][pattern] += 1
+            rating = payload.get("rating")
+            if isinstance(rating, int) and not isinstance(rating, bool) and 1 <= rating <= 7:
+                entry["ratings"].setdefault(str(rating), 0)
+                entry["ratings"][str(rating)] += 1
+            for item, value in (payload.get("outcome_ratings") or {}).items():
+                if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 7:
+                    vals = entry["experience"].setdefault(item, [])
+                    vals.append(value)
+        result = []
+        for code in codes:
+            entry = summary[code]
+            entry["participation_rate"] = round(entry["participated"] / entry["n"], 4) if entry["n"] else None
+            entry["experience"] = {k: {"n": len(v), "mean": round(sum(v) / len(v), 3)} for k, v in entry["experience"].items()}
+            result.append(entry)
+        return {"conditions": result, "responses_used": len(latest), "definition": "non-empty final_text OR at least one selected_rationales; latest response/revision per participant-condition-item"}
     finally:
         conn.close()
