@@ -475,8 +475,13 @@ def admin_list_participants():
             dict(row)
             for row in conn.execute("SELECT * FROM events ORDER BY event_id").fetchall()
         ]
+        registry = {
+            row["participant_code"]: dict(row)
+            for row in conn.execute("SELECT * FROM participant_registry").fetchall()
+        }
         codes = set(sessions)
         codes.update(row["participant_code"] for row in events)
+        codes.update(registry)
         latest_responses = _latest_response_rows(events)
         summaries = {}
         for row in events:
@@ -516,10 +521,13 @@ def admin_list_participants():
                 },
             )
             progress = session["next_index"] if session else 0
+            registration = registry.get(code)
             if session and session["complete"]:
                 status = "complete"
             elif session:
                 status = "in_progress"
+            elif registration:
+                status = "registered"
             else:
                 status = "events_without_session"
             participants.append(
@@ -540,6 +548,8 @@ def admin_list_participants():
                     "last_activity": summary["last_activity"]
                     or (session["updated_utc"] if session else None),
                     "created_utc": session["created_utc"] if session else None,
+                    "registered_utc": registration["registered_utc"] if registration else None,
+                    "registered_by": registration["registered_by"] if registration else None,
                     "schedule": session["schedule"] if session else [],
                 }
             )
