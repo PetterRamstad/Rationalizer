@@ -128,6 +128,7 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
     with review_path.open(newline="", encoding="utf-8") as handle:
         rows = list(csv.DictReader(handle))
     assert len(rows) == 10
+    assert sorted(int(row["review_order"]) for row in rows) == list(range(1, 11))
     assert all(row["candidate_1"] for row in rows)
     assert all(row["candidate_2"] for row in rows)
     assert all(row["candidate_3"] for row in rows)
