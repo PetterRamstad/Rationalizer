@@ -223,7 +223,7 @@ cd projects/rationalizer-ablation-study
 python -m analysis.ollama_smoke_test
 ```
 
-Run the command from the project folder. The script creates a uniquely named synthetic session, sends a real request through the application's generation endpoint, verifies that three non-empty suggestions and the expected model metadata were returned, and checks that the generation event appears in the CSV export.
+Run the command from the project folder. The script creates a uniquely named synthetic session, sends a real request through the application's generation endpoint, verifies that three non-empty suggestions and the expected model metadata were returned, and checks that the generation event appears in the CSV export. It logs in automatically using `RATIONALIZER_ADMIN_USERNAME` and `RATIONALIZER_ADMIN_PASSWORD` from the local environment. The running app must also have `RATIONALIZER_ADMIN_SESSION_SECRET` configured. The script uses its own HTTP session, so signing into the dashboard in a browser is not sufficient. Restart Uvicorn after changing the admin settings.
 
 A successful result reports `"status": "passed"`. This smoke test checks integration, output shape, model identity, and event export. It does not score rationale quality, complete a participant trial, or make the output eligible for a human study.
 
