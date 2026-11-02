@@ -857,7 +857,18 @@ def admin_condition_summary():
         codes = ("A0", "A1", "A2", "A3", "A4")
         patterns = ("self_text_only", "suggestions_only", "both", "none")
         summary = {code: {"condition_code": code, "n": 0, "participated": 0, "patterns": {p: 0 for p in patterns}, "ratings": {}, "experience": {}} for code in codes}
-        for (_, condition, _), payload in latest.items():
+        task_summary = {
+            item_id: {"item_id": item_id, "n": 0, "rating_sum": 0, "ratings": {}}
+            for item_id in ITEM_IDS
+        }
+        for (_, condition, item_id), payload in latest.items():
+            if item_id in task_summary:
+                task_entry = task_summary[item_id]
+                task_entry["n"] += 1
+                task_rating = payload.get("rating")
+                if isinstance(task_rating, int) and not isinstance(task_rating, bool) and 1 <= task_rating <= 7:
+                    task_entry["rating_sum"] += task_rating
+                    task_entry["ratings"][str(task_rating)] = task_entry["ratings"].get(str(task_rating), 0) + 1
             if condition not in summary:
                 continue
             entry = summary[condition]
@@ -882,6 +893,17 @@ def admin_condition_summary():
             entry["participation_rate"] = round(entry["participated"] / entry["n"], 4) if entry["n"] else None
             entry["experience"] = {k: {"n": len(v), "mean": round(sum(v) / len(v), 3)} for k, v in entry["experience"].items()}
             result.append(entry)
-        return {"conditions": result, "responses_used": len(latest), "definition": "non-empty final_text OR at least one selected_rationales; latest response/revision per participant-condition-item"}
+        task_result = []
+        for item_id in ITEM_IDS:
+            entry = task_summary[item_id]
+            entry["mean_rating"] = round(entry["rating_sum"] / entry["n"], 3) if entry["n"] else None
+            entry.pop("rating_sum")
+            task_result.append(entry)
+        return {
+            "conditions": result,
+            "tasks": task_result,
+            "responses_used": len(latest),
+            "definition": "non-empty final_text OR at least one selected_rationales; latest response/revision per participant-condition-item",
+        }
     finally:
         conn.close()
