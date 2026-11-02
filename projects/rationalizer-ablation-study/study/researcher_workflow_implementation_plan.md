@@ -23,9 +23,9 @@ Base: `main`
 - Tests added for registration, preparation/locking, assignment masking, condition summaries, task-level ratings, JSON export, technical issue logging, and current-condition cue exposure.
 
 ## Remaining implementation and validation
-1. Run and inspect CI on the latest branch head, including all Python tests and JavaScript syntax checks.
-2. Manually test registration, preparation, participant start/resume, all five trials, detail view, dashboard refresh, and both exports in a clean local browser using synthetic codes.
-3. Confirm whether the predefined technical issue categories match the final approved protocol. Pause, withdrawal, deviation, and exclusion decisions still require a supervisor-approved protocol and are not automated.
+1. [x] Automated validation: GitHub Actions run #400 on implementation commit `6906d7dc45e6a2c7d7758d2a4b014ac88f00aff1` passed `pytest -q` (**93 passed, 1 warning**) and both browser JavaScript syntax checks. The latest branch commit after this run is documentation-only.
+2. [ ] Manually test registration, preparation, participant start/resume, all five trials, detail view, dashboard refresh, and both exports in a clean local browser using synthetic codes.
+3. [ ] Confirm whether the predefined technical issue categories match the final approved protocol. Pause, withdrawal, deviation, and exclusion decisions still require a supervisor-approved protocol and are not automated.
 4. Review participant endpoint authentication and keep the service local-only until the security model is approved.
 5. Complete external study gates listed below. Software completion is not human-study approval.
 
