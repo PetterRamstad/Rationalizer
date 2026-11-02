@@ -299,15 +299,19 @@ Use a unique local password and never commit real credentials or secrets. This d
 
 ## Optional: benchmark local models
 
-The project includes a synthetic benchmark for comparing exact Ollama tags, currently `llama3.2:3b` and `llama3.1:8b`. Pull the tags you intend to test, ensure Ollama is running, then run:
+The project includes a synthetic benchmark for comparing exact Ollama tags, currently `llama3.2:3b` and `llama3.1:8b`. Pull the exact tags you intend to test and ensure Ollama is running. By default, the benchmark runs ten fixed synthetic cases per condition, across all five conditions and every requested model:
 
 ```powershell
-python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --cases-per-condition 2 --output-prefix analysis/model_benchmark
+python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix analysis/model_benchmark
 ```
 
-The benchmark records JSON validity, compliance with the three-candidate format, candidate distinctness, failures, and latency. It does not choose a winner. Manually inspect grounding, neutrality, redundancy, and condition fidelity before deciding on a model and freezing the configuration.
+The matched synthetic case bank varies ratings (2, 4, and 6), empty/short/detailed self-input, rich/limited/sparse context, and single/multiple/limited interaction evidence. It uses the same selected cases for each model and condition. Use `--cases-per-condition 2` only for a quick diagnostic; the accepted range is 1-10 and the default uses all ten.
 
-Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware. See `study/model_benchmark_protocol.md`.
+The benchmark records JSON syntax validity separately from three-candidate schema compliance, median and p95 latency, request failures, and per-model/per-condition exact-string distinctness summaries. Exact-string distinctness is only a surface-form diagnostic and does not establish semantic diversity.
+
+Four output files are produced: per-call CSV, synthetic-output JSON, summary JSON, and a qualitative-review CSV. The qualitative-review file contains the input evidence, flags showing which context and behavior information was included in each condition's prompt, the three candidates, and blank scoring fields for grounding, rating consistency, self-input continuity, candidate diversity, neutrality, condition fidelity, unsupported claims, and reviewer notes. Follow the scoring guidance in `study/model_benchmark_protocol.md`.
+
+The benchmark does not choose a winner. Manually review the generated suggestions before deciding on a model and freezing the configuration. Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware.
 
 ## Results analysis: synthetic demo or real export
 
