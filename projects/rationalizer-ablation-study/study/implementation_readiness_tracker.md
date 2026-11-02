@@ -55,7 +55,8 @@ This document tracks implementation work separately from approvals. It is not an
 - [x] Added automatically refreshing researcher summaries for primary participation, four contribution patterns, condition-level rating distributions, task-level rating summaries, and five experience ratings by condition, with valid n values.
 - [x] Added authenticated JSON backup export alongside the existing authenticated CSV event export, plus local backup instructions.
 - [x] Narrowed `/api/conditions` to return only the current participant trial's reflection duration and cue. The previous endpoint exposed all five conditions' manipulation metadata.
-- [ ] Add/confirm a documented researcher process for logging technical interruptions, pauses, withdrawals, and protocol deviations without free-text sensitive content.
+- [x] Added researcher-only technical interruption logging with predefined categories and no free-text notes. Each event is retained in the event history and admin audit log.
+- [ ] Define the approved process for pauses, withdrawals, protocol deviations, and session exclusion. The software does not decide whether a participant should be excluded or whether a session should be restarted.
 - [ ] Security review remains required: participant codes are pseudonymous identifiers, not authentication for participant/session endpoints. Keep the prototype bound to localhost until reviewed.
 - [ ] Manually verify the researcher page and full five-trial participant flow in the intended local browser environment.
 
