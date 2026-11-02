@@ -885,6 +885,18 @@ def admin_register_participant(participant_code: str, admin_username: str):
         conn.close()
 
 
+def admin_session_backup_rows():
+    """Return complete session schedules and progress for an authenticated backup."""
+    conn = connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM sessions ORDER BY participant_code"
+        ).fetchall()
+        return [_session_from_row(row) for row in rows]
+    finally:
+        conn.close()
+
+
 def admin_registered_participants():
     conn = connect()
     try:
