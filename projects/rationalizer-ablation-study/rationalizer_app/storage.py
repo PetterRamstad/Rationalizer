@@ -796,6 +796,60 @@ def session_has_started(participant_code: str) -> bool:
         conn.close()
 
 
+
+def admin_record_technical_issue(
+    participant_code: str, category: str, admin_username: str
+):
+    """Record a predefined technical/interruption category without free-text notes."""
+    allowed = {
+        "browser_interruption",
+        "participant_requested_break",
+        "model_unavailable",
+        "generation_error",
+        "interface_error",
+        "other",
+    }
+    if category not in allowed:
+        raise ValueError("Unsupported technical issue category.")
+    conn = connect()
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        session = conn.execute(
+            "SELECT 1 FROM sessions WHERE participant_code = ?",
+            (participant_code,),
+        ).fetchone()
+        if session is None:
+            raise ValueError("A session must exist before recording a technical issue.")
+        _insert_event(
+            conn,
+            participant_code,
+            "SESSION",
+            "SESSION",
+            "researcher_technical_issue",
+            {"category": category, "recorded_by": admin_username},
+        )
+        now = _utc_now()
+        conn.execute(
+            """INSERT INTO admin_audit
+            (timestamp_utc, admin_username, target_participant_code, action, payload_json)
+            VALUES (?, ?, ?, ?, ?)""",
+            (
+                now,
+                admin_username,
+                participant_code,
+                "record_technical_issue",
+                json.dumps({"category": category}),
+            ),
+        )
+        conn.commit()
+        return {"participant_code": participant_code, "category": category, "timestamp_utc": now}
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
+
 # Researcher registry and aggregate views. Registry records contain pseudonymous codes only.
 def admin_register_participant(participant_code: str, admin_username: str):
     code = participant_code.strip()
