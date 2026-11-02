@@ -18,6 +18,11 @@ import pandas as pd
 from rationalizer_app.conditions import CONDITIONS
 from rationalizer_app.generator import build_prompt, parse_rationales
 from rationalizer_app.schemas import GenerateRequest
+from analysis.benchmark_quality_checks import (
+    QUALITY_CHECK_COLUMNS,
+    evaluate_candidates,
+    summarize_quality_checks,
+)
 
 DEFAULT_MODELS = ["llama3.2:3b", "llama3.1:8b"]
 DEFAULT_BASE_URL = "http://127.0.0.1:11434"
@@ -406,7 +411,7 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
     if not all(checks.values()):
         raise RuntimeError("Static prompt-manipulation checks failed: " + repr(checks))
 
-    records, samples, review_rows = [], [], []
+    records, samples, review_rows, quality_rows = [], [], [], []
     with httpx.Client(timeout=timeout) as client:
         tags_response = client.get(base_url + "/api/tags")
         tags_response.raise_for_status()
@@ -521,6 +526,16 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                         record["latency_seconds"] = round(
                             time.perf_counter() - started, 3
                         )
+                    if record["status"] == "ok":
+                        quality_rows.extend(
+                            evaluate_candidates(
+                                requested_model,
+                                condition_code,
+                                case,
+                                condition,
+                                candidates,
+                            )
+                        )
                     records.append(record)
                     review_rows.append(
                         _review_row(
@@ -541,16 +556,43 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
     samples_path = Path(str(prefix) + "_synthetic_outputs.json")
     summary_path = Path(str(prefix) + "_summary.json")
     review_path = Path(str(prefix) + "_qualitative_review.csv")
+    quality_path = Path(str(prefix) + "_quality_checks.csv")
+    review_key_path = Path(str(prefix) + "_review_key.csv")
 
     frame = pd.DataFrame(records)
     frame.to_csv(calls_path, index=False)
-    # Shuffle the manual-review sheet so rows are not grouped by model,
-    # condition, or case. Keep an order column for traceable review notes.
+    # Randomize rows and replace exact model tags with neutral codes in the
+    # reviewer-facing sheet. Keep the code key separate from the review file.
     random.SystemRandom().shuffle(review_rows)
+    model_order = list(dict.fromkeys(
+        row["model_requested"] for row in review_rows
+    ))
+    random.SystemRandom().shuffle(model_order)
+    model_codes = {
+        model: f"Model {index + 1:02d}"
+        for index, model in enumerate(model_order)
+    }
+    blinded_rows = []
     for review_order, review_row in enumerate(review_rows, start=1):
-        review_row["review_order"] = review_order
-    review_frame = pd.DataFrame(review_rows)
-    review_frame.to_csv(review_path, index=False)
+        blinded = {
+            key: value
+            for key, value in review_row.items()
+            if key != "model_requested"
+        }
+        blinded["review_model_code"] = model_codes[review_row["model_requested"]]
+        blinded["review_order"] = review_order
+        blinded_rows.append(blinded)
+    pd.DataFrame(blinded_rows).to_csv(review_path, index=False)
+    pd.DataFrame(quality_rows, columns=QUALITY_CHECK_COLUMNS).to_csv(
+        quality_path, index=False
+    )
+    pd.DataFrame(
+        [
+            {"review_model_code": code, "model_requested": model}
+            for model, code in model_codes.items()
+        ],
+        columns=["review_model_code", "model_requested"],
+    ).to_csv(review_key_path, index=False)
 
     selected_cases = SYNTHETIC_CASES[:cases_per_condition]
     summary = {
@@ -581,8 +623,13 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
             "normalization. This is a surface-form diagnostic, not semantic diversity."
         ),
         "qualitative_review_file": str(review_path),
+        "blind_review_key_file": str(review_key_path),
+        "quality_checks_file": str(quality_path),
+        "quality_check_summary": summarize_quality_checks(quality_rows),
         "qualitative_review_order": (
-            "Rows are randomized after generation; model names remain visible."
+            "Rows are randomized after generation and exact model tags are replaced "
+            "with neutral codes. Keep the separate review-key file away from reviewers "
+            "until scoring is complete."
         ),
         "qualitative_review_score_fields": REVIEW_SCORE_FIELDS,
         "guardrails": [
@@ -626,7 +673,14 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
         encoding="utf-8",
     )
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    return summary, [calls_path, samples_path, summary_path, review_path]
+    return summary, [
+        calls_path,
+        samples_path,
+        summary_path,
+        review_path,
+        quality_path,
+        review_key_path,
+    ]
 
 
 def main():
