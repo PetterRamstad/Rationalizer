@@ -123,7 +123,8 @@ async function refreshSummary(){
   appendText(tr,"td",patterns.none||0);
   const ratings=row.ratings||{},ratingN=Object.values(ratings).reduce((a,b)=>a+b,0);
   const ratingSum=Object.entries(ratings).reduce((a,[v,n])=>a+Number(v)*n,0);
-  appendText(tr,"td",ratingN?(ratingSum/ratingN).toFixed(2)+" (n="+ratingN+")":"Not available");
+  const distribution=Array.from({length:7},(_,i)=>(i+1)+":"+(ratings[String(i+1)]||0)).join(" · ");
+  appendText(tr,"td",ratingN?(ratingSum/ratingN).toFixed(2)+" (n="+ratingN+") · "+distribution:"Not available");
   tbody.append(tr);
   Object.entries(row.experience||{}).forEach(([key,value])=>{
    const acc=experienceValues[key]||(experienceValues[key]={sum:0,n:0});
@@ -133,7 +134,26 @@ async function refreshSummary(){
  const exp=$("experienceSummary");exp.replaceChildren();
  const entries=Object.entries(experienceValues);
  if(!entries.length)appendText(exp,"p","Experience ratings will appear after the first saved trial.","muted");
- entries.forEach(([key,value])=>exp.append(makeStat(key.charAt(0).toUpperCase()+key.slice(1), (value.sum/value.n).toFixed(2), "Across "+value.n+" valid ratings. Descriptive only.")));
+ if(entries.length){
+  appendText(exp,"h4","Overall descriptive means");
+  entries.forEach(([key,value])=>exp.append(makeStat(key.charAt(0).toUpperCase()+key.slice(1), (value.sum/value.n).toFixed(2), "Across "+value.n+" valid ratings.")));
+  appendText(exp,"h4","Experience ratings by condition");
+  const wrap=document.createElement("div");wrap.className="admin-table-wrap";
+  const table=document.createElement("table");table.className="admin-table";
+  const head=document.createElement("thead"),headRow=document.createElement("tr");
+  ["Condition","Agency","Authenticity","Helpfulness","Influence","Effort"].forEach(label=>appendText(headRow,"th",label));
+  head.append(headRow);table.append(head);
+  const expBody=document.createElement("tbody");
+  rows.forEach(row=>{
+   const tr=document.createElement("tr");appendText(tr,"td",row.condition_code,"admin-code");
+   ["agency","authenticity","helpfulness","influence","effort"].forEach(key=>{
+    const value=(row.experience||{})[key];
+    appendText(tr,"td",value?value.mean.toFixed(2)+" (n="+value.n+")":"Not available");
+   });
+   expBody.append(tr);
+  });
+  table.append(expBody);wrap.append(table);exp.append(wrap);
+ }
 }
 async function prepareParticipant(code,button){
  button.disabled=true;
@@ -249,7 +269,7 @@ async function refreshAudit(){
  const response=await fetch("/api/admin/audit",{credentials:"same-origin"});
  if(!response.ok)return;
  const body=await response.json(),wrap=$("auditRows");wrap.replaceChildren();
- if(!(body.entries||[]).length){appendText(wrap,"p","No admin reset actions have been recorded.","muted");return}
+ if(!(body.entries||[]).length){appendText(wrap,"p","No admin actions have been recorded.","muted");return}
  body.entries.forEach(e=>{
   const details=document.createElement("details");details.className="admin-event";
   const summary=document.createElement("summary");
