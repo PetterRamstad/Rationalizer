@@ -355,6 +355,42 @@ def _empty_metric_summary(group):
         "p95_latency_seconds": (
             float(latency.quantile(0.95)) if len(latency) else None
         ),
+        "cold_start_request_count": int(
+            (attempted.get("latency_phase", pd.Series(dtype=str)) == "cold_start").sum()
+        ),
+        "cold_start_latency_seconds": (
+            float(
+                pd.to_numeric(
+                    attempted.loc[attempted.get("latency_phase") == "cold_start", "latency_seconds"],
+                    errors="coerce",
+                ).dropna().iloc[0]
+            )
+            if len(attempted) and (attempted.get("latency_phase") == "cold_start").any()
+            else None
+        ),
+        "warm_request_count": int(
+            (attempted.get("latency_phase", pd.Series(dtype=str)) == "warm").sum()
+        ),
+        "warm_median_latency_seconds": (
+            float(
+                pd.to_numeric(
+                    attempted.loc[attempted.get("latency_phase") == "warm", "latency_seconds"],
+                    errors="coerce",
+                ).dropna().median()
+            )
+            if len(attempted) and (attempted.get("latency_phase") == "warm").any()
+            else None
+        ),
+        "warm_p95_latency_seconds": (
+            float(
+                pd.to_numeric(
+                    attempted.loc[attempted.get("latency_phase") == "warm", "latency_seconds"],
+                    errors="coerce",
+                ).dropna().quantile(0.95)
+            )
+            if len(attempted) and (attempted.get("latency_phase") == "warm").any()
+            else None
+        ),
         "mean_exact_unique_candidate_fraction": (
             float(distinctness.mean()) if len(distinctness) else None
         ),
@@ -449,6 +485,7 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                 )
                 continue
 
+            request_sequence_for_model = 0
             for condition_code, condition in CONDITIONS.items():
                 for case_index in range(cases_per_condition):
                     case = synthetic_case_metadata(case_index)
@@ -478,6 +515,10 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                         "condition_code": condition_code,
                         "case_index": case_index,
                         "scenario_id": case["scenario_id"],
+                        "request_sequence_for_model": request_sequence_for_model + 1,
+                        "latency_phase": (
+                            "cold_start" if request_sequence_for_model == 0 else "warm"
+                        ),
                         "status": "request_failed",
                         "latency_seconds": "",
                         "json_valid": False,
@@ -545,6 +586,7 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
                                 candidates,
                             )
                         )
+                    request_sequence_for_model += 1
                     records.append(record)
                     review_rows.append(
                         _review_row(
