@@ -96,6 +96,24 @@
       <h3>Assigned sequence</h3>
       <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Position</th><th>Condition</th><th>Task</th><th>Saved response</th><th>Task completion</th></tr></thead><tbody id="scheduleRows"></tbody></table></div>
     </div>
+    <div id="technicalIssuePanel" class="admin-detail-section">
+      <h3>Record technical interruption</h3>
+      <p class="muted">Choose a predefined category. Do not enter participant names, contact details, or free-text personal information here.</p>
+      <form id="technicalIssueForm" class="admin-register-form">
+        <label for="technicalIssueCategory">Issue category
+          <select id="technicalIssueCategory" required>
+            <option value="browser_interruption">Browser or device interruption</option>
+            <option value="participant_requested_break">Participant requested a break</option>
+            <option value="model_unavailable">Local model unavailable</option>
+            <option value="generation_error">Suggestion generation failed</option>
+            <option value="interface_error">Interface error</option>
+            <option value="other">Other technical issue</option>
+          </select>
+        </label>
+        <button id="recordTechnicalIssue" type="submit">Record issue</button>
+      </form>
+      <p id="technicalIssueStatus" class="notice transition-notice" role="status" aria-live="polite"></p>
+    </div>
     <div class="admin-detail-section">
       <h3>Saved responses · read only</h3>
       <div id="responseCards" class="admin-response-list"></div>
