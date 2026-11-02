@@ -19,12 +19,13 @@ Base: `main`
 - Protected condition summary endpoint and an automatically refreshed admin view for participation, four contribution patterns, condition rating distributions, task-level ratings, and the five experience ratings by condition.
 - Authenticated CSV and JSON data exports, plus local backup instructions.
 - Participant condition endpoint now exposes only the current trial's reflection duration and cue, rather than all condition manipulations.
-- Tests added for registration, preparation/locking, assignment masking, condition summaries, task-level ratings, JSON export, and current-condition cue exposure.
+- Researcher-only technical issue logging with fixed categories, no free-text notes, event-history record, and admin audit entry.
+- Tests added for registration, preparation/locking, assignment masking, condition summaries, task-level ratings, JSON export, technical issue logging, and current-condition cue exposure.
 
 ## Remaining implementation and validation
 1. Run and inspect CI on the latest branch head, including all Python tests and JavaScript syntax checks.
 2. Manually test registration, preparation, participant start/resume, all five trials, detail view, dashboard refresh, and both exports in a clean local browser using synthetic codes.
-3. Decide whether standardized interruption/deviation/withdrawal logging is required for the approved protocol and implement it without free-text sensitive content if needed.
+3. Confirm whether the predefined technical issue categories match the final approved protocol. Pause, withdrawal, deviation, and exclusion decisions still require a supervisor-approved protocol and are not automated.
 4. Review participant endpoint authentication and keep the service local-only until the security model is approved.
 5. Complete external study gates listed below. Software completion is not human-study approval.
 
