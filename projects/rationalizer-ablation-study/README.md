@@ -309,7 +309,7 @@ The matched synthetic case bank varies ratings (2, 4, and 6), empty/short/detail
 
 The benchmark records JSON syntax validity separately from three-candidate schema compliance, median and p95 latency, request failures, and per-model/per-condition exact-string distinctness summaries. Exact-string distinctness is only a surface-form diagnostic and does not establish semantic diversity.
 
-Four output files are produced: per-call CSV, synthetic-output JSON, summary JSON, and a qualitative-review CSV. The qualitative-review file contains the input evidence, flags showing which context and behavior information was included in each condition's prompt, the three candidates, and blank scoring fields for grounding, rating consistency, self-input continuity, candidate diversity, neutrality, condition fidelity, unsupported claims, and reviewer notes. Review rows are shuffled after generation and include a review-order column, but model names remain visible. Follow the scoring guidance in `study/model_benchmark_protocol.md`.
+Six output files are produced: per-call CSV, synthetic-output JSON, summary JSON, a blinded qualitative-review CSV, a candidate-level quality-check CSV, and a separate review-key CSV. The reviewer-facing file contains the input evidence, flags showing which context and behavior information was included in each condition's prompt, the three candidates, and blank scoring fields for grounding, rating consistency, self-input continuity, candidate diversity, neutrality, condition fidelity, unsupported claims, and reviewer notes. Rows are shuffled and exact model tags are replaced by neutral model codes. Keep the review-key CSV separate from reviewers until scores are complete. The candidate-level quality-check file reports first-person presence, word count, lexical evidence overlap, case-specific watch-pattern hits, and pairwise token similarity. These are diagnostics, not an automatic factuality or semantic-quality verdict. The evidence inventory and watch patterns are maintained in `analysis/benchmark_evidence_specs.json`. Follow the scoring guidance and provisional review gates in `study/model_benchmark_protocol.md`.
 
 The benchmark does not choose a winner. Manually review the generated suggestions before deciding on a model and freezing the configuration. Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware.
 
@@ -402,6 +402,8 @@ rationalizer-ablation-study/
 ├── analysis/
 │   ├── ollama_smoke_test.py # Live synthetic Ollama integration check
 │   ├── model_benchmark.py   # Synthetic local-model benchmark
+│   ├── benchmark_quality_checks.py # Candidate-level diagnostic checks
+│   ├── benchmark_evidence_specs.json # Case evidence inventory and watch patterns
 │   ├── analysis_template.py # Analysis starter
 │   └── power_simulation.py  # Power-sensitivity scenarios
 ├── study/                   # Study design, protocol, checklists, and decisions
