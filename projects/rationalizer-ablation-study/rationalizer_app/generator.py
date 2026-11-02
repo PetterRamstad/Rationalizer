@@ -8,6 +8,9 @@ from .config import settings
 from .schemas import GenerateRequest
 
 
+GENERATOR_PROMPT_VERSION = "evidence-grounding-v2"
+
+
 def build_prompt(req: GenerateRequest, condition) -> str:
     """Build condition-aware instructions while keeping the participant's rating central."""
     lines = [
