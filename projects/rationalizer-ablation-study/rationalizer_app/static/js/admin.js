@@ -51,7 +51,6 @@ async function login(event){
   const body=await response.json();
   if(!response.ok)throw new Error(body.detail||"Login failed.");
   $("adminPassword").value="";await refreshStatus();
-window.setInterval(()=>{if(!$('adminDashboard').hidden){refreshParticipants().catch(e=>setNotice(String(e),'error'));refreshSummary().catch(e=>setNotice(String(e),'error'));}},15000);
  }catch(error){$("adminLoginError").className="notice notice--error transition-notice";$("adminLoginError").textContent=String(error)}
  finally{$("adminLoginButton").disabled=false}
 }
@@ -289,3 +288,4 @@ $("participantSearch").addEventListener("input",renderParticipants);
 $("closeDetail").addEventListener("click",()=>{$("participantDetail").hidden=true;currentDetail=null});
 $("resetTestAccount").addEventListener("click",resetTestAccount);
 refreshStatus();
+window.setInterval(()=>{if(!$('adminDashboard').hidden){refreshParticipants().catch(e=>setNotice(String(e),'error'));refreshSummary().catch(e=>setNotice(String(e),'error'));}},15000);
