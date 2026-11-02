@@ -812,6 +812,10 @@ def test_admin_condition_summary_uses_saved_response_denominators_and_four_patte
     assert condition["ratings"] == {"5": 1}
     assert condition["experience"]["agency"] == {"n": 1, "mean": 6.0}
     assert condition["experience"]["effort"] == {"n": 1, "mean": 3.0}
+    task = next(item for item in summary["tasks"] if item["item_id"] == trial["item_id"])
+    assert task["n"] == 1
+    assert task["mean_rating"] == 5.0
+    assert task["ratings"] == {"5": 1}
 
 
 def test_admin_json_export_is_protected_and_contains_registry_and_events(
