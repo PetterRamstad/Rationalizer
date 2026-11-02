@@ -835,3 +835,76 @@ def test_admin_json_export_is_protected_and_contains_registry_and_events(
         for row in backup["registered_participants"]
     )
     assert isinstance(backup["events"], list)
+
+
+def test_admin_can_prepare_registered_schedule_once_and_participant_sees_only_current_trial(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    assert login.status_code == 200
+    assert client.post(
+        "/api/admin/participants/UNKNOWN/prepare", json={}
+    ).status_code == 404
+
+    register = client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "P-PREPARE-01"},
+    )
+    assert register.status_code == 200
+    prepared = client.post("/api/admin/participants/P-PREPARE-01/prepare", json={})
+    assert prepared.status_code == 200
+    body = prepared.json()
+    assert body["new_schedule_allocated"] is True
+    schedule = body["session"]["schedule"]
+    assert len(schedule) == 5
+    assert {trial["condition_code"] for trial in schedule} == {"A0", "A1", "A2", "A3", "A4"}
+    assert len({trial["item_id"] for trial in schedule}) == 5
+
+    repeated = client.post("/api/admin/participants/P-PREPARE-01/prepare", json={})
+    assert repeated.status_code == 200
+    assert repeated.json()["new_schedule_allocated"] is False
+    assert repeated.json()["session"]["schedule"] == schedule
+
+    participant_view = client.post(
+        "/api/session/start", json={"participant_code": "P-PREPARE-01"}
+    )
+    assert participant_view.status_code == 200
+    public_schedule = participant_view.json()["schedule"]
+    assert public_schedule[0]["condition_code"] == schedule[0]["condition_code"]
+    assert all(
+        item["condition_code"] is None and item["item_id"] is None
+        for item in public_schedule[1:]
+    )
+    events = storage.export_rows()
+    starts = [
+        row for row in events
+        if row["participant_code"] == "P-PREPARE-01"
+        and row["event_type"] == "session_started"
+    ]
+    assert len(starts) == 1
+
+
+def test_registered_but_unprepared_participant_can_start_without_manual_assignment(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    assert client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "P-SELFSTART-01"},
+    ).status_code == 200
+    started = client.post(
+        "/api/session/start", json={"participant_code": "P-SELFSTART-01"}
+    )
+    assert started.status_code == 200
+    assert len(started.json()["schedule"]) == 5
+    assert all(
+        item["condition_code"] is None for item in started.json()["schedule"][1:]
+    )
