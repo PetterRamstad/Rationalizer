@@ -29,7 +29,7 @@ Start Ollama and install the exact candidate tags to test, then from the study p
 
     python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix analysis/model_benchmark
 
-The script uses the application's prompt builder/parser, verifies static condition manipulation, requests JSON output through the local /api/chat endpoint, and records latency, JSON syntax validity, exactly-three-nonempty compliance, normalized exact-string distinctness, and failures. It emits six files:
+The script uses the application's prompt builder/parser, verifies static condition manipulation, requests JSON output through the local /api/chat endpoint, and records request sequence, first-request cold-start latency, subsequent warm-request latency, JSON syntax validity, exactly-three-nonempty compliance, normalized exact-string distinctness, and failures. It emits six files:
 
 - `analysis/model_benchmark_calls.csv`: one row per attempted request or unavailable exact model tag.
 - `analysis/model_benchmark_synthetic_outputs.json`: successful candidate outputs with scenario metadata.
@@ -46,7 +46,7 @@ The distinctness metric case-folds each candidate and normalizes whitespace, the
 
 JSON syntax validity and compliance with the expected rationales schema are reported separately. A syntactically valid JSON object with a missing, malformed, or incorrectly sized list is valid JSON but an invalid model output.
 
-Median and p95 latency are descriptive results from the measured local run. They depend on model loading, hardware state, background load, Ollama version and other runtime conditions. Ten requests per model are an initial engineering comparison, not a stable throughput estimate.
+Overall median and p95 latency include the first request. The summary also reports the first request separately as cold-start latency and calculates median/p95 across subsequent warm requests. This is a simple operational split: it does not guarantee that every later request is fully warm or that the model remains loaded throughout a long session. Latency depends on model loading, hardware state, background load, Ollama version and other runtime conditions. Ten requests per model are an initial engineering comparison, not a stable throughput estimate.
 
 ## Qualitative review procedure
 
