@@ -9,7 +9,7 @@ def test_loads_dotenv_when_present_and_preserves_process_environment(
     tmp_path: Path, monkeypatch
 ):
     env_file = tmp_path / ".env"
-    env_file.write_text("RATIONALIZER_GENERATOR=ollama\nCUSTOM_SETTING=from_env_file\n")
+    env_file.write_text("RATIONALIZER_GENERATOR=ollama\nRATIONALIZER_DB=data/ollama-smoke.sqlite3\nCUSTOM_SETTING=from_env_file\n")
     (tmp_path / ".env.example").write_text("RATIONALIZER_GENERATOR=mock\n")
     monkeypatch.setenv("CUSTOM_SETTING", "from_process")
     calls = []
