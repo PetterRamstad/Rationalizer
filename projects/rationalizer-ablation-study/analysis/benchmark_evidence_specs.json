@@ -247,7 +247,7 @@
         },
         {
           "id": "form_submitted",
-          "pattern": "\\bI\\s+submitted\\s+(?:the\\s+)?form\\b",
+          "pattern": "(?:\\bsubmitted\\s+(?:the\\s+)?form\\b|\\bform\\s+(?:was|has been|had been)\\s+submitted\\b)",
           "reason": "No submission event is recorded."
         }
       ]
