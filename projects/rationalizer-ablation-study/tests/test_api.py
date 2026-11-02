@@ -715,3 +715,119 @@ def test_participant_can_revise_a_saved_response_without_changing_task_history_o
     rows = _export_event_rows(client, participant)
     assert len([row for row in rows if row["event_type"] == "response"]) == 1
     assert len([row for row in rows if row["event_type"] == "response_revision"]) == 1
+
+
+def test_admin_registration_is_authenticated_unique_and_does_not_start_session(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    assert client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "P001"},
+    ).status_code == 401
+
+    login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    assert login.status_code == 200
+
+    registered = client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "P001"},
+    )
+    assert registered.status_code == 200
+    body = registered.json()
+    assert body["participant_code"] == "P001"
+    assert body["status"] == "registered"
+    assert "schedule" not in body
+    assert storage.get_session("P001") is None
+
+    duplicate = client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "P001"},
+    )
+    assert duplicate.status_code == 409
+
+    overview = client.get("/api/admin/participants")
+    assert overview.status_code == 200
+    participant = next(
+        row for row in overview.json()["participants"]
+        if row["participant_code"] == "P001"
+    )
+    assert participant["status"] == "registered"
+    assert participant["responses_saved"] == 0
+    assert participant["registered_by"] == "study-admin"
+
+
+def test_admin_condition_summary_uses_saved_response_denominators_and_four_patterns(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    assert login.status_code == 200
+
+    participant = "SYNTH-SUMMARY-001"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    trial = started.json()["schedule"][0]
+    saved = client.post(
+        "/api/response",
+        json=_save_payload(
+            participant,
+            trial,
+            rating=5,
+            final_text="Synthetic participant text",
+            selected_rationales=["Synthetic selected suggestion"],
+            outcome_ratings={"agency": 6, "effort": 3},
+        ),
+    )
+    assert saved.status_code == 200
+
+    summary_response = client.get("/api/admin/summary")
+    assert summary_response.status_code == 200
+    summary = summary_response.json()
+    assert summary["responses_used"] == 1
+    assert "OR" in summary["definition"]
+    condition = next(
+        item for item in summary["conditions"]
+        if item["condition_code"] == trial["condition_code"]
+    )
+    assert condition["n"] == 1
+    assert condition["participated"] == 1
+    assert condition["participation_rate"] == 1.0
+    assert condition["patterns"]["both"] == 1
+    assert sum(condition["patterns"].values()) == 1
+    assert condition["ratings"] == {"5": 1}
+    assert condition["experience"]["agency"] == {"n": 1, "mean": 6.0}
+    assert condition["experience"]["effort"] == {"n": 1, "mean": 3.0}
+
+
+def test_admin_json_export_is_protected_and_contains_registry_and_events(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    assert client.get("/researcher/export.json").status_code == 401
+    login = client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    assert login.status_code == 200
+
+    registered = client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": "PJSON01"},
+    )
+    assert registered.status_code == 200
+    exported = client.get("/researcher/export.json")
+    assert exported.status_code == 200
+    assert exported.headers["content-disposition"].find("study_backup.json") >= 0
+    backup = exported.json()
+    assert backup["schema_version"] == 1
+    assert any(
+        row["participant_code"] == "PJSON01"
+        for row in backup["registered_participants"]
+    )
+    assert isinstance(backup["events"], list)
