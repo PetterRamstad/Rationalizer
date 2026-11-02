@@ -284,12 +284,13 @@ def prompt_manipulation_checks():
         "A4_omits_behavior_summary": "OBSERVED_ACTION_MARKER" not in prompts["A4"],
         "A0_includes_behavior_summary": "OBSERVED_ACTION_MARKER" in prompts["A0"],
         "A2_keeps_self_input_without_priority_instruction": (
-            "SYNTHETIC_SELF_INPUT_MARKER" not in prompts["A2"]
+            populated.self_input in prompts["A2"]
             and "participant's own explanation as ordinary context" in prompts["A2"]
             and "Give explicit priority" not in prompts["A2"]
         ),
         "A0_explicitly_prioritizes_self_input": (
-            "Give explicit priority" in prompts["A0"]
+            populated.self_input in prompts["A0"]
+            and "Give explicit priority" in prompts["A0"]
         ),
         "empty_self_input_does_not_imply_participant_explanation": (
             "has not supplied their own explanation" in empty_prompt
