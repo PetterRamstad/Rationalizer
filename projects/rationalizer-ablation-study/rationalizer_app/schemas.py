@@ -74,6 +74,14 @@ class SessionFeedbackRequest(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict)
 
 
+class AdminTechnicalIssueRequest(BaseModel):
+    category: str = Field(
+        min_length=3,
+        max_length=64,
+        pattern=r"^(browser_interruption|participant_requested_break|model_unavailable|generation_error|interface_error|other)$",
+    )
+
+
 class AdminRegisterParticipantRequest(BaseModel):
     participant_code: str = Field(
         min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
