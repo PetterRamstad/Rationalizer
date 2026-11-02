@@ -16,7 +16,11 @@ import httpx
 import pandas as pd
 
 from rationalizer_app.conditions import CONDITIONS
-from rationalizer_app.generator import build_prompt, parse_rationales
+from rationalizer_app.generator import (
+    GENERATOR_PROMPT_VERSION,
+    build_prompt,
+    parse_rationales,
+)
 from rationalizer_app.schemas import GenerateRequest
 from analysis.benchmark_quality_checks import (
     QUALITY_CHECK_COLUMNS,
@@ -283,6 +287,11 @@ def prompt_manipulation_checks():
             populated.item_text in prompt
             and "Participant rating:" in prompt
             and "Scale:" in prompt
+            for prompt in prompts.values()
+        ),
+        "all_conditions_distinguish_page_features_from_user_experience": all(
+            "not proof that the participant read, understood, used, or benefited" in prompt
+            and "A recorded click or opening event supports only that recorded interaction" in prompt
             for prompt in prompts.values()
         ),
         "A1_omits_added_context": "ADDED_CONTEXT_MARKER" not in prompts["A1"],
@@ -598,6 +607,13 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
     summary = {
         "timestamp_utc": timestamp,
         "ollama_base_url": base_url,
+        "generator_prompt_version": GENERATOR_PROMPT_VERSION,
+        "generation_settings": {
+            "temperature": 0.2,
+            "format": "json",
+            "stream": False,
+            "timeout_seconds": timeout,
+        },
         "requested_models": models,
         "cases_per_condition": cases_per_condition,
         "conditions": list(CONDITIONS),
