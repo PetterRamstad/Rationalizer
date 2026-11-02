@@ -96,8 +96,9 @@ function renderParticipationBars(rows){
   const fill=document.createElement("div");fill.className="admin-condition-bar-fill";
   const rate=row.participation_rate==null?0:Math.max(0,Math.min(100,row.participation_rate*100));
   fill.style.width=rate+"%";track.append(fill);
-  const value=appendText(line,"div",row.n?row.participated+" / "+row.n+" ("+(rate*1).toFixed(1)+"%)":"No data","admin-condition-bar-value");
-  line.append(track);wrap.append(line);
+  line.append(track);
+  appendText(line,"div",row.n?row.participated+" / "+row.n+" ("+rate.toFixed(1)+"%)":"No data","admin-condition-bar-value");
+  wrap.append(line);
  });
 }
 async function refreshSummary(){
