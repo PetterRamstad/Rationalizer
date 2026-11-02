@@ -51,6 +51,7 @@ async function login(event){
   const body=await response.json();
   if(!response.ok)throw new Error(body.detail||"Login failed.");
   $("adminPassword").value="";await refreshStatus();
+window.setInterval(()=>{if(!$('adminDashboard').hidden){refreshParticipants().catch(e=>setNotice(String(e),'error'));refreshSummary().catch(e=>setNotice(String(e),'error'));}},15000);
  }catch(error){$("adminLoginError").className="notice notice--error transition-notice";$("adminLoginError").textContent=String(error)}
  finally{$("adminLoginButton").disabled=false}
 }
@@ -134,6 +135,16 @@ async function refreshSummary(){
  if(!entries.length)appendText(exp,"p","Experience ratings will appear after the first saved trial.","muted");
  entries.forEach(([key,value])=>exp.append(makeStat(key.charAt(0).toUpperCase()+key.slice(1), (value.sum/value.n).toFixed(2), "Across "+value.n+" valid ratings. Descriptive only.")));
 }
+async function prepareParticipant(code,button){
+ button.disabled=true;
+ try{
+  const response=await jsonRequest("/api/admin/participants/"+encodeURIComponent(code)+"/prepare",{method:"POST",body:"{}"});
+  const body=await response.json();if(!response.ok)throw new Error(body.detail||"Could not prepare participant schedule.");
+  setNotice(body.new_schedule_allocated?"Five-trial schedule prepared and locked for "+code+".":"An existing schedule is already assigned to "+code+".","success");
+  await refreshParticipants();await refreshAudit();await openParticipant(code);
+ }catch(error){setNotice(String(error),"error")}
+ finally{button.disabled=false}
+}
 function renderParticipants(){
  const query=$("participantSearch").value.trim().toLowerCase();
  const rows=participantCache.filter(p=>p.participant_code.toLowerCase().includes(query));
@@ -146,7 +157,12 @@ function renderParticipants(){
   appendText(tr,"td",p.task_completions+" / 5");
   appendText(tr,"td",p.event_count);
   appendText(tr,"td",fmtDate(p.last_activity));
-  const td=document.createElement("td"),button=document.createElement("button");button.type="button";button.className="admin-small-button";button.textContent="Inspect";button.addEventListener("click",()=>openParticipant(p.participant_code));td.append(button);tr.append(td);
+  const td=document.createElement("td");
+  const inspect=document.createElement("button");inspect.type="button";inspect.className="admin-small-button";inspect.textContent="Inspect";inspect.addEventListener("click",()=>openParticipant(p.participant_code));td.append(inspect);
+  if(p.status==="registered"){
+   const prepare=document.createElement("button");prepare.type="button";prepare.className="admin-small-button";prepare.textContent="Prepare schedule";prepare.addEventListener("click",()=>prepareParticipant(p.participant_code,prepare));td.append(prepare);
+  }
+  tr.append(td);
   body.append(tr);
  }
  $("participantEmpty").hidden=rows.length>0;
