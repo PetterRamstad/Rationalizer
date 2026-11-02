@@ -123,6 +123,13 @@ def test_benchmark_writes_metrics_and_structured_qualitative_review(tmp_path, mo
     assert summary["model_selected"] is False
     assert summary["synthetic_only"] is True
     assert len(client.calls) == 10
+    assert model["cold_start_request_count"] == 1
+    assert model["warm_request_count"] == 9
+    assert model["cold_start_latency_seconds"] is not None
+    assert model["warm_median_latency_seconds"] is not None
+    call_rows = list(csv.DictReader(Path(paths[0]).open(newline="", encoding="utf-8")))
+    assert sum(row["latency_phase"] == "cold_start" for row in call_rows) == 1
+    assert sum(row["latency_phase"] == "warm" for row in call_rows) == 9
 
     review_path = Path(paths[3])
     with review_path.open(newline="", encoding="utf-8") as handle:
