@@ -69,16 +69,20 @@ def _save_payload(participant_code, trial, **overrides):
     return payload
 
 
-def test_conditions_endpoint_lists_five_equal_duration_conditions(client):
-    response = client.get("/api/conditions")
+def test_conditions_endpoint_exposes_only_the_current_trial_cue(client):
+    assert client.get("/api/conditions").status_code == 422
+    participant = "SYNTH-CUE-001"
+    started = client.post("/api/session/start", json={"participant_code": participant})
+    assert started.status_code == 200
+    assigned_code = started.json()["schedule"][0]["condition_code"]
+
+    response = client.get("/api/conditions", params={"participant_code": participant})
     assert response.status_code == 200
-    conditions = response.json()
-    assert set(conditions) == {"A0", "A1", "A2", "A3", "A4"}
-    assert {item["reflection_seconds"] for item in conditions.values()} == {15}
-    assert conditions["A3"]["guided_reflection"] is False
-    assert all(
-        conditions[code]["guided_reflection"] for code in ("A0", "A1", "A2", "A4")
-    )
+    cues = response.json()
+    assert set(cues) == {assigned_code}
+    assert set(cues[assigned_code]) == {"reflection_seconds", "guided_reflection"}
+    assert cues[assigned_code]["reflection_seconds"] == 15
+    assert response.json().get("rich_context") is None
 
 
 def test_front_page_describes_user_outcomes_and_locked_session_flow(client):
