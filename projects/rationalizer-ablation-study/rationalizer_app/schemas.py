@@ -74,6 +74,12 @@ class SessionFeedbackRequest(BaseModel):
     answers: dict[str, str] = Field(default_factory=dict)
 
 
+class AdminRegisterParticipantRequest(BaseModel):
+    participant_code: str = Field(
+        min_length=3, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
+
+
 class AdminLoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=128)
     password: str = Field(min_length=1, max_length=1024)
