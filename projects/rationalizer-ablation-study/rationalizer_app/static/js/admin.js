@@ -163,6 +163,20 @@ async function refreshSummary(){
   table.append(expBody);wrap.append(table);exp.append(wrap);
  }
 }
+async function recordTechnicalIssue(event){
+ event.preventDefault();
+ if(!currentDetail||!currentDetail.session)return;
+ const button=$("recordTechnicalIssue"),status=$("technicalIssueStatus");
+ button.disabled=true;status.className="notice transition-notice";status.textContent="Recording issue…";
+ try{
+  const category=$("technicalIssueCategory").value;
+  const response=await jsonRequest("/api/admin/participants/"+encodeURIComponent(currentDetail.participant_code)+"/issues",{method:"POST",body:JSON.stringify({category})});
+  const body=await response.json();if(!response.ok)throw new Error(body.detail||"Could not record issue.");
+  status.className="notice notice--success transition-notice";status.textContent="Recorded "+body.category.replaceAll("_"," ")+".";
+  await openParticipant(currentDetail.participant_code);await refreshParticipants();await refreshAudit();
+ }catch(error){status.className="notice notice--error transition-notice";status.textContent=String(error)}
+ finally{button.disabled=false}
+}
 async function prepareParticipant(code,button){
  button.disabled=true;
  try{
@@ -252,6 +266,9 @@ function renderDetail(d){
   appendText(summary,"time",fmtDate(e.timestamp_utc),"admin-event-time");details.append(summary);
   const payload=appendText(details,"pre",fmtJson(e.payload),"admin-json");timeline.append(details);
  });
+ $("technicalIssuePanel").hidden=!d.session;
+ $("technicalIssueStatus").textContent="";
+ $("technicalIssueStatus").className="notice transition-notice";
  $("resetTestPanel").hidden=!d.is_test_account;
  $("resetPhrase").textContent="RESET "+d.participant_code;
  $("resetConfirmation").value="";$("resetStatus").textContent="";$("resetStatus").className="notice transition-notice";
@@ -290,6 +307,7 @@ async function refreshAudit(){
 }
 $("adminLoginForm").addEventListener("submit",login);
 $("registerParticipantForm").addEventListener("submit",registerParticipant);
+$("technicalIssueForm").addEventListener("submit",recordTechnicalIssue);
 $("logoutAdmin").addEventListener("click",logout);
 $("refreshAdmin").addEventListener("click",async()=>{try{await refreshParticipants();await refreshSummary();await refreshAudit();setNotice("Overview refreshed.","success")}catch(e){setNotice(String(e),"error")}});
 $("refreshAudit").addEventListener("click",refreshAudit);
