@@ -63,7 +63,7 @@ For each successful row, enter scores from 1 (poor) to 5 (strong) in these colum
 
 Assess grounding against context_in_prompt and behavior_in_prompt, not merely whether a detail appears somewhere in the CSV. For example, A1 omits task context and A4 omits the behavior summary, while the participant's own self-input remains available in both. A suggestion may mention a detail that is present in the self-input even when the corresponding context or behavior field is excluded.
 
-Review outputs in shuffled order where practical, without using automatic exact-string distinctness as a substitute for semantic review. Prefer a second reviewer for at least a subset of rows and discuss disagreements. Define any scoring aggregation or acceptance threshold before looking at which model performs better. The current protocol does not prescribe a validated threshold or a formal inter-rater reliability method.
+The qualitative-review CSV is shuffled automatically after generation and includes a review_order column. Model names remain visible, so this is shuffled-order review rather than blinded review. Do not use automatic exact-string distinctness as a substitute for semantic review. Prefer a second reviewer for at least a subset of rows and discuss disagreements. Define any scoring aggregation or acceptance threshold before looking at which model performs better. The current protocol does not prescribe a validated threshold or a formal inter-rater reliability method.
 
 A3 differs from A0 through the interface reflection cue, not through a different generation prompt. This offline benchmark supplies fixed synthetic self-input and therefore cannot test whether guided reflection changes what a real participant writes.
 
