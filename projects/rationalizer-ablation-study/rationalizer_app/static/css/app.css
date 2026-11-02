@@ -439,3 +439,7 @@ button.secondary { border-color: var(--line); background: rgba(255,255,255,.65);
  .admin-condition-bar-value { grid-column: 2; text-align: left; }
  .admin-experience-grid { grid-template-columns: 1fr 1fr; }
 }
+
+.admin-pill--allocated { color: #355a70; background: #edf4f7; border-color: rgba(53,90,112,.2); }
+.admin-experience-grid h4 { grid-column: 1 / -1; margin: 14px 0 0; font-size: 1rem; letter-spacing: -.02em; }
+.admin-experience-grid .admin-table-wrap { grid-column: 1 / -1; }
