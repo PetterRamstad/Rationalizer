@@ -11,14 +11,22 @@ Base: `main`
 - Authenticated researcher CSV export.
 - Synthetic simulation, model benchmark, and readiness documentation.
 
-## Scope to implement
-1. Extend researcher admin workflow without duplicating the existing admin page.
-2. Add a researcher-only participant registration/allocation workflow that uses the existing server schedule generator and does not allow arbitrary condition assignment.
-3. Add session administration actions with safeguards and audit events. Do not permit editing saved participant answers or changing a started schedule.
-4. Add condition-level live summaries and chart visualization from saved response events, preserving the four contribution patterns and denominators.
-5. Add structured export/backup guidance and verify data consistency.
-6. Expand tests for researcher routes, assignment invariants, summary calculations, and regressions.
-7. Update researcher operating instructions and readiness tracker with verified implementation status.
+## Implemented in this branch
+- Researcher-only registration of unique pseudonymous participant codes, with audit trail.
+- Optional researcher preparation of a participant schedule using the existing Williams-style condition order and task rotation. A schedule is allocated once and cannot be changed by preparing again.
+- Participant overview states for registered, allocated, in-progress, and complete.
+- Read-only registered-only participant detail, trial details, response details, and event history.
+- Protected condition summary endpoint and an automatically refreshed admin view for participation, four contribution patterns, condition rating distributions, task-level ratings, and the five experience ratings by condition.
+- Authenticated CSV and JSON data exports, plus local backup instructions.
+- Participant condition endpoint now exposes only the current trial's reflection duration and cue, rather than all condition manipulations.
+- Tests added for registration, preparation/locking, assignment masking, condition summaries, task-level ratings, JSON export, and current-condition cue exposure.
+
+## Remaining implementation and validation
+1. Run and inspect CI on the latest branch head, including all Python tests and JavaScript syntax checks.
+2. Manually test registration, preparation, participant start/resume, all five trials, detail view, dashboard refresh, and both exports in a clean local browser using synthetic codes.
+3. Decide whether standardized interruption/deviation/withdrawal logging is required for the approved protocol and implement it without free-text sensitive content if needed.
+4. Review participant endpoint authentication and keep the service local-only until the security model is approved.
+5. Complete external study gates listed below. Software completion is not human-study approval.
 
 ## Required safeguards
 - Local-only operation; no public deployment.
