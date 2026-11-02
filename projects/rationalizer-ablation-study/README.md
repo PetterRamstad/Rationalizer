@@ -292,7 +292,7 @@ The condition overview is calculated from the latest saved response or revision 
 
 For sessions with a technical interruption, the researcher can record one of six predefined categories (browser/device interruption, requested break, model unavailable, generation failure, interface error, or other). These issue records are included in participant event history and the admin audit log. The form has no free-text field. Use the protocol-approved process for pauses, withdrawals, and exclusions; the dashboard does not make those decisions.
 
-The researcher can download an authenticated CSV event export or JSON backup. Both can contain participant responses and must be stored securely. Keep exported files and database backups outside the Git repository. The JSON backup includes raw event rows and pseudonymous registry records; it is not a substitute for a tested institutional backup/retention procedure.
+The researcher can download an authenticated CSV event export or JSON backup. Both can contain participant responses and must be stored securely. Keep exported files and database backups outside the Git repository. The JSON backup includes raw event rows, pseudonymous registry records, and session schedules/progress; it is not a substitute for a tested institutional backup/retention procedure.
 
 Use a unique local password and never commit real credentials or secrets. This dashboard uses local admin authentication but is not production-grade access control. Participant codes are not authentication for participant/session endpoints. Keep the server bound to localhost and do not expose the prototype to a network. Human data collection remains blocked until the supervisor and applicable institutional approvals are documented.
 
