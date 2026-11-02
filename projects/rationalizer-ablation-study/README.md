@@ -145,7 +145,7 @@ Open these local URLs:
 
 - Participant application: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Model/provider status: [http://127.0.0.1:8000/api/model/status](http://127.0.0.1:8000/api/model/status)
-- Condition configuration: [http://127.0.0.1:8000/api/conditions](http://127.0.0.1:8000/api/conditions)
+- Current trial cue: returned to the participant frontend after a session starts. The endpoint requires the participant code and exposes only the current assigned trial cue, not all condition definitions.
 - Synthetic event CSV export: [http://127.0.0.1:8000/researcher/export.csv](http://127.0.0.1:8000/researcher/export.csv)
 
 Keep Uvicorn bound to localhost. Researcher CSV export requires configured admin authentication, but participant codes are still not authentication for participant/session endpoints.
@@ -266,9 +266,10 @@ The automated suite checks application behavior, configuration loading, conditio
 
 - Default SQLite database: `data/study.sqlite3`
 - Recommended separate database for Ollama smoke testing: `data/ollama-smoke.sqlite3`
-- CSV event export: [http://127.0.0.1:8000/researcher/export.csv](http://127.0.0.1:8000/researcher/export.csv)
+- CSV event export: available from the authenticated researcher dashboard at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin).
+- JSON backup: available from the same authenticated researcher dashboard.
 
-Database files and generated CSVs are local artifacts. Keep synthetic test data separate from any future approved research data. The export endpoint has no authentication, so only run the app on localhost and do not expose it to a shared network.
+Database files and exported files are local artifacts that may contain response data. Keep synthetic test data separate from any future approved research data, store exports in a protected location outside the Git repository, and keep the application bound to localhost.
 
 ### Researcher dashboard and participant registration
 
