@@ -7,6 +7,7 @@ receives the same selected cases. The benchmark does not select a study model.
 
 import argparse
 import json
+import random
 import time
 from datetime import UTC, datetime
 from pathlib import Path
@@ -543,6 +544,11 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
 
     frame = pd.DataFrame(records)
     frame.to_csv(calls_path, index=False)
+    # Shuffle the manual-review sheet so rows are not grouped by model,
+    # condition, or case. Keep an order column for traceable review notes.
+    random.SystemRandom().shuffle(review_rows)
+    for review_order, review_row in enumerate(review_rows, start=1):
+        review_row["review_order"] = review_order
     review_frame = pd.DataFrame(review_rows)
     review_frame.to_csv(review_path, index=False)
 
@@ -575,6 +581,9 @@ def run_benchmark(base_url, models, cases_per_condition, output_prefix, timeout=
             "normalization. This is a surface-form diagnostic, not semantic diversity."
         ),
         "qualitative_review_file": str(review_path),
+        "qualitative_review_order": (
+            "Rows are randomized after generation; model names remain visible."
+        ),
         "qualitative_review_score_fields": REVIEW_SCORE_FIELDS,
         "guardrails": [
             "No participant data was used.",
