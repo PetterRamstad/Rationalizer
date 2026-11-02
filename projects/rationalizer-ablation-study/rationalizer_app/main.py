@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .conditions import CONDITIONS, get_condition
@@ -16,6 +16,7 @@ from .config import settings
 from .generator import build_prompt, generate
 from .schemas import (
     AdminLoginRequest,
+    AdminRegisterParticipantRequest,
     AdminResetRequest,
     EventRequest,
     GenerateRequest,
@@ -26,7 +27,9 @@ from .schemas import (
 )
 from .storage import (
     admin_audit_rows,
+    admin_condition_summary,
     admin_list_participants,
+    admin_register_participant,
     admin_participant_detail,
     export_rows,
     get_current_trial,
@@ -172,6 +175,21 @@ def admin_logout(response: Response):
 def admin_participants(request: Request):
     _require_admin(request)
     return {"participants": admin_list_participants()}
+
+
+@app.post("/api/admin/participants/register")
+def admin_register(req: AdminRegisterParticipantRequest, request: Request):
+    username = _require_admin(request)
+    try:
+        return admin_register_participant(req.participant_code, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/admin/summary")
+def admin_summary(request: Request):
+    _require_admin(request)
+    return admin_condition_summary()
 
 
 @app.get("/api/admin/participants/{participant_code}")
@@ -656,6 +674,23 @@ def session_feedback(req: SessionFeedbackRequest):
         req.participant_code, "SESSION", "SESSION", "session_feedback", req.answers
     )
     return {"saved": True}
+
+
+@app.get("/researcher/export.json")
+def export_json(request: Request):
+    """Download an authenticated JSON snapshot of research events and registry codes."""
+    _require_admin(request)
+    from .storage import admin_registered_participants
+
+    return JSONResponse(
+        content={
+            "schema_version": 1,
+            "events": export_rows(),
+            "registered_participants": admin_registered_participants(),
+            "note": "Contains pseudonymous participant responses. Store securely and keep this file out of Git.",
+        },
+        headers={"Content-Disposition": 'attachment; filename="study_backup.json"'},
+    )
 
 
 @app.get("/researcher/export.csv")
