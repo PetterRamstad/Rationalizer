@@ -22,6 +22,7 @@ def test_loads_dotenv_when_present_and_preserves_process_environment(
                 monkeypatch.setenv(key, value)
 
     monkeypatch.delenv("RATIONALIZER_GENERATOR", raising=False)
+    monkeypatch.delenv("RATIONALIZER_DB", raising=False)
     monkeypatch.setattr(config, "load_dotenv", fake_load_dotenv)
 
     source = config._load_environment(tmp_path)
