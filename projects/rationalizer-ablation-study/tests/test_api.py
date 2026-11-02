@@ -917,3 +917,55 @@ def test_registered_but_unprepared_participant_can_start_without_manual_assignme
     assert all(
         item["condition_code"] is None for item in started.json()["schedule"][1:]
     )
+
+
+def test_admin_technical_issue_log_is_authenticated_and_uses_fixed_categories(
+    client, monkeypatch
+):
+    _configure_test_admin(monkeypatch)
+    participant = "P-ISSUE-01"
+    assert client.post(
+        f"/api/admin/participants/{participant}/issues",
+        json={"category": "interface_error"},
+    ).status_code == 401
+
+    client.post(
+        "/api/admin/login",
+        json={"username": "study-admin", "password": "test-only-password"},
+    )
+    client.post(
+        "/api/admin/participants/register",
+        json={"participant_code": participant},
+    )
+    assert client.post(
+        f"/api/admin/participants/{participant}/issues",
+        json={"category": "interface_error"},
+    ).status_code == 409
+
+    client.post("/api/session/start", json={"participant_code": participant})
+    invalid = client.post(
+        f"/api/admin/participants/{participant}/issues",
+        json={"category": "participant_name_or_note"},
+    )
+    assert invalid.status_code == 422
+
+    saved = client.post(
+        f"/api/admin/participants/{participant}/issues",
+        json={"category": "interface_error"},
+    )
+    assert saved.status_code == 200
+    detail = client.get(f"/api/admin/participants/{participant}").json()
+    issue = next(
+        item for item in detail["events"]
+        if item["event_type"] == "researcher_technical_issue"
+    )
+    assert issue["payload"] == {
+        "category": "interface_error",
+        "recorded_by": "study-admin",
+    }
+    audit = client.get("/api/admin/audit").json()["entries"]
+    assert any(
+        row["action"] == "record_technical_issue"
+        and row["target_participant_code"] == participant
+        for row in audit
+    )
