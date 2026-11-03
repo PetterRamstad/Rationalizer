@@ -14,6 +14,7 @@ import os
 import shutil
 import sqlite3
 import sys
+from dotenv import load_dotenv
 from datetime import datetime
 from pathlib import Path
 
@@ -22,7 +23,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 
 def resolve_db_path() -> Path:
-    configured = os.getenv("RATIONALIZER_DB", "data/study.sqlite3")
+    # Match rationalizer_app.config: load .env, otherwise .env.example, without\n    # overriding any RATIONALIZER_DB already set in the shell.\n    env_file = PROJECT_DIR / ".env"\n    example_file = PROJECT_DIR / ".env.example"\n    if env_file.is_file():\n        load_dotenv(env_file, override=False)\n    elif example_file.is_file():\n        load_dotenv(example_file, override=False)\n\n    configured = os.getenv("RATIONALIZER_DB", "data/study.sqlite3")
     path = Path(configured)
     if not path.is_absolute():
         path = PROJECT_DIR / path
