@@ -32,6 +32,9 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert "An explanation is optional." in page
     assert "A moment to reflect." in page
     assert "Rationalizer · Research study" in page
+    assert "Development prototype only" not in page
+    assert "SYNTHETIC-001" not in page
+    assert "Local development · Synthetic data only" not in page
     assert "const required=15" in js
     assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
     assert "pre_display_text:preDisplayText" in js
@@ -79,6 +82,7 @@ def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
     assert "The thinking behind a rating." in page
     assert 'class="hero-art"' in page
     assert "Participant study · Research session" in page
+    assert "Rationalizer user-effects study prototype" not in page
     assert "feTurbulence" in css
     assert "radial-gradient" in css
     assert ".site-footer" in css
