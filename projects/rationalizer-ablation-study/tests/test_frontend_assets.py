@@ -58,16 +58,51 @@ def test_question_and_rating_are_presented_only_after_task_completion():
     assert "const required=15" in js
 
 
-def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
+def test_rating_waits_15_seconds_then_generates_from_captured_rating_and_text():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationPanel"' in page
+    assert 'id="suggestionPanel"' in page
+    assert 'id="generationRetry"' in page
+    assert "const guided=Boolean(CONDITION_INFO[activeTrial.condition_code]?.guided_reflection)" in js
+    assert "void runGeneration();" in js
+    assert 'modelInputText=$("own").value;' in js
+    assert "self_input:selfInput,speculative:false" in js
+    assert "startSpeculativeGeneration" not in js
+    assert "cancelSpeculativeGeneration" not in js
+    assert 'fetch("/api/generate/cancel"' not in js
+    assert 'fetch("/api/generate/commit"' not in js
+    assert 'await logEvent("model_input_snapshot"' in js
+    assert 'setParticipantPhase("loading")' in js
+    assert 'setParticipantPhase("suggestions")' in js
+    assert 'setParticipantPhase("reflection")' in js
+    assert 'pre_display_text:preDisplayText' in js
+    assert 'final_text:$("finalText").value' in js
+
+
+def test_neutral_condition_hides_countdown_and_guided_condition_shows_it():
     with TestClient(app) as client:
         js = client.get("/static/js/app.js").text
 
-    assert "startSpeculativeGeneration();" in js
-    assert 'generationRequest("",generationId,true)' in js
-    assert 'fetch("/api/generate/cancel"' in js
-    assert "participantStartedWriting=true;" in js
-    assert 'fetch("/api/generate/commit"' in js
-    assert "await requestGeneration()" in js
+    assert 'if(guidedReflectionActive&&remaining>0)' in js
+    assert '$("timer").hidden=!guidedReflectionActive;' in js
+    assert "guided_reflection" in js
+
+
+def test_loading_screen_preserves_explanation_and_offers_recovery():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationHeading"' in page
+    assert 'id="generationSpinner"' in page
+    assert 'id="generationContinueWithout"' in page
+    assert 'Your rating and explanation have been preserved.' in js
+    assert 'setTimeout(()=>timeoutController.abort(),90000)' in js
+    assert 'void runGeneration()' in js
+
 
 
 def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
