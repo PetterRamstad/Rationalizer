@@ -69,7 +69,7 @@ def test_rating_waits_15_seconds_then_generates_from_captured_rating_and_text():
     assert "guidedReflectionActive=Boolean(CONDITION_INFO[activeTrial.condition_code]?.guided_reflection)" in js
     assert "void runGeneration();" in js
     assert 'modelInputText=$("own").value;' in js
-    assert "self_input:selfInput,speculative:false" in js
+    assert "self_input:selfInput,generation_id:requestId,speculative:false" in js
     assert "startSpeculativeGeneration" not in js
     assert "cancelSpeculativeGeneration" not in js
     assert 'fetch("/api/generate/cancel"' not in js
