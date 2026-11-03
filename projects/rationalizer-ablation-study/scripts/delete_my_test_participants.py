@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""One-time deletion of the five explicitly named local test participants.
+"""One-time cleanup of the user's explicitly named local test participants.
 
-Run from the project root with: python scripts/delete_my_test_participants.py
-The script creates a SQLite backup, previews matching participant rows, asks for
-confirmation, deletes only exact participant codes, verifies, then removes itself.
+Run from projects/rationalizer-ablation-study:
+    python scripts/delete_my_test_participants.py
+
+Backs up the configured SQLite database, previews exact matching codes, asks for
+confirmation, deletes matching rows from events and sessions, verifies, then
+self-deletes. No other participant codes are targeted.
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ TARGET_CODES = {f"petter_test_{i:02d}" for i in range(1, 6)}
 PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 
-def db_path() -> Path:
+def resolve_db_path() -> Path:
     configured = os.getenv("RATIONALIZER_DB", "data/study.sqlite3")
     path = Path(configured)
     if not path.is_absolute():
@@ -26,80 +29,121 @@ def db_path() -> Path:
     return path.resolve()
 
 
-def find_participant_table(conn: sqlite3.Connection):
-    """Find a table with participant_code or code column and target rows."""
-    matches = []
-    for (table,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'"): 
-        columns = [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
-        code_col = next((c for c in ("participant_code", "code") if c in columns), None)
-        if code_col:
-            placeholders = ",".join("?" for _ in TARGET_CODES)
-            rows = conn.execute(
-                f'SELECT rowid, "{code_col}" FROM "{table}" WHERE "{code_col}" IN ({placeholders})',
-                tuple(sorted(TARGET_CODES)),
-            ).fetchall()
-            if rows:
-                matches.append((table, code_col, rows))
-    if len(matches) != 1:
-        raise RuntimeError(f"Expected exactly one participant table containing target codes; found {len(matches)}: {[m[0] for m in matches]}")
-    return matches[0]
-
-
 def main() -> int:
-    path = db_path()
-    if not path.is_file():
-        print(f"Database not found: {path}\nSet RATIONALIZER_DB or run from the project setup.")
+    db = resolve_db_path()
+    if not db.is_file():
+        print(f"Database not found: {db}", file=sys.stderr)
+        print("Check RATIONALIZER_DB and your local project configuration.")
         return 2
-    backup = Path.home() / f"rationalizer-before-test-cleanup-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
-    shutil.copy2(path, backup)
+
+    backup = Path.home() / (
+        f"rationalizer-before-test-cleanup-{datetime.now():%Y%m%d-%H%M%S}.sqlite3"
+    )
+    shutil.copy2(db, backup)
     try:
         backup.chmod(0o600)
     except OSError:
         pass
     print(f"Backup created: {backup}")
 
-    conn = sqlite3.connect(path)
-    conn.execute("PRAGMA foreign_keys = ON")
+    conn = sqlite3.connect(db, timeout=10)
     try:
-        check = conn.execute("PRAGMA quick_check").fetchone()
-        if not check or check[0] != "ok":
-            raise RuntimeError(f"Database integrity check failed: {check}")
-        table, code_col, rows = find_participant_table(conn)
-        print("Found these exact test participants:")
-        for _, code in rows:
+        conn.execute("PRAGMA foreign_keys = ON")
+        integrity = conn.execute("PRAGMA quick_check").fetchone()
+        if not integrity or integrity[0] != "ok":
+            raise RuntimeError(f"SQLite integrity check failed: {integrity}")
+
+        tables = {
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+        }
+        required = {"sessions", "events"}
+        missing_tables = required - tables
+        if missing_tables:
+            raise RuntimeError(
+                f"Expected Rationalizer tables missing: {sorted(missing_tables)}"
+            )
+
+        session_codes = {
+            row[0]
+            for row in conn.execute(
+                "SELECT participant_code FROM sessions WHERE participant_code IN "
+                f"({','.join('?' for _ in TARGET_CODES)})",
+                tuple(sorted(TARGET_CODES)),
+            )
+        }
+        event_codes = {
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT participant_code FROM events WHERE participant_code IN "
+                f"({','.join('?' for _ in TARGET_CODES)})",
+                tuple(sorted(TARGET_CODES)),
+            )
+        }
+        found = session_codes | event_codes
+        print("Exact test participant codes found:")
+        for code in sorted(found):
             print(f"  {code}")
-        found = {code for _, code in rows}
-        missing = TARGET_CODES - found
-        if missing:
-            print("Not found (already deleted or absent): " + ", ".join(sorted(missing)))
-        if not rows:
-            print("No matching participants. Nothing to delete.")
+        absent = TARGET_CODES - found
+        if absent:
+            print("Not present: " + ", ".join(sorted(absent)))
+        if not found:
+            print("No matching test participants found. Nothing to delete.")
             return 0
-        answer = input(f"Delete {len(rows)} participant row(s) from {table}? Type DELETE TEST DATA: ")
-        if answer != "DELETE TEST DATA":
+
+        counts = {}
+        for table in ("events", "sessions"):
+            placeholders = ",".join("?" for _ in found)
+            counts[table] = conn.execute(
+                f"SELECT COUNT(*) FROM {table} WHERE participant_code IN ({placeholders})",
+                tuple(sorted(found)),
+            ).fetchone()[0]
+        print(f"Rows to delete: events={counts['events']}, sessions={counts['sessions']}")
+        confirmation = input(
+            "Type DELETE TEST DATA to remove only these five named test accounts: "
+        )
+        if confirmation != "DELETE TEST DATA":
             print("Cancelled. No records deleted.")
             return 1
-        conn.execute("BEGIN IMMEDIATE")
+
         placeholders = ",".join("?" for _ in found)
-        conn.execute(f'DELETE FROM "{table}" WHERE "{code_col}" IN ({placeholders})', tuple(sorted(found)))
+        values = tuple(sorted(found))
+        conn.execute("BEGIN IMMEDIATE")
+        # events first; these tables use participant_code directly, not a participant table.
+        conn.execute(
+            f"DELETE FROM events WHERE participant_code IN ({placeholders})", values
+        )
+        conn.execute(
+            f"DELETE FROM sessions WHERE participant_code IN ({placeholders})", values
+        )
         conn.commit()
-        remaining = conn.execute(f'SELECT COUNT(*) FROM "{table}" WHERE "{code_col}" IN ({placeholders})', tuple(sorted(found))).fetchone()[0]
-        if remaining:
-            raise RuntimeError(f"Verification failed: {remaining} target rows remain")
-        print("Deleted and verified the selected participant rows.")
-        print("Related rows are deleted only if the database defines cascading foreign keys.")
+
+        remaining_events = conn.execute(
+            f"SELECT COUNT(*) FROM events WHERE participant_code IN ({placeholders})",
+            values,
+        ).fetchone()[0]
+        remaining_sessions = conn.execute(
+            f"SELECT COUNT(*) FROM sessions WHERE participant_code IN ({placeholders})",
+            values,
+        ).fetchone()[0]
+        if remaining_events or remaining_sessions:
+            raise RuntimeError(
+                f"Verification failed: events={remaining_events}, sessions={remaining_sessions}"
+            )
+        print("Deleted and verified the matching events and sessions.")
     except Exception:
         conn.rollback()
         raise
     finally:
         conn.close()
 
-    # Self-delete only after successful verification or an explicit no-op.
     try:
         Path(__file__).unlink()
-        print("One-time cleanup script removed itself.")
+        print("Cleanup script deleted itself.")
     except OSError as exc:
-        print(f"Could not remove script automatically: {exc}")
+        print(f"Cleanup succeeded, but script could not self-delete: {exc}")
     return 0
 
 
