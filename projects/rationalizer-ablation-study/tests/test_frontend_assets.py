@@ -218,5 +218,9 @@ def test_task_continue_button_has_quiet_initial_and_completed_states():
     assert "task-continue--ready" not in page
     assert 'id="taskProgressHint"' in page
     assert 'classList.remove("task-continue--ready")' in js
+    assert "function updateTaskContinueState()" in js
+    assert 'classList.toggle("task-continue--ready",achieved)' in js
+    assert "updateTaskContinueState();" in js
+    assert 'aria-live="polite"' in page
     assert 'button.task-continue.task-continue--ready' in css
     assert 'textContent="Task completed ✓"' in js
