@@ -4,7 +4,7 @@ A local research prototype for investigating how individual components of an AI-
 
 This repository contains an adaptation for a planned ablation study. It is **not** the original authors' software, prompts, or experimental environment.
 
-> **Status:** Development and synthetic testing only. The local model, prompts, task bank, and research procedure are not validated or frozen for human-participant data collection. A successful software test does not mean the project is ready for research.
+> **Status:** Local research application. The researcher has confirmed that participant contracts and official administrative work are complete. Technical validation and confirmation that the deployed questionnaire, model, prompts, task bank, and procedure match the approved study materials remain separate launch checks. A passing software test does not itself establish protocol readiness.
 
 ## Contents
 
@@ -12,7 +12,7 @@ This repository contains an adaptation for a planned ablation study. It is **not
 - [Study design](#study-design)
 - [How the application works](#how-the-application-works)
 - [Requirements](#requirements)
-- [Quick start: run the application](#quick-start-run-the-application)
+- [Participant launch runbook](study/participant_launch_runbook.md)\n- [Quick start: run the application](#quick-start-run-the-application)
 - [Configure and run the local LLM with Ollama](#configure-and-run-the-local-llm-with-ollama)
 - [Verify the end-to-end generation pipeline](#verify-the-end-to-end-generation-pipeline)
 - [Run tests](#run-tests)
@@ -82,7 +82,7 @@ The application can start generation speculatively during the reflection interva
 
 The mock provider does not require Ollama and is useful for checking the UI and backend without waiting for model inference.
 
-## Quick start: run the application
+## Participant launch runbook\n\nUse [the participant launch runbook](study/participant_launch_runbook.md) for the laptop-based setup, pre-session checks, synthetic smoke test, after-session review, and stop conditions. Keep the app bound to localhost and keep the study database and exports out of Git.\n\n## Quick start: run the application
 
 ### 1. Open the project folder
 
