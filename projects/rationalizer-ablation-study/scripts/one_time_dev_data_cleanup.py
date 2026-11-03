@@ -40,41 +40,52 @@ def fail(message: str) -> None:
 
 
 def resolve_database() -> Path:
-    """Resolve only the expected in-project database; reject overrides/links."""
-    raw = os.environ.get("RATIONALIZER_DB")
-    if raw:
-        configured = Path(raw)
-        if configured.is_absolute() or configured != EXPECTED_RELATIVE_DB:
-            fail(
-                "RATIONALIZER_DB is overridden. This utility only accepts "
-                "the project's default relative path data/study.sqlite3."
-            )
+    """Resolve configured SQLite path, but only within this project's data folder.
 
-    env_files = (PROJECT_ROOT / ".env", PROJECT_ROOT / ".env.example")
-    for env_file in env_files:
-        if not env_file.is_file():
-            continue
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#") or "=" not in stripped:
+    Shell RATIONALIZER_DB takes precedence over .env, matching app configuration.
+    Absolute paths and paths escaping data/ are rejected. Symlinks are rejected.
+    """
+    configured = os.environ.get("RATIONALIZER_DB")
+    source = "process environment"
+
+    if not configured:
+        for env_file in (PROJECT_ROOT / ".env", PROJECT_ROOT / ".env.example"):
+            if not env_file.is_file():
                 continue
-            key, value = stripped.split("=", 1)
-            if key.strip() == "RATIONALIZER_DB":
-                value = value.strip().strip("\"'").strip()
-                if value and value != str(EXPECTED_RELATIVE_DB).replace("\\", "/"):
-                    fail(
-                        f"{env_file.name} configures a non-default database path. "
-                        "No changes were made."
-                    )
+            for line in env_file.read_text(encoding="utf-8").splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#") or "=" not in stripped:
+                    continue
+                key, value = stripped.split("=", 1)
+                if key.strip() == "RATIONALIZER_DB":
+                    configured = value.strip().strip("\\"'").strip()
+                    source = env_file.name
+                    break
+            if configured:
+                break
 
-    db_path = PROJECT_ROOT / EXPECTED_RELATIVE_DB
+    configured = configured or str(EXPECTED_RELATIVE_DB).replace("\\", "/")
+    candidate = Path(configured)
+    if candidate.is_absolute():
+        fail(f"{source} sets an absolute database path. Refusing to use it.")
+
+    normalized = Path(os.path.normpath(str(candidate)))
+    if normalized.parts[:1] != ("data",) or ".." in normalized.parts:
+        fail(
+            f"{source} database path must be inside the project's data/ folder; "
+            "no changes were made."
+        )
+
     data_dir = PROJECT_ROOT / "data"
+    db_path = PROJECT_ROOT / normalized
     if data_dir.is_symlink() or db_path.is_symlink():
         fail("The data directory or database is a symbolic link. Refusing to proceed.")
     if not data_dir.is_dir() or not db_path.is_file():
-        fail(f"Expected database not found: {db_path}")
-    if db_path.resolve().parent != data_dir.resolve():
+        fail(f"Configured database not found: {db_path}")
+    if db_path.resolve().parent != data_dir.resolve() and data_dir.resolve() not in db_path.resolve().parents:
         fail("Database resolves outside the expected data directory.")
+    if db_path.resolve() == PROJECT_ROOT.resolve():
+        fail("Database path resolves to the project root.")
     return db_path
 
 
