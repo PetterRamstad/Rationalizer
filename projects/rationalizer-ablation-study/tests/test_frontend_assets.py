@@ -21,7 +21,7 @@ def test_frontend_assets_are_external_and_served():
     assert js.status_code == 200
     assert "function showTransition" in js.text
     assert 'radio.setAttribute("aria-label",n+" - "+scale[n-1])' in js.text
-    assert "const required=15" in js.text
+    assert "let remaining=15" in js.text
 
 
 def test_frontend_keeps_study_mechanics_and_response_fields():
@@ -32,8 +32,8 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert "An explanation is optional." in page
     assert "A moment to reflect." in page
     assert "Rationalizer user-effects study prototype" in page
-    assert "const required=15" in js
-    assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
+    assert "let remaining=15" in js
+    assert "CONDITION_INFO[activeTrial.condition_code]?.guided_reflection" in js
     assert "pre_display_text:preDisplayText" in js
     assert 'final_text:$("finalText").value' in js
     assert "selected_rationales:selected" in js
@@ -55,7 +55,7 @@ def test_question_and_rating_are_presented_only_after_task_completion():
     assert 'id="questionArea" class="question-area" hidden' in page
     assert '$("questionArea").hidden=false;' in js
     assert '$("title").focus();' in js
-    assert "const required=15" in js
+    assert "let remaining=15" in js
 
 
 def test_rating_waits_15_seconds_then_generates_from_captured_rating_and_text():
@@ -151,8 +151,8 @@ def test_frontend_allows_rating_correction_and_previous_task_revision():
     assert 'id="previousTrial"' in page
     assert 'id="nextTrial"' in page
     assert 'id="reviewResponses"' in page
-    assert "rating_corrected" in js
-    assert "Rating updated. Your original 15-second interval continues." in js
+    assert "rating_submitted" in js
+    assert "The 15-second guided reflection interval has started." in js
     assert '"/api/response/revise"' in js
     assert "showTrialAtPosition" in js
     assert "Save response revision" in js
