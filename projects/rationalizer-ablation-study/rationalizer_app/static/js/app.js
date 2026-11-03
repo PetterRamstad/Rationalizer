@@ -446,9 +446,12 @@ function cancelSpeculativeGeneration(){
  speculativeInvalidated=true;speculativeData=null;
  if(generationAbortController)generationAbortController.abort();
  const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
- speculativeCancelPromise=fetch("/api/generate/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
-  .then(response=>{if(!response.ok)throw new Error("Could not cancel speculative generation.");return response.json()})
-  .catch(error=>{console.error("speculative generation cancellation failed",error);});
+ // Do not let a stalled cancellation endpoint block the participant forever.
+ speculativeCancelPromise=Promise.race([
+  fetch("/api/generate/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
+   .then(response=>{if(!response.ok)throw new Error("Could not cancel speculative generation.");return response.json()}),
+  new Promise((_,reject)=>setTimeout(()=>reject(new Error("Speculative cancellation timed out")),4000))
+ ]).catch(error=>{console.error("speculative generation cancellation failed",error);});
  return speculativeCancelPromise;
 }
 function startSpeculativeGeneration(){
@@ -499,10 +502,15 @@ async function requestGeneration(){
  generationStartedAt=performance.now();modelInputText=$("own").value;
  await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
  try{
-  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest(modelInputText))});
-  if(!res.ok)throw new Error("Generation failed with HTTP "+res.status);
-  const data=await res.json();
-  await displayGeneratedSuggestions(data);
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),45000);
+  let res;
+  try{
+   res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest(modelInputText)),signal:controller.signal});
+   if(!res.ok)throw new Error("Generation failed with HTTP "+res.status);
+   const data=await res.json();
+   await displayGeneratedSuggestions(data);
+  }finally{clearTimeout(timeout)}
  }catch(error){showGenerationFailure(error)}
  finally{trialBusy=false}
 }
