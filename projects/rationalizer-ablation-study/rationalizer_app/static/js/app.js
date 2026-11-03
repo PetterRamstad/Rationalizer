@@ -75,7 +75,7 @@ function resetItem(){
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
  $("save").textContent="Save item response";
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0,policiesViewed:[],selectedTrip:null,availabilityChecked:false,pickupDetailsChecked:false,libraryDecision:null,registrationDecision:null,basketInspected:false,formSubmitted:false,selectedPickup:""};taskFinished=false;
- $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
+ $("taskDone").disabled=!activeTrial;$("taskDone").classList.toggle("task-continue--ready",false);$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskUI").replaceChildren();
  $("questionArea").hidden=true;$("timer").hidden=true;
  $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
@@ -364,7 +364,12 @@ $("taskUI").addEventListener("click",async(event)=>{
 });
 $("taskUI").addEventListener("change",async(event)=>{if(event.target.id==="pickupSelect"&&!taskFinished){taskState.selectedPickup=event.target.value||"";await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});}});
 $("taskDone").addEventListener("click",async()=>{
- if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;$("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ if(taskFinished)return;
+ taskFinished=true;
+ $("taskDone").disabled=true;
+ $("taskDone").classList.remove("task-continue--ready");
+ $("taskDone").textContent="Task completed ✓";
+ $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
  const summary=describeTaskEvents(),progress=evaluateTaskProgress();
  await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,participant_advanced:true,...progress,relative_ms:Math.round(performance.now()-taskStarted)});
@@ -436,15 +441,20 @@ function cancelSpeculativeGeneration(){
  return speculativeCancelPromise;
 }
 function startSpeculativeGeneration(){
+ // Generation is speculative during the fixed reflection interval. Keep its
+ // result pending until the interval ends so suggestions never appear early.
  speculativeGenerationId=crypto.randomUUID();
  generationAbortController=new AbortController();
  const controller=generationAbortController,generationId=speculativeGenerationId;
  fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest("",generationId,true)),signal:controller.signal})
-  .then(async response=>{if(!response.ok)throw new Error("Speculative generation failed with HTTP "+response.status);return response.json()})
-  .then(async data=>{
+  .then(async response=>{
+   if(!response.ok)throw new Error("Speculative generation failed with HTTP "+response.status);
+   return response.json();
+  })
+  .then(data=>{
    if(speculativeInvalidated||generationId!==speculativeGenerationId)return;
    speculativeData=data;
-   await finalizeSpeculativeGeneration();
+   if(intervalElapsed&&!participantStartedWriting)void finalizeSpeculativeGeneration();
   })
   .catch(error=>{
    if(speculativeInvalidated||controller.signal.aborted)return;
@@ -487,10 +497,24 @@ async function requestGeneration(){
 }
 async function completeReflectionInterval(guided,waitStart){
  reflectionWaitMs=Math.round(performance.now()-waitStart);
+ intervalElapsed=true;
  await logEvent("reflection_interval_completed",{required_seconds:15,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
- if(participantStartedWriting){await speculativeCancelPromise;await requestGeneration()}
- else if(speculativeError){showGenerationFailure(speculativeError)}
- else{await finalizeSpeculativeGeneration()}
+ if(participantStartedWriting){
+  // Typing intentionally invalidates the empty-input speculative request.
+  // Wait for cancellation before requesting suggestions grounded in the text.
+  await speculativeCancelPromise;
+  await requestGeneration();
+ }else if(speculativeError){
+  showGenerationFailure(speculativeError);
+ }else if(speculativeData){
+  await finalizeSpeculativeGeneration();
+ }else{
+  $("own").disabled=true;
+  $("timer").textContent="The 15-second reflection interval has ended. Preparing optional suggestions…";
+  announce("The reflection interval has ended. Preparing optional suggestions.");
+  // The speculative request is still running. Its completion handler will
+  // commit and display the result, or expose the retry path on failure.
+ }
 }
 async function beginTrial(n){
  if(!sessionStarted||!activeTrial||!taskFinished)return;
@@ -550,6 +574,8 @@ $("own").addEventListener("input",()=>{
  }
  if(!participantStartedWriting){
   participantStartedWriting=true;
+  // A participant's own text takes precedence over the speculative
+  // empty-input request. If the interval has already ended, regenerate now.
   cancelSpeculativeGeneration();
   if(intervalElapsed){void (async()=>{await speculativeCancelPromise;await requestGeneration()})()}
  }
