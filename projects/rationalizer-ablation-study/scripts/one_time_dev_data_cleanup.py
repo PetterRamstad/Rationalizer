@@ -58,7 +58,7 @@ def resolve_database() -> Path:
                     continue
                 key, value = stripped.split("=", 1)
                 if key.strip() == "RATIONALIZER_DB":
-                    configured = value.strip().strip("\\"'").strip()
+                    configured = value.strip().strip(chr(34) + chr(39)).strip()
                     source = env_file.name
                     break
             if configured:
