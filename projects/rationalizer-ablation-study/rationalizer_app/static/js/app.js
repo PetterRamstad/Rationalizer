@@ -552,6 +552,26 @@ $("own").addEventListener("input",()=>{
   void logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
  }
 });
+$("generationRetry").addEventListener("click",()=>{
+ if(!trialBusy&&!trialSaved)void runGeneration();
+});
+$("generationContinueWithout").addEventListener("click",()=>{
+ if(trialBusy)return;
+ $("generationError").hidden=true;
+ $("generationRetry").hidden=true;
+ $("generationContinueWithout").hidden=true;
+ candidates=[];
+ shownAt=performance.now();
+ $("suggestions").replaceChildren();
+ const note=document.createElement("p");note.className="muted";
+ note.textContent="AI suggestions were not available for this attempt. You can still review and save your own explanation.";
+ $("suggestions").append(note);
+ $("suggestions").hidden=false;
+ $("finalText").value=preDisplayText;
+ $("finalArea").hidden=false;
+ setParticipantPhase("suggestions");
+ void logEvent("continued_without_suggestions",{relative_ms:elapsed()});
+});
 $("startSession").addEventListener("click",startOrResumeSession);
 $("save").addEventListener("click",async()=>{
  if(!activeTrial||initialRating===null||shownAt===null||(!reviewMode&&trialSaved)){
