@@ -69,12 +69,11 @@ for(const [key,question] of outcomeItems){
 function ratingLabel(n){return n+" - "+scale[n-1]}
 function currentRating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
 function resetItem(){
- $("generateRetry").hidden=true;
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
  $("save").textContent="Save item response";$("generationRetry").hidden=true;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0,policiesViewed:[],selectedTrip:null,availabilityChecked:false,pickupDetailsChecked:false,libraryDecision:null,registrationDecision:null,basketInspected:false,formSubmitted:false,selectedPickup:""};taskFinished=false;
- $("taskDone").disabled=!activeTrial;$("taskDone").classList.remove("task-continue--ready");$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskProgressHint").textContent="As you complete the task actions, this button will become more prominent.";$("taskUI").replaceChildren();
+ $("taskDone").disabled=!activeTrial;$("taskDone").classList.remove("task-continue--ready");$("ratings").hidden=false;$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskProgressHint").textContent="As you complete the task actions, this button will become more prominent.";$("taskUI").replaceChildren();
  $("questionArea").hidden=true;$("generationPanel").hidden=true;$("suggestionPanel").hidden=true;$("timer").hidden=true;
  $("own").disabled=true;$("own").value="";$("finalText").value="";$("generationPanel").hidden=true;$("suggestionPanel").hidden=true;$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
@@ -250,9 +249,9 @@ function restoreReviewResponse(response){
  document.querySelectorAll('input[name="rating"]').forEach(el=>{
   el.checked=Number(el.value)===initialRating;el.disabled=false;
  });
- $("questionArea").hidden=false;
+ $("questionArea").hidden=false;$("ratings").hidden=false;$("generationPanel").hidden=true;$("suggestionPanel").hidden=false;
  $("own").value=preDisplayText;$("own").disabled=false;
- $("timer").hidden=true;$("generateRetry").hidden=true;
+ $("timer").hidden=true;$("generationRetry").hidden=true;
  const wrap=$("suggestions");wrap.replaceChildren();wrap.hidden=false;
  appendReviewSectionHeading(wrap);
  candidates.forEach((text,i)=>{
@@ -316,7 +315,6 @@ async function leaveCurrentTaskIfNeeded(targetPosition){
  if(!confirmed)return false;
  await logEvent("trial_navigation_abandoned",{from_position:viewingPosition,to_position:targetPosition,task_finished:taskFinished,rating_started:trialStarted!==null,relative_ms:elapsed()});
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
- if(speculativeGenerationId)await cancelSpeculativeGeneration();
  return true;
 }
 async function navigateToPosition(targetPosition){
@@ -533,7 +531,6 @@ async function beginTrial(n){
  $("timer").textContent=guidedReflectionActive?cueText+" Time remaining: 15 seconds.":"";
  $("ratingSectionLabel").textContent="Reflection";
  $("reflectionIntro").textContent="You selected "+ratingLabel(n)+". Your explanation is optional.";
- $("reflectionContinue").disabled=true;
  setParticipantPhase("reflection");
  announce(guidedReflectionActive?"The 15-second guided reflection interval has started.":"The reflection interval has started.");
  await logEvent("rating_submitted",{rating:n,relative_ms:0});
@@ -634,7 +631,6 @@ $("returnSessionSummary").addEventListener("click",showSessionSummary);
 $("reviewResponses").addEventListener("click",()=>{
  if(sessionData&&sessionData.complete)showTrialAtPosition(sessionData.schedule.length-1);
 });
-$("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
 resetItem();
 $("taskUI").replaceChildren();
 $("trialPanel").hidden=true;
