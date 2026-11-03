@@ -455,41 +455,38 @@ function cancelSpeculativeGeneration(){
  return speculativeCancelPromise;
 }
 function startSpeculativeGeneration(){
- // Generation is speculative during the fixed reflection interval. Keep its
- // result pending until the interval ends so suggestions never appear early.
- speculativeGenerationId=crypto.randomUUID();
+ // Start exactly one normal generation request when the rating is submitted.
+ // The response is held in the UI until the condition's interval completes.
+ speculativeGenerationId=null;
  generationAbortController=new AbortController();
- const controller=generationAbortController,generationId=speculativeGenerationId;
- fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest("",generationId,true)),signal:controller.signal})
+ const controller=generationAbortController;
+ const timeout=setTimeout(()=>controller.abort(),60000);
+ fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest("")),signal:controller.signal})
   .then(async response=>{
-   if(!response.ok)throw new Error("Speculative generation failed with HTTP "+response.status);
+   if(!response.ok)throw new Error("Generation failed with HTTP "+response.status);
    return response.json();
   })
   .then(data=>{
-   if(speculativeInvalidated||generationId!==speculativeGenerationId)return;
+   if(controller.signal.aborted)return;
    speculativeData=data;
    if(intervalElapsed&&!participantStartedWriting)void finalizeSpeculativeGeneration();
   })
   .catch(error=>{
-   if(speculativeInvalidated||controller.signal.aborted)return;
-   speculativeError=error;
-   if(intervalElapsed&&!participantStartedWriting)showGenerationFailure(error);
-  });
+   if(controller.signal.aborted){
+    speculativeError=new Error("Generation timed out after 60 seconds.");
+   }else speculativeError=error;
+   if(intervalElapsed&&!participantStartedWriting)showGenerationFailure(speculativeError);
+  })
+  .finally(()=>clearTimeout(timeout));
 }
 async function finalizeSpeculativeGeneration(){
  if(!intervalElapsed||participantStartedWriting||speculativeInvalidated||speculativeFinalizeStarted||!speculativeData)return;
  speculativeFinalizeStarted=true;trialBusy=true;
- // Disable synchronously to prevent typing racing with acceptance/display.
  $("own").disabled=true;modelInputText=$("own").value;
  $("generateRetry").hidden=true;$("status").className="notice transition-notice";$("status").textContent="";
- $("timer").textContent="Preparing optional suggestions...";
- await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
  try{
-  const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
-  const response=await fetch("/api/generate/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  if(!response.ok)throw new Error("Could not commit speculative generation.");
-  const data=await response.json();
-  speculativeData=null;speculativeGenerationId=null;generationAbortController=null;
+  const data=speculativeData;
+  speculativeData=null;generationAbortController=null;
   await displayGeneratedSuggestions(data);
  }catch(error){showGenerationFailure(error)}
  finally{trialBusy=false;speculativeFinalizeStarted=false}
