@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rationalizer user-effects study prototype</title>
+<title>Rationalizer · User study</title>
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
@@ -19,16 +19,16 @@
     <span class="art-orbit"></span>
   </div>
 </header>
-<p class="notice notice--development"><strong>Development prototype only.</strong> Use synthetic data and do not enter names or sensitive information. The app assigns conditions and fictional tasks through the session schedule.</p>
+<p class="notice notice--info study-information">This study explores how people explain their experiences and interact with optional AI-generated suggestions. Please use the participant code provided by the researcher and review the study information before beginning.</p>
 
 <fieldset class="session-panel" aria-labelledby="sessionLegend"><legend id="sessionLegend">Start or resume a study session</legend>
 <div class="session-fields">
   <label for="pid" class="field-label">Participant code
-    <input id="pid" value="SYNTHETIC-001" maxlength="64" autocomplete="off">
+    <input id="pid" maxlength="64" autocomplete="off" placeholder="Enter participant code" required>
   </label>
   <button id="startSession" class="primary" type="button">Start / resume session</button>
 </div>
-<p id="sessionStatus" class="notice notice--info session-status" aria-live="polite">No session started yet. Use a synthetic participant code while testing.</p>
+<p id="sessionStatus" class="notice notice--info session-status" aria-live="polite">Enter your participant code to start or resume your session.</p>
 </fieldset>
 
 <section id="trialPanel" class="trial-panel" aria-label="Study trial">
@@ -71,7 +71,7 @@
 </section>
 <p id="timer" class="notice notice--info timer-status" aria-live="off" hidden>Select a rating to begin.</p>
 <p id="timerAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-<button id="generateRetry" class="secondary" hidden>Retry generation (development only)</button>
+<button id="generateRetry" class="secondary" hidden>Retry generation</button>
 <div id="suggestions" class="suggestions-panel"></div>
 <div id="finalArea" class="final-area" hidden>
 <label for="finalText"><strong>Final explanation</strong></label>
@@ -106,8 +106,8 @@
 </section>
 
 <footer class="site-footer">
-  <span>Rationalizer · User study prototype</span>
-  <span>Local development · Synthetic data only</span>
+  <span>Rationalizer · Research study</span>
+  <span>Participant study · Research session</span>
 </footer>
 
 <script src="/static/js/app.js" defer></script>
