@@ -34,8 +34,7 @@ function setExclusiveSelection(buttonSelector, selectedAction){
  });
 }
 let candidates=[],trialStarted=null,activeItem=null,initialRating=null,modelInputText="",preDisplayText="",generationStartedAt=null,firstCharacterAt=null,shownAt=null,reflectionWaitMs=0,generationMs=0,trialBusy=false,trialSaved=false,timerHandle=null;
-let generationAbortController=null,speculativeGenerationId=null,speculativeData=null,speculativeError=null,speculativeCancelPromise=Promise.resolve();
-let participantStartedWriting=false,speculativeInvalidated=false,intervalElapsed=false,speculativeFinalizeStarted=false;
+let intervalElapsed=false;
 let taskStarted=null,taskEvents=[],taskState={},taskFinished=false;
 let sessionData=null,activeTrial=null,sessionStarted=false,eventQueue=Promise.resolve(),eventLoggingFailed=false;
 let savedResponses=[],viewingPosition=0,reviewMode=false,loadedReviewResponse=null;
@@ -70,14 +69,13 @@ for(const [key,question] of outcomeItems){
 function ratingLabel(n){return n+" - "+scale[n-1]}
 function currentRating(){const x=document.querySelector('input[name="rating"]:checked');return x?Number(x.value):null}
 function resetItem(){
- $("generateRetry").hidden=true;
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
- $("save").textContent="Save item response";
+ $("save").textContent="Save item response";$("generationRetry").hidden=true;
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0,policiesViewed:[],selectedTrip:null,availabilityChecked:false,pickupDetailsChecked:false,libraryDecision:null,registrationDecision:null,basketInspected:false,formSubmitted:false,selectedPickup:""};taskFinished=false;
- $("taskDone").disabled=!activeTrial;$("taskUI").replaceChildren();
- $("questionArea").hidden=true;$("timer").hidden=true;
- $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
+ $("taskDone").disabled=!activeTrial;$("taskDone").classList.remove("task-continue--ready");$("ratings").hidden=false;$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskProgressHint").textContent="As you complete the task actions, this button will become more prominent.";$("taskUI").replaceChildren();
+ $("questionArea").hidden=true;$("generationPanel").hidden=true;$("suggestionPanel").hidden=true;$("timer").hidden=true;
+ $("own").disabled=true;$("own").value="";$("finalText").value="";$("generationPanel").hidden=true;$("suggestionPanel").hidden=true;$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
  document.querySelectorAll("[data-outcome]").forEach(x=>{x.checked=false});
 }
@@ -121,8 +119,19 @@ function evaluateTaskProgress(){
  if(activeItem?.taskType==="form"){achieved=Boolean(taskState.formSubmitted);criteria="submitted the form successfully with a listed pickup location";result_state.selected_pickup=taskState.selectedPickup||null;result_state.form_submitted=Boolean(taskState.formSubmitted);result_state.validation_error_observed=actions.includes("validation_error");}
  return {goal_criteria:criteria,goal_achieved:achieved,goal_status:achieved?"observed_achieved":"not_observed",result_state};
 }
+function updateTaskContinueState(){
+ if(taskFinished||!activeTrial)return;
+ const achieved=evaluateTaskProgress().goal_achieved;
+ $("taskDone").classList.toggle("task-continue--ready",achieved);
+ $("taskProgressHint").textContent=achieved
+  ? "The task completion criteria are met. Continue to rating when ready."
+  : "As you complete the task actions, this button will become more prominent.";
+}
 async function recordTaskAction(action,extra={}){
- const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
+ const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};
+ taskEvents.push(event);
+ updateTaskContinueState();
+ await logEvent("task_action",event);
 }
 function renderItem(){
  if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskUI").replaceChildren();resetItem();return}
@@ -240,9 +249,9 @@ function restoreReviewResponse(response){
  document.querySelectorAll('input[name="rating"]').forEach(el=>{
   el.checked=Number(el.value)===initialRating;el.disabled=false;
  });
- $("questionArea").hidden=false;
+ $("questionArea").hidden=false;$("ratings").hidden=false;$("generationPanel").hidden=true;$("suggestionPanel").hidden=false;
  $("own").value=preDisplayText;$("own").disabled=false;
- $("timer").hidden=true;$("generateRetry").hidden=true;
+ $("timer").hidden=true;$("generationRetry").hidden=true;
  const wrap=$("suggestions");wrap.replaceChildren();wrap.hidden=false;
  appendReviewSectionHeading(wrap);
  candidates.forEach((text,i)=>{
@@ -306,7 +315,6 @@ async function leaveCurrentTaskIfNeeded(targetPosition){
  if(!confirmed)return false;
  await logEvent("trial_navigation_abandoned",{from_position:viewingPosition,to_position:targetPosition,task_finished:taskFinished,rating_started:trialStarted!==null,relative_ms:elapsed()});
  if(timerHandle!==null){clearInterval(timerHandle);timerHandle=null}
- if(speculativeGenerationId)await cancelSpeculativeGeneration();
  return true;
 }
 async function navigateToPosition(targetPosition){
@@ -364,7 +372,12 @@ $("taskUI").addEventListener("click",async(event)=>{
 });
 $("taskUI").addEventListener("change",async(event)=>{if(event.target.id==="pickupSelect"&&!taskFinished){taskState.selectedPickup=event.target.value||"";await recordTaskAction("select_pickup_location",{selected_value:event.target.value||"none"});}});
 $("taskDone").addEventListener("click",async()=>{
- if(taskFinished)return;taskFinished=true;$("taskDone").disabled=true;$("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
+ if(taskFinished)return;
+ taskFinished=true;
+ $("taskDone").disabled=true;
+ $("taskDone").classList.remove("task-continue--ready");
+ $("taskDone").textContent="Task completed ✓";
+ $("taskUI").querySelectorAll("button,select").forEach(el=>el.disabled=true);
  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=false);
  const summary=describeTaskEvents(),progress=evaluateTaskProgress();
  await logEvent("task_completed",{task_type:activeItem.taskType,actions:taskEvents,behavior_summary:summary,participant_advanced:true,...progress,relative_ms:Math.round(performance.now()-taskStarted)});
@@ -387,110 +400,108 @@ function elapsed(){return trialStarted===null?0:Math.round(performance.now()-tri
 function showCandidates(){
  const wrap=$("suggestions");wrap.replaceChildren();
  const h=document.createElement("h3");h.textContent="Optional rationale suggestions";wrap.append(h);
- $("suggestions").hidden=false;
  candidates.forEach((text,i)=>{
   const d=document.createElement("div");d.className="candidate";
   const label=document.createElement("label"),check=document.createElement("input");check.type="checkbox";check.id="candidate-"+i;
   check.addEventListener("change",()=>logEvent(check.checked?"candidate_selected":"candidate_deselected",{candidate_id:"C"+(i+1),candidate_text:text,relative_ms:elapsed()}));
   label.append(check,document.createTextNode(" "+text));d.append(label);wrap.append(d);
  });
- shownAt=performance.now();preDisplayText=$("own").value;
- $("own").disabled=true;$("finalText").value=preDisplayText;$("finalArea").hidden=false;
+ $("suggestions").hidden=false;
+ shownAt=performance.now();
+ $("finalText").value=preDisplayText;
+ $("finalArea").hidden=false;
  announce("Three optional rationale suggestions are now available.");
- logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
+ void logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
 }
-function generationRequest(selfInput,generationId=null,speculative=false){
+function generationRequest(selfInput,requestId){
  return {
   participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,
   item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",
-  task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:selfInput,speculative,
-  ...(generationId?{generation_id:generationId}:{})
+  task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:selfInput,generation_id:requestId,speculative:false
  };
 }
+let guidedReflectionActive=false;
+function setParticipantPhase(phase){
+ $("questionArea").hidden=phase!=="rating"&&phase!=="reflection";
+ $("ratings").hidden=phase!=="rating";
+ $("generationPanel").hidden=phase!=="loading";
+ $("suggestionPanel").hidden=phase!=="suggestions";
+ $("timer").hidden=phase!=="reflection"||!guidedReflectionActive;
+ $("own").disabled=phase!=="reflection";
+ if(phase==="rating")$("title").focus();
+ if(phase==="reflection")$("own").focus();
+ if(phase==="loading")$("generationHeading").focus();
+ if(phase==="suggestions")$("finalText").focus();
+}
 function showGenerationFailure(error){
- trialBusy=false;$("own").disabled=false;
- $("status").textContent="Generation failed. This attempt must be flagged and not silently treated as a complete trial.";
- $("timer").textContent="Generation failed. You may retry for software testing, but record the failure.";
- announce("Suggestion generation failed. Retry is available for development testing.");
+ trialBusy=false;
+ $("generationHeading").textContent="We could not generate suggestions";
+ $("generationMessage").textContent="Your rating and explanation have been preserved. You can retry generation or continue without suggestions.";
+ $("generationError").textContent=String(error).slice(0,300);
+ $("generationError").hidden=false;
+ $("generationRetry").hidden=false;
+ $("generationContinueWithout").hidden=false;
+ $("generationSpinner").hidden=true;
  $("status").className="notice transition-notice notice--error";
- $("generateRetry").hidden=false;
+ $("status").textContent="Generation failed. Your response has not been discarded.";
+ announce("Suggestion generation failed. Your explanation is preserved.");
  void logEvent("generation_failed",{message:String(error).slice(0,300),relative_ms:elapsed()});
+ setParticipantPhase("loading");
 }
 async function displayGeneratedSuggestions(data){
- generationMs=data.generation_ms;candidates=data.rationales;showCandidates();
- $("timer").textContent="Suggestions are optional. You may select any that help, edit the final explanation, or leave the final rationale empty.";
+ generationMs=data.generation_ms;
+ candidates=Array.isArray(data.rationales)?data.rationales:[];
+ if(candidates.length!==3)throw new Error("The generator did not return exactly three suggestions.");
+ $("generationSpinner").hidden=true;
+ $("generationError").hidden=true;
+ $("generationContinueWithout").hidden=true;
+ $("generationRetry").hidden=true;
+ $("generationHeading").textContent="Your AI-generated rationales";
+ $("generationMessage").textContent="Review the suggestions and continue writing your explanation below. Your original text is preserved.";
+ showCandidates();
+ $("status").textContent=data.generator&&data.generator.provider==="mock"
+  ?"MOCK OUTPUT: development testing only. Do not use these responses as study data.":"";
+ if(data.generator&&data.generator.provider==="mock")$("status").className="notice transition-notice notice--warning";
  await logEvent("generation_completed",{generation_ms:generationMs,generator:data.generator,model_input_length:modelInputText.length,relative_ms:elapsed()});
- if(data.generator&&data.generator.provider==="mock"){
-  $("status").className="notice transition-notice notice--warning";
-  $("status").textContent="MOCK OUTPUT: development testing only. Do not use these responses as study data.";
- }
+ await logEvent("post_generation_editing_available",{original_explanation_length:preDisplayText.length,relative_ms:elapsed()});
+ setParticipantPhase("suggestions");
+ trialBusy=false;
 }
-function cancelSpeculativeGeneration(){
- if(!speculativeGenerationId||speculativeInvalidated||speculativeFinalizeStarted)return speculativeCancelPromise;
- speculativeInvalidated=true;speculativeData=null;
- if(generationAbortController)generationAbortController.abort();
- const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
- speculativeCancelPromise=fetch("/api/generate/cancel",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)})
-  .then(response=>{if(!response.ok)throw new Error("Could not cancel speculative generation.");return response.json()})
-  .catch(error=>{console.error("speculative generation cancellation failed",error);});
- return speculativeCancelPromise;
-}
-function startSpeculativeGeneration(){
- speculativeGenerationId=crypto.randomUUID();
- generationAbortController=new AbortController();
- const controller=generationAbortController,generationId=speculativeGenerationId;
- fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest("",generationId,true)),signal:controller.signal})
-  .then(async response=>{if(!response.ok)throw new Error("Speculative generation failed with HTTP "+response.status);return response.json()})
-  .then(async data=>{
-   if(speculativeInvalidated||generationId!==speculativeGenerationId)return;
-   speculativeData=data;
-   await finalizeSpeculativeGeneration();
-  })
-  .catch(error=>{
-   if(speculativeInvalidated||controller.signal.aborted)return;
-   speculativeError=error;
-   if(intervalElapsed&&!participantStartedWriting)showGenerationFailure(error);
-  });
-}
-async function finalizeSpeculativeGeneration(){
- if(!intervalElapsed||participantStartedWriting||speculativeInvalidated||speculativeFinalizeStarted||!speculativeData)return;
- speculativeFinalizeStarted=true;trialBusy=true;
- // Disable synchronously to prevent typing racing with acceptance/display.
- $("own").disabled=true;modelInputText=$("own").value;
- $("generateRetry").hidden=true;$("status").className="notice transition-notice";$("status").textContent="";
- $("timer").textContent="Preparing optional suggestions...";
- await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
- try{
-  const payload={participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,generation_id:speculativeGenerationId};
-  const response=await fetch("/api/generate/commit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  if(!response.ok)throw new Error("Could not commit speculative generation.");
-  const data=await response.json();
-  speculativeData=null;speculativeGenerationId=null;generationAbortController=null;
-  await displayGeneratedSuggestions(data);
- }catch(error){showGenerationFailure(error)}
- finally{trialBusy=false;speculativeFinalizeStarted=false}
-}
-async function requestGeneration(){
+async function runGeneration(){
  if(trialSaved||!initialRating||trialBusy)return;
- $("generateRetry").hidden=true;$("status").className="notice transition-notice";$("status").textContent="";
- trialBusy=true;$("timer").textContent="Generating optional suggestions...";
- announce("The 15-second interval is complete. Generating optional suggestions.");
- generationStartedAt=performance.now();modelInputText=$("own").value;
- await logEvent("model_input_snapshot",{self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
+ trialBusy=true;
+ $("generationSpinner").hidden=false;
+ $("generationError").hidden=true;
+ $("generationContinueWithout").hidden=true;
+ $("generationRetry").hidden=true;
+ $("generationHeading").textContent="Generating your rationales";
+ $("generationMessage").textContent="Your rating and explanation have been submitted. Please wait while the AI prepares optional suggestions.";
+ $("status").textContent="";
+ setParticipantPhase("loading");
+ generationStartedAt=performance.now();
+ const requestId=crypto.randomUUID();
+ const timeoutController=new AbortController();
+ const timeout=setTimeout(()=>timeoutController.abort(),90000);
  try{
-  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(generationRequest(modelInputText))});
-  if(!res.ok)throw new Error("Generation failed with HTTP "+res.status);
+  await logEvent("generation_started",{request_id:requestId,rating:initialRating,explanation_length:modelInputText.length,relative_ms:elapsed()});
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json","X-Generation-Request-Id":requestId},body:JSON.stringify(generationRequest(modelInputText,requestId)),signal:timeoutController.signal});
+  if(!res.ok){let detail="HTTP "+res.status;try{detail=(await res.json()).detail||detail}catch{}throw new Error(detail);}
   const data=await res.json();
+  if(timeoutController.signal.aborted)throw new Error("Generation timed out.");
   await displayGeneratedSuggestions(data);
- }catch(error){showGenerationFailure(error)}
- finally{trialBusy=false}
+ }catch(error){
+  showGenerationFailure(timeoutController.signal.aborted?new Error("Generation timed out after 90 seconds."):error);
+ }finally{clearTimeout(timeout);trialBusy=false;}
 }
 async function completeReflectionInterval(guided,waitStart){
  reflectionWaitMs=Math.round(performance.now()-waitStart);
- await logEvent("reflection_interval_completed",{required_seconds:15,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean($("own").value.trim()),relative_ms:elapsed()});
- if(participantStartedWriting){await speculativeCancelPromise;await requestGeneration()}
- else if(speculativeError){showGenerationFailure(speculativeError)}
- else{await finalizeSpeculativeGeneration()}
+ intervalElapsed=true;
+ modelInputText=$("own").value;
+ preDisplayText=modelInputText;
+ $("own").disabled=true;
+ await logEvent("reflection_interval_completed",{required_seconds:15,actual_wait_ms:reflectionWaitMs,guided_reflection:guided,initial_text_present:Boolean(modelInputText.trim()),explanation_length:modelInputText.length,relative_ms:elapsed()});
+ await logEvent("model_input_snapshot",{rating:initialRating,self_input_to_model:modelInputText,self_input_length:modelInputText.length,relative_ms:elapsed()});
+ void runGeneration();
 }
 async function beginTrial(n){
  if(!sessionStarted||!activeTrial||!taskFinished)return;
@@ -502,57 +513,64 @@ async function beginTrial(n){
   }
   return;
  }
- if(trialStarted!==null){
-  if(intervalElapsed||shownAt!==null||trialBusy||trialSaved||n===initialRating)return;
-  const previous=initialRating;initialRating=n;
-  void logEvent("rating_corrected",{previous_rating:previous,corrected_rating:n,relative_ms:elapsed()});
-  await cancelSpeculativeGeneration();
-  if(!participantStartedWriting){
-   speculativeInvalidated=false;speculativeData=null;speculativeError=null;
-   speculativeGenerationId=null;generationAbortController=null;speculativeCancelPromise=Promise.resolve();
-   startSpeculativeGeneration();
-  }
-  $("timer").textContent="Rating updated. Your original 15-second interval continues.";
-  announce("Rating updated. The reflection interval has not been restarted.");
-  return;
- }
- if(trialBusy||trialSaved)return;
- if(!sessionStarted||!activeTrial||!taskFinished){$("status").textContent="Start a session and finish the assigned task first.";return}
+ if(trialStarted!==null||trialBusy||trialSaved)return;
  $("transitionNotice").hidden=true;
  initialRating=n;trialStarted=performance.now();
- document.querySelectorAll('input[name="rating"]').forEach(x=>{x.disabled=false;x.checked=Number(x.value)===n});
- $("own").disabled=false;
- const required=15,guided=CONDITION_INFO[activeTrial.condition_code].guided_reflection,waitStart=performance.now();
- reflectionWaitMs=required*1000;participantStartedWriting=false;speculativeInvalidated=false;intervalElapsed=false;speculativeFinalizeStarted=false;
- speculativeData=null;speculativeError=null;speculativeGenerationId=null;generationAbortController=null;speculativeCancelPromise=Promise.resolve();
- const cueText=guided
-  ? "Reflection prompt: consider which actions or information influenced your rating. You may write your optional explanation during this interval."
-  : "Please wait for the same interval. You may write your optional explanation; the interface does not prompt reflection on why you gave the rating.";
- $("timer").textContent=cueText+" Time remaining: "+required+" seconds.";
- announce("The 15-second writing and thinking interval has started.");
- void logEvent("rating_submitted",{rating:n,relative_ms:0});
- void logEvent("reflection_interval_started",{required_seconds:required,guided_reflection:guided,relative_ms:elapsed()});
- startSpeculativeGeneration();
- let remaining=required;
+ document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=Number(x.value)===n;x.disabled=true});
+ guidedReflectionActive=Boolean(CONDITION_INFO[activeTrial.condition_code]?.guided_reflection);
+ const waitStart=performance.now();
+ reflectionWaitMs=15000;participantStartedWriting=false;intervalElapsed=false;
+ modelInputText="";preDisplayText="";candidates=[];shownAt=null;generationMs=0;firstCharacterAt=null;
+ $("own").value="";$("own").disabled=false;
+ $("finalText").value="";
+ $("suggestions").replaceChildren();$("suggestions").hidden=true;
+ $("finalArea").hidden=true;
+ $("generationPanel").hidden=true;$("suggestionPanel").hidden=true;
+ $("timer").hidden=!guidedReflectionActive;
+ const cueText="Reflection prompt: consider which actions or information influenced your rating. You may write your optional explanation during this interval.";
+ $("timer").textContent=guidedReflectionActive?cueText+" Time remaining: 15 seconds.":"";
+ $("ratingSectionLabel").textContent="Reflection";
+ $("reflectionIntro").textContent="You selected "+ratingLabel(n)+". Your explanation is optional.";
+ setParticipantPhase("reflection");
+ announce(guidedReflectionActive?"The 15-second guided reflection interval has started.":"The reflection interval has started.");
+ await logEvent("rating_submitted",{rating:n,relative_ms:0});
+ await logEvent("reflection_interval_started",{required_seconds:15,guided_reflection:guidedReflectionActive,relative_ms:elapsed()});
+ let remaining=15;
  timerHandle=setInterval(()=>{
   remaining--;
-  if(remaining>0){$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";return}
-  clearInterval(timerHandle);timerHandle=null;intervalElapsed=true;
-  document.querySelectorAll('input[name="rating"]').forEach(x=>x.disabled=true);
-  void completeReflectionInterval(guided,waitStart);
+  if(guidedReflectionActive&&remaining>0)$("timer").textContent=cueText+" Time remaining: "+remaining+" seconds.";
+  if(remaining<=0){
+   clearInterval(timerHandle);timerHandle=null;
+   void completeReflectionInterval(guidedReflectionActive,waitStart);
+  }
  },1000);
 }
 $("own").addEventListener("input",()=>{
- if(trialStarted===null||$("own").value.length===0)return;
- if(firstCharacterAt===null){
+ if(trialStarted===null||intervalElapsed||$("own").disabled)return;
+ if($("own").value.length>0&&firstCharacterAt===null){
   firstCharacterAt=performance.now();
   void logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
  }
- if(!participantStartedWriting){
-  participantStartedWriting=true;
-  cancelSpeculativeGeneration();
-  if(intervalElapsed){void (async()=>{await speculativeCancelPromise;await requestGeneration()})()}
- }
+});
+$("generationRetry").addEventListener("click",()=>{
+ if(!trialBusy&&!trialSaved)void runGeneration();
+});
+$("generationContinueWithout").addEventListener("click",()=>{
+ if(trialBusy)return;
+ $("generationError").hidden=true;
+ $("generationRetry").hidden=true;
+ $("generationContinueWithout").hidden=true;
+ candidates=[];
+ shownAt=performance.now();
+ $("suggestions").replaceChildren();
+ const note=document.createElement("p");note.className="muted";
+ note.textContent="AI suggestions were not available for this attempt. You can still review and save your own explanation.";
+ $("suggestions").append(note);
+ $("suggestions").hidden=false;
+ $("finalText").value=preDisplayText;
+ $("finalArea").hidden=false;
+ setParticipantPhase("suggestions");
+ void logEvent("continued_without_suggestions",{relative_ms:elapsed()});
 });
 $("startSession").addEventListener("click",startOrResumeSession);
 $("save").addEventListener("click",async()=>{
@@ -573,7 +591,7 @@ $("save").addEventListener("click",async()=>{
  const payload={
   participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,
   item_text:activeItem.title,rating:initialRating,self_input_to_model:modelInputText,
-  pre_display_text:$("own").value,final_text:$("finalText").value,
+  pre_display_text:preDisplayText,final_text:$("finalText").value,
   selected_rationales:selected,not_selected_rationales:notSelected,outcome_ratings:outcomeRatings,
   time_to_first_character_ms:firstCharacterAt===null?(original.time_to_first_character_ms??null):Math.round(firstCharacterAt-trialStarted),
   reflection_wait_ms:reflectionWaitMs,generation_ms:generationMs,elapsed_ms:elapsed(),
@@ -633,7 +651,6 @@ $("returnSessionSummary").addEventListener("click",showSessionSummary);
 $("reviewResponses").addEventListener("click",()=>{
  if(sessionData&&sessionData.complete)showTrialAtPosition(sessionData.schedule.length-1);
 });
-$("generateRetry").addEventListener("click",async()=>{if(!trialBusy&&!trialSaved){await requestGeneration()}});
 resetItem();
 $("taskUI").replaceChildren();
 $("trialPanel").hidden=true;

@@ -21,7 +21,7 @@ def test_frontend_assets_are_external_and_served():
     assert js.status_code == 200
     assert "function showTransition" in js.text
     assert 'radio.setAttribute("aria-label",n+" - "+scale[n-1])' in js.text
-    assert "const required=15" in js.text
+    assert "let remaining=15" in js.text
 
 
 def test_frontend_keeps_study_mechanics_and_response_fields():
@@ -32,8 +32,8 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert "An explanation is optional." in page
     assert "A moment to reflect." in page
     assert "Rationalizer user-effects study prototype" in page
-    assert "const required=15" in js
-    assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
+    assert "let remaining=15" in js
+    assert "CONDITION_INFO[activeTrial.condition_code]?.guided_reflection" in js
     assert "pre_display_text:preDisplayText" in js
     assert 'final_text:$("finalText").value' in js
     assert "selected_rationales:selected" in js
@@ -55,19 +55,54 @@ def test_question_and_rating_are_presented_only_after_task_completion():
     assert 'id="questionArea" class="question-area" hidden' in page
     assert '$("questionArea").hidden=false;' in js
     assert '$("title").focus();' in js
-    assert "const required=15" in js
+    assert "let remaining=15" in js
 
 
-def test_speculative_generation_starts_at_rating_and_is_cancelled_on_typing():
+def test_rating_waits_15_seconds_then_generates_from_captured_rating_and_text():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationPanel"' in page
+    assert 'id="suggestionPanel"' in page
+    assert 'id="generationRetry"' in page
+    assert "guidedReflectionActive=Boolean(CONDITION_INFO[activeTrial.condition_code]?.guided_reflection)" in js
+    assert "void runGeneration();" in js
+    assert 'modelInputText=$("own").value;' in js
+    assert "self_input:selfInput,generation_id:requestId,speculative:false" in js
+    assert "startSpeculativeGeneration" not in js
+    assert "cancelSpeculativeGeneration" not in js
+    assert 'fetch("/api/generate/cancel"' not in js
+    assert 'fetch("/api/generate/commit"' not in js
+    assert 'await logEvent("model_input_snapshot"' in js
+    assert 'setParticipantPhase("loading")' in js
+    assert 'setParticipantPhase("suggestions")' in js
+    assert 'setParticipantPhase("reflection")' in js
+    assert 'pre_display_text:preDisplayText' in js
+    assert 'final_text:$("finalText").value' in js
+
+
+def test_neutral_condition_hides_countdown_and_guided_condition_shows_it():
     with TestClient(app) as client:
         js = client.get("/static/js/app.js").text
 
-    assert "startSpeculativeGeneration();" in js
-    assert 'generationRequest("",generationId,true)' in js
-    assert 'fetch("/api/generate/cancel"' in js
-    assert "participantStartedWriting=true;" in js
-    assert 'fetch("/api/generate/commit"' in js
-    assert "await requestGeneration()" in js
+    assert 'if(guidedReflectionActive&&remaining>0)' in js
+    assert '$("timer").hidden=!guidedReflectionActive;' in js
+    assert "guided_reflection" in js
+
+
+def test_loading_screen_preserves_explanation_and_offers_recovery():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationHeading"' in page
+    assert 'id="generationSpinner"' in page
+    assert 'id="generationContinueWithout"' in page
+    assert 'Your rating and explanation have been preserved.' in js
+    assert 'setTimeout(()=>timeoutController.abort(),90000)' in js
+    assert 'void runGeneration()' in js
+
 
 
 def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
@@ -116,8 +151,8 @@ def test_frontend_allows_rating_correction_and_previous_task_revision():
     assert 'id="previousTrial"' in page
     assert 'id="nextTrial"' in page
     assert 'id="reviewResponses"' in page
-    assert "rating_corrected" in js
-    assert "Rating updated. Your original 15-second interval continues." in js
+    assert "rating_submitted" in js
+    assert "The 15-second guided reflection interval has started." in js
     assert '"/api/response/revise"' in js
     assert "showTrialAtPosition" in js
     assert "Save response revision" in js
@@ -130,7 +165,7 @@ def test_revised_task_bank_records_state_and_objective_goal_separately_from_adva
 
     assert 'id="taskGoal"' not in page
     assert (
-        'id="taskDone" class="primary" type="button">Continue to rating</button>'
+        'id="taskDone" class="task-continue" type="button">Continue to rating</button>'
         in page
     )
     assert "Remove one soup" in js
@@ -197,3 +232,46 @@ def test_review_state_restores_library_and_registration_decisions():
         'if($("resendReveal"))$("resendReveal").hidden=registrationDecision!=="resend"'
         in js
     )
+
+
+def test_sequential_reflection_flow_has_no_speculative_generation_or_cancellation():
+    with TestClient(app) as client:
+        js = client.get("/static/js/app.js").text
+
+    assert "startSpeculativeGeneration" not in js
+    assert "cancelSpeculativeGeneration" not in js
+    assert "speculativeGenerationId" not in js
+    assert 'fetch("/api/generate/commit"' not in js
+    assert 'fetch("/api/generate/cancel"' not in js
+    assert "void runGeneration();" in js
+    assert 'modelInputText=$("own").value;' in js
+
+
+def test_generation_retry_and_continue_without_suggestions_are_wired():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationRetry"' in page
+    assert 'id="generationContinueWithout"' in page
+    assert '$("generationRetry").addEventListener("click"' in js
+    assert '$("generationContinueWithout").addEventListener("click"' in js
+    assert 'continued_without_suggestions' in js
+
+
+def test_task_continue_button_has_quiet_initial_and_completed_states():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+        css = client.get("/static/css/app.css").text
+
+    assert 'class="task-continue"' in page
+    assert "task-continue--ready" not in page
+    assert 'id="taskProgressHint"' in page
+    assert 'classList.remove("task-continue--ready")' in js
+    assert "function updateTaskContinueState()" in js
+    assert 'classList.toggle("task-continue--ready",achieved)' in js
+    assert "updateTaskContinueState();" in js
+    assert 'aria-live="polite"' in page
+    assert 'button.task-continue.task-continue--ready' in css
+    assert 'textContent="Task completed ✓"' in js

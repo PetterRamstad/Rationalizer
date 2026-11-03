@@ -494,6 +494,7 @@ async def api_generate(req: GenerateRequest):
             if condition.behavior_notes
             else None,
             "self_input_to_model": req.self_input,
+            "generation_id": req.generation_id,
             "prompt_template_version": "user-effects-0.6",
             "prompt_sha256": prompt_digest,
         }
