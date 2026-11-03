@@ -413,11 +413,11 @@ function showCandidates(){
  announce("Three optional rationale suggestions are now available.");
  void logEvent("suggestions_displayed",{candidate_count:candidates.length,pre_display_text:preDisplayText,pre_display_length:preDisplayText.length,relative_ms:elapsed()});
 }
-function generationRequest(selfInput){
+function generationRequest(selfInput,requestId){
  return {
   participant_code:$("pid").value.trim(),condition:activeTrial.condition_code,item_id:activeTrial.item_id,
   item_text:activeItem.title,rating:initialRating,scale_labels:"1 = strongly disagree; 7 = strongly agree",
-  task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:selfInput,speculative:false
+  task_context:activeItem.context,behavior_notes:describeTaskEvents(),self_input:selfInput,generation_id:requestId,speculative:false
  };
 }
 let guidedReflectionActive=false;
@@ -484,7 +484,7 @@ async function runGeneration(){
  const timeout=setTimeout(()=>timeoutController.abort(),90000);
  try{
   await logEvent("generation_started",{request_id:requestId,rating:initialRating,explanation_length:modelInputText.length,relative_ms:elapsed()});
-  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json","X-Generation-Request-Id":requestId},body:JSON.stringify(generationRequest(modelInputText)),signal:timeoutController.signal});
+  const res=await fetch("/api/generate",{method:"POST",headers:{"Content-Type":"application/json","X-Generation-Request-Id":requestId},body:JSON.stringify(generationRequest(modelInputText,requestId)),signal:timeoutController.signal});
   if(!res.ok){let detail="HTTP "+res.status;try{detail=(await res.json()).detail||detail}catch{}throw new Error(detail);}
   const data=await res.json();
   if(timeoutController.signal.aborted)throw new Error("Generation timed out.");
@@ -551,6 +551,26 @@ $("own").addEventListener("input",()=>{
   firstCharacterAt=performance.now();
   void logEvent("first_character_entered",{time_to_first_character_ms:Math.round(firstCharacterAt-trialStarted),relative_ms:elapsed()});
  }
+});
+$("generationRetry").addEventListener("click",()=>{
+ if(!trialBusy&&!trialSaved)void runGeneration();
+});
+$("generationContinueWithout").addEventListener("click",()=>{
+ if(trialBusy)return;
+ $("generationError").hidden=true;
+ $("generationRetry").hidden=true;
+ $("generationContinueWithout").hidden=true;
+ candidates=[];
+ shownAt=performance.now();
+ $("suggestions").replaceChildren();
+ const note=document.createElement("p");note.className="muted";
+ note.textContent="AI suggestions were not available for this attempt. You can still review and save your own explanation.";
+ $("suggestions").append(note);
+ $("suggestions").hidden=false;
+ $("finalText").value=preDisplayText;
+ $("finalArea").hidden=false;
+ setParticipantPhase("suggestions");
+ void logEvent("continued_without_suggestions",{relative_ms:elapsed()});
 });
 $("generationRetry").addEventListener("click",()=>{
  if(!trialBusy&&!trialSaved)void runGeneration();
