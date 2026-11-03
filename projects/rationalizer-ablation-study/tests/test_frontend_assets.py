@@ -130,7 +130,7 @@ def test_revised_task_bank_records_state_and_objective_goal_separately_from_adva
 
     assert 'id="taskGoal"' not in page
     assert (
-        'id="taskDone" class="primary" type="button">Continue to rating</button>'
+        'id="taskDone" class="task-continue" type="button">Continue to rating</button>'
         in page
     )
     assert "Remove one soup" in js
