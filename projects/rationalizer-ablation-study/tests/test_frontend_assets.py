@@ -31,7 +31,7 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
 
     assert "An explanation is optional." in page
     assert "A moment to reflect." in page
-    assert "Rationalizer user-effects study prototype" in page
+    assert "Rationalizer · Research study" in page
     assert "const required=15" in js
     assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
     assert "pre_display_text:preDisplayText" in js
@@ -78,7 +78,7 @@ def test_frontend_uses_editorial_visual_system_and_keeps_task_flow():
 
     assert "The thinking behind a rating." in page
     assert 'class="hero-art"' in page
-    assert "Local development · Synthetic data only" in page
+    assert "Participant study · Research session" in page
     assert "feTurbulence" in css
     assert "radial-gradient" in css
     assert ".site-footer" in css
@@ -95,7 +95,7 @@ def test_admin_page_and_assets_are_served_but_admin_data_requires_authentication
         participants = client.get("/api/admin/participants")
 
     assert page.status_code == 200
-    assert "Study overview." in page.text
+    assert "Rationalizer · Researcher dashboard" in page.text
     assert (
         "Participant answers, ratings and task completions are read-only" in page.text
     )
