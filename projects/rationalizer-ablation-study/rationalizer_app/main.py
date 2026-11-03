@@ -39,7 +39,7 @@ from .storage import (
     save_session_response,
 )
 
-app = FastAPI(title="Rationalizer User-Effects Ablation Study Prototype")
+app = FastAPI(title="Rationalizer User-Effects Ablation Study")
 STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
