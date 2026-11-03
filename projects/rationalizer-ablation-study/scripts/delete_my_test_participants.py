@@ -23,8 +23,7 @@ PROJECT_DIR = Path(__file__).resolve().parents[1]
 
 
 def resolve_db_path() -> Path:
-    # Match rationalizer_app.config: load .env, otherwise .env.example, without\n    # overriding any RATIONALIZER_DB already set in the shell.\n    env_file = PROJECT_DIR / ".env"\n    example_file = PROJECT_DIR / ".env.example"\n    if env_file.is_file():\n        load_dotenv(env_file, override=False)\n    elif example_file.is_file():\n        load_dotenv(example_file, override=False)\n\n    db_setting = os.environ.get("RATIONALIZER_DB") or "data/study.sqlite3"
-    path = Path(db_setting)
+    # Match rationalizer_app.config: load .env, otherwise .env.example, without\n    # overriding any RATIONALIZER_DB already set in the shell.\n    env_file = PROJECT_DIR / ".env"\n    example_file = PROJECT_DIR / ".env.example"\n    if env_file.is_file():\n        load_dotenv(env_file, override=False)\n    elif example_file.is_file():\n        load_dotenv(example_file, override=False)\n\n    path = Path(os.environ.get("RATIONALIZER_DB") or "data/study.sqlite3")
     if not path.is_absolute():
         path = PROJECT_DIR / path
     return path.resolve()
