@@ -1,4 +1,4 @@
-/* Editorial, textured design system for the Rationalizer prototype. */
+/* Editorial, textured design system for the Rationalizer research application. */
 :root {
   color-scheme: light;
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
@@ -81,8 +81,7 @@ h3 { margin: 0 0 14px; color: #232427; font-size: 1.2rem; font-weight: 620; lett
 .art-orbit { top: 12%; left: 45%; width: 38px; height: 38px; border: 1px solid rgba(255,255,255,.9); background: linear-gradient(135deg,rgba(255,255,255,.75),rgba(203,207,203,.55)); box-shadow: 0 5px 20px rgba(75,80,76,.11); }
 .notice { color: var(--muted); font-size: .9rem; }
 .notice strong { color: var(--ink); }
-.notice--development { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 18px 0 22px; border-bottom: 1px solid var(--line); color: #74736d; background: transparent; font-size: .84rem; }
-.notice--development strong { font-weight: 650; }
+
 .notice--info { border: 1px solid rgba(133,139,143,.2); color: #50565a; background: rgba(255,255,255,.58); }
 .notice--success { border: 1px solid rgba(34,102,75,.16); color: var(--success); background: var(--success-bg); }
 .notice--warning { border: 1px solid rgba(134,91,32,.2); color: var(--warning); background: var(--warning-bg); }
