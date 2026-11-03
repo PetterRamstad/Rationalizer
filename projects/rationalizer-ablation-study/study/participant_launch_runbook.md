@@ -2,12 +2,21 @@
 
 This runbook covers the local laptop workflow for the Rationalizer User-Effects Ablation Study. It is an operational checklist, not a substitute for the approved study protocol. The researcher has stated that participant contracts and official administrative work are complete; this document does not reopen those tasks.
 
+## Selected implementation configuration
+
+- Provider: Ollama.
+- Configured model tag: `llama3.2:3b`.
+- Session recovery: preserve saved progress and resume the same participant session.
+- Data: local SQLite at `data/study.sqlite3`; do not reset or overwrite participant records.
+- Study materials: researcher reports that supervisor-approved materials are final. Confirm the deployed item bank and wording match those materials during the local smoke test.
+- Analysis: keep the existing candidate analysis plan provisional until the supervisor's primary/sensitivity, incomplete-session, and missing-data decisions are documented.
+
 ## Before the first participant
 
-- [ ] Confirm the exact approved participant-facing materials and questionnaire are the versions displayed in the app.
-- [ ] Confirm the exact model tag and provider selected for the study. Do not use the mock provider for participant sessions.
+- [ ] Verify the deployed participant-facing materials and questionnaire match the supervisor-approved final versions.
+- [ ] Confirm Ollama is selected and `llama3.2:3b` is the exact installed model tag. Do not use the mock provider for participant sessions.
 - [ ] Confirm the application is bound to localhost and the laptop is not exposing the app to the local network.
-- [ ] Confirm the configured SQLite database path and make a backup before the first session.
+- [ ] Confirm the configured SQLite database path and make a backup before the first session. Preserve existing participant records.
 - [ ] Confirm the researcher dashboard login works and export access is available.
 - [ ] Complete one full five-trial synthetic session, including ratings, task actions, rationale generation, suggestion selection, final text, and end-of-session feedback.
 - [ ] Verify the synthetic participant appears in the dashboard and its events can be exported.
@@ -35,7 +44,7 @@ Edit `.env` and configure the selected local provider. For Ollama:
 RATIONALIZER_GENERATOR=ollama
 RATIONALIZER_DB=data/study.sqlite3
 OLLAMA_BASE_URL=http://127.0.0.1:11434
-OLLAMA_MODEL=exact-installed-model-tag
+OLLAMA_MODEL=llama3.2:3b
 ```
 
 Start Ollama and verify the exact model tag is installed:
