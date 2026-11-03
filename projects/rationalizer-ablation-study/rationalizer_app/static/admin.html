@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rationalizer · Admin</title>
+<title>Rationalizer · Researcher dashboard</title>
 <link rel="stylesheet" href="/static/css/app.css">
 </head>
 <body>
@@ -10,17 +10,17 @@
 <header class="app-header admin-header">
   <div class="brand-mark" aria-hidden="true">R</div>
   <div class="header-copy">
-    <p class="eyebrow">Rationalizer · Administration</p>
+    <p class="eyebrow">Rationalizer · Researcher dashboard</p>
     <h1>Study overview.</h1>
     <p class="lead">Review participant progress and the recorded event history. Participant answers, ratings and task completions are read-only here.</p>
   </div>
-  <div class="admin-chip">Read only<br><span>Reset test accounts only</span></div>
+  <div class="admin-chip">Researcher access<br><span>Participant records</span></div>
 </header>
 <p id="adminStatus" class="notice notice--info admin-status" role="status" aria-live="polite">Checking admin configuration…</p>
 <section id="adminLoginPanel" class="admin-login" hidden>
   <p class="eyebrow">Secure access</p>
-  <h2>Sign in to the admin view.</h2>
-  <p class="muted">Access is enabled only when admin credentials are configured in the local server environment. No default password is provided.</p>
+  <h2>Sign in to the researcher dashboard.</h2>
+  <p class="muted">Access is enabled only when researcher credentials are configured in the server environment. No default password is provided.</p>
   <form id="adminLoginForm">
     <label for="adminUsername">Username<input id="adminUsername" name="username" autocomplete="username" required maxlength="128"></label>
     <label for="adminPassword">Password<input id="adminPassword" name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
@@ -80,7 +80,7 @@
     <div id="auditRows" class="admin-event-list"></div>
   </section>
 </section>
-<footer class="site-footer"><span>Rationalizer · Admin</span><span>Local prototype · Keep bound to localhost</span></footer>
+<footer class="site-footer"><span>Rationalizer · Research</span><span>Researcher dashboard</span></footer>
 <script src="/static/js/admin.js" defer></script>
 </main>
 </body></html>
