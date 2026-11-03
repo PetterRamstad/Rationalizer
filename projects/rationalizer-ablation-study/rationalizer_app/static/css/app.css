@@ -474,3 +474,11 @@ button.task-continue.task-continue--ready {
   box-shadow: 0 6px 18px rgba(27,28,29,.14),inset 0 1px 0 rgba(255,255,255,.15);
 }
 .task-progress-hint[hidden] { display:none; }
+
+/* Separate reflection, generation, and AI feedback stages */
+.generation-panel,.suggestion-panel { min-width:0; padding:clamp(32px,5vw,58px); margin:40px 0; border:1px solid rgba(255,255,255,.9); border-radius:28px; background:linear-gradient(145deg,rgba(255,255,253,.94),rgba(243,243,238,.9)); box-shadow:var(--shadow),inset 0 1px 0 #fff; }
+.generation-panel h2,.suggestion-panel h2 { max-width:850px; margin-bottom:14px; }
+.generation-indicator { display:flex; align-items:center; gap:14px; padding:18px 0; color:var(--muted); }
+.spinner { width:24px; height:24px; border:3px solid rgba(40,42,44,.15); border-top-color:#292b2e; border-radius:50%; animation:rationalizer-spin .8s linear infinite; }
+@keyframes rationalizer-spin { to { transform:rotate(360deg); } }
+#generationError { margin:20px 0; padding:16px; border-radius:14px; }
