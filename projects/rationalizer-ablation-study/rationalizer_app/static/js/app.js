@@ -520,11 +520,20 @@ async function completeReflectionInterval(guided,waitStart){
  }else if(speculativeData){
   await finalizeSpeculativeGeneration();
  }else{
+  // The speculative request has not returned by the end of the fixed interval.
+  // Do not leave the participant waiting indefinitely: cancel/discard it and
+  // issue a normal generation request for the same rating and current input.
   $("own").disabled=true;
-  $("timer").textContent="The 15-second reflection interval has ended. Preparing optional suggestions…";
-  announce("The reflection interval has ended. Preparing optional suggestions.");
-  // The speculative request is still running. Its completion handler will
-  // commit and display the result, or expose the retry path on failure.
+  $("timer").textContent="The reflection interval has ended. Starting optional suggestions…";
+  announce("The reflection interval has ended. Starting optional suggestions.");
+  await cancelSpeculativeGeneration();
+  speculativeGenerationId=null;
+  generationAbortController=null;
+  speculativeData=null;
+  speculativeError=null;
+  speculativeInvalidated=false;
+  speculativeCancelPromise=Promise.resolve();
+  await requestGeneration();
  }
 }
 async function beginTrial(n){
