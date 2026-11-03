@@ -75,7 +75,7 @@ function resetItem(){
  candidates=[];trialStarted=null;initialRating=null;modelInputText="";preDisplayText="";generationStartedAt=null;firstCharacterAt=null;shownAt=null;reflectionWaitMs=0;generationMs=0;trialBusy=false;trialSaved=false;loadedReviewResponse=null;
  $("save").textContent="Save item response";
  taskStarted=performance.now();taskEvents=[];taskState={basketCount:0,policiesViewed:[],selectedTrip:null,availabilityChecked:false,pickupDetailsChecked:false,libraryDecision:null,registrationDecision:null,basketInspected:false,formSubmitted:false,selectedPickup:""};taskFinished=false;
- $("taskDone").disabled=!activeTrial;$("taskDone").classList.toggle("task-continue--ready",false);$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskUI").replaceChildren();
+ $("taskDone").disabled=!activeTrial;$("taskDone").classList.remove("task-continue--ready");$("taskDone").setAttribute("aria-describedby","taskProgressHint");$("taskProgressHint").textContent="As you complete the task actions, this button will become more prominent.";$("taskUI").replaceChildren();
  $("questionArea").hidden=true;$("timer").hidden=true;
  $("own").disabled=true;$("own").value="";$("finalText").value="";$("save").disabled=false;$("finalArea").hidden=true;$("suggestions").replaceChildren();$("suggestions").hidden=true;$("timer").textContent=activeTrial?"Complete the short task, then select a rating.":"Start or resume a session first.";
  $("status").textContent="";$("status").className="notice transition-notice";document.querySelectorAll('input[name="rating"]').forEach(x=>{x.checked=false;x.disabled=true});
@@ -121,8 +121,19 @@ function evaluateTaskProgress(){
  if(activeItem?.taskType==="form"){achieved=Boolean(taskState.formSubmitted);criteria="submitted the form successfully with a listed pickup location";result_state.selected_pickup=taskState.selectedPickup||null;result_state.form_submitted=Boolean(taskState.formSubmitted);result_state.validation_error_observed=actions.includes("validation_error");}
  return {goal_criteria:criteria,goal_achieved:achieved,goal_status:achieved?"observed_achieved":"not_observed",result_state};
 }
+function updateTaskContinueState(){
+ if(taskFinished||!activeTrial)return;
+ const achieved=evaluateTaskProgress().goal_achieved;
+ $("taskDone").classList.toggle("task-continue--ready",achieved);
+ $("taskProgressHint").textContent=achieved
+  ? "The task completion criteria are met. Continue to rating when ready."
+  : "As you complete the task actions, this button will become more prominent.";
+}
 async function recordTaskAction(action,extra={}){
- const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};taskEvents.push(event);await logEvent("task_action",event);
+ const event={action,relative_ms:taskStarted===null?null:Math.round(performance.now()-taskStarted),...extra};
+ taskEvents.push(event);
+ updateTaskContinueState();
+ await logEvent("task_action",event);
 }
 function renderItem(){
  if(!activeTrial){activeItem=null;$("title").textContent="No active trial";$("scenario").textContent="Start or resume the session to load its assigned trial.";$("taskInstruction").textContent="";$("taskUI").replaceChildren();resetItem();return}
