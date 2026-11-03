@@ -197,3 +197,26 @@ def test_review_state_restores_library_and_registration_decisions():
         'if($("resendReveal"))$("resendReveal").hidden=registrationDecision!=="resend"'
         in js
     )
+
+
+def test_speculative_generation_finishing_after_reflection_interval_is_committed():
+    with TestClient(app) as client:
+        js = client.get("/static/js/app.js").text
+
+    assert "if(intervalElapsed&&!participantStartedWriting)void finalizeSpeculativeGeneration();" in js
+    assert "else if(speculativeData)" in js
+    assert "Preparing optional suggestions" in js
+
+
+def test_task_continue_button_has_quiet_initial_and_completed_states():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+        css = client.get("/static/css/app.css").text
+
+    assert 'class="task-continue"' in page
+    assert "task-continue--ready" not in page
+    assert 'id="taskProgressHint"' in page
+    assert 'classList.remove("task-continue--ready")' in js
+    assert 'button.task-continue.task-continue--ready' in css
+    assert 'textContent="Task completed ✓"' in js
