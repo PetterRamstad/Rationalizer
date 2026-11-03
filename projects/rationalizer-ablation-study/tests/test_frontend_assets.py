@@ -234,13 +234,29 @@ def test_review_state_restores_library_and_registration_decisions():
     )
 
 
-def test_speculative_generation_finishing_after_reflection_interval_is_committed():
+def test_sequential_reflection_flow_has_no_speculative_generation_or_cancellation():
     with TestClient(app) as client:
         js = client.get("/static/js/app.js").text
 
-    assert "if(intervalElapsed&&!participantStartedWriting)void finalizeSpeculativeGeneration();" in js
-    assert "else if(speculativeData)" in js
-    assert "Preparing optional suggestions" in js
+    assert "startSpeculativeGeneration" not in js
+    assert "cancelSpeculativeGeneration" not in js
+    assert "speculativeGenerationId" not in js
+    assert 'fetch("/api/generate/commit"' not in js
+    assert 'fetch("/api/generate/cancel"' not in js
+    assert "void runGeneration();" in js
+    assert 'modelInputText=$("own").value;' in js
+
+
+def test_generation_retry_and_continue_without_suggestions_are_wired():
+    with TestClient(app) as client:
+        page = client.get("/").text
+        js = client.get("/static/js/app.js").text
+
+    assert 'id="generationRetry"' in page
+    assert 'id="generationContinueWithout"' in page
+    assert '$("generationRetry").addEventListener("click"' in js
+    assert '$("generationContinueWithout").addEventListener("click"' in js
+    assert 'continued_without_suggestions' in js
 
 
 def test_task_continue_button_has_quiet_initial_and_completed_states():
