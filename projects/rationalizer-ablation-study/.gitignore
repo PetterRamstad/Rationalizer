@@ -7,3 +7,6 @@ data/
 exports/
 *.csv.tmp
 rationalizer_ablation_study.egg-info*
+# Participant key and event exports stay outside Git
+participant_codes*.csv
+study_events*.csv
