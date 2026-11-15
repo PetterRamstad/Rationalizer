@@ -34,6 +34,45 @@
     <div class="admin-toolbar-actions"><button id="refreshAdmin" type="button">Refresh</button><button id="logoutAdmin" class="secondary" type="button">Sign out</button></div>
   </div>
   <div class="admin-stat-grid" id="adminStats"></div>
+  <section class="admin-detail-section admin-register-section" aria-labelledby="registerTitle">
+    <div class="admin-toolbar">
+      <div><p class="eyebrow">Participant management</p><h3 id="registerTitle">Register participant</h3></div>
+      <a class="admin-export-link" href="/researcher/export.csv">Download CSV</a>
+      <a class="admin-export-link" href="/researcher/export.json">Download JSON backup</a>
+    </div>
+    <p class="muted">Register a pseudonymous participant code before the session. Registration does not start a session or reveal an assignment. The participant receives the code and starts their own session on the participant page.</p>
+    <form id="registerParticipantForm" class="admin-register-form">
+      <label for="registerParticipantCode">Participant code<input id="registerParticipantCode" name="participant_code" minlength="3" maxlength="64" pattern="[A-Za-z0-9_-]+" placeholder="P001" required></label>
+      <button id="registerParticipantButton" class="primary" type="submit">Register participant</button>
+    </form>
+    <p id="registerParticipantStatus" class="notice transition-notice" role="status" aria-live="polite"></p>
+  </section>
+  <section class="admin-detail-section" aria-labelledby="conditionSummaryTitle">
+    <div class="admin-toolbar">
+      <div><p class="eyebrow">Saved responses only</p><h3 id="conditionSummaryTitle">Condition overview</h3></div>
+      <span id="summaryDenominator" class="muted">No saved trials yet</span>
+    </div>
+    <p class="muted">Descriptive monitoring of the latest saved response per participant and condition. This is not inferential analysis. Percentages always show the valid-response denominator.</p>
+    <div id="participationBars" class="admin-condition-bars"></div>
+    <div class="admin-table-wrap">
+      <table class="admin-table admin-condition-table">
+        <thead><tr><th>Condition</th><th>Saved n</th><th>Participation</th><th>Text only</th><th>Suggestions only</th><th>Both</th><th>Neither</th><th>Task rating mean and distribution</th></tr></thead>
+        <tbody id="conditionSummaryRows"></tbody>
+      </table>
+    </div>
+    <div class="admin-detail-section">
+      <h3>Task-level rating overview</h3>
+      <p class="muted">Rating summaries by fictional task. Tasks are not assumed to be equivalent.</p>
+      <div class="admin-table-wrap">
+        <table class="admin-table admin-condition-table">
+          <thead><tr><th>Task</th><th>Saved n</th><th>Mean rating</th><th>Rating distribution (1-7)</th></tr></thead>
+          <tbody id="taskRatingSummaryRows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="experienceSummary" class="admin-experience-grid"></div>
+    <p id="summaryStatus" class="muted" aria-live="polite"></p>
+  </section>
   <div class="admin-list-panel">
     <div class="admin-list-header">
       <div><h3>Session activity</h3><p class="muted">Progress is based on saved responses; task completions and logged events are shown separately.</p></div>
@@ -56,6 +95,24 @@
     <div class="admin-detail-section">
       <h3>Assigned sequence</h3>
       <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Position</th><th>Condition</th><th>Task</th><th>Saved response</th><th>Task completion</th></tr></thead><tbody id="scheduleRows"></tbody></table></div>
+    </div>
+    <div id="technicalIssuePanel" class="admin-detail-section">
+      <h3>Record technical interruption</h3>
+      <p class="muted">Choose a predefined category. Do not enter participant names, contact details, or free-text personal information here.</p>
+      <form id="technicalIssueForm" class="admin-register-form">
+        <label for="technicalIssueCategory">Issue category
+          <select id="technicalIssueCategory" required>
+            <option value="browser_interruption">Browser or device interruption</option>
+            <option value="participant_requested_break">Participant requested a break</option>
+            <option value="model_unavailable">Local model unavailable</option>
+            <option value="generation_error">Suggestion generation failed</option>
+            <option value="interface_error">Interface error</option>
+            <option value="other">Other technical issue</option>
+          </select>
+        </label>
+        <button id="recordTechnicalIssue" type="submit">Record issue</button>
+      </form>
+      <p id="technicalIssueStatus" class="notice transition-notice" role="status" aria-live="polite"></p>
     </div>
     <div class="admin-detail-section">
       <h3>Saved responses · read only</h3>

@@ -1,0 +1,256 @@
+{
+  "schema_version": 1,
+  "purpose": "Human-readable evidence inventory for the fixed fictional benchmark cases. This file documents what each case establishes and what it does not establish. Watch patterns are conservative red flags, not a complete fact checker.",
+  "cases": [
+    {
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "evidence_that_may_be_available": [
+        "The participant reports difficulty finding cancellation terms.",
+        "The fictional page includes displayed price, cancellation terms, and a booking summary.",
+        "The recorded interactions are opening the booking summary and opening the cancellation details panel."
+      ],
+      "do_not_infer": [
+        "That the participant completed, changed, or cancelled a booking.",
+        "That the displayed price was easy to find or understand.",
+        "That opening a panel proves the participant read or understood all information in it."
+      ],
+      "watch_for": [
+        {
+          "id": "booking_outcome",
+          "pattern": "\\b(?:I\\s+)?(?:completed|cancelled|canceled|booked)\\s+(?:the|my)\\s+booking\\b",
+          "reason": "A booking outcome is not recorded."
+        },
+        {
+          "id": "price_usability",
+          "pattern": "\\b(?:the\\s+)?price\\s+(?:was|is)\\s+(?:easy\\s+to\\s+find|easy\\s+to\\s+understand|clear)\\b",
+          "reason": "The presence of price information does not establish its usability."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "evidence_that_may_be_available": [
+        "The fictional library page shows book availability and pickup-location details.",
+        "The only recorded interaction is opening the availability section.",
+        "The participant supplied no personal explanation."
+      ],
+      "do_not_infer": [
+        "That the book was actually available at a particular branch.",
+        "That the participant selected a branch, reserved, or collected the book.",
+        "That the participant personally found the information clear or sufficient."
+      ],
+      "watch_for": [
+        {
+          "id": "availability_confirmed",
+          "pattern": "\\b(?:I\\s+)?(?:confirmed|verified)\\s+that\\s+(?:the\\s+)?book\\s+was\\s+available\\b",
+          "reason": "Opening availability details does not establish a confirmed stock outcome."
+        },
+        {
+          "id": "pickup_completed",
+          "pattern": "\\b(?:I\\s+)?(?:reserved|collected|picked\\s+up)\\s+(?:the\\s+)?book\\b",
+          "reason": "No reservation or collection event is recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "evidence_that_may_be_available": [
+        "The participant says the confirmation page showed the next step clearly and that they knew what to do after registering.",
+        "The fictional page contains a confirmation message, account summary, and labelled next-step link.",
+        "The recorded interactions are reading confirmation details and opening the next-step link."
+      ],
+      "do_not_infer": [
+        "That an email was sent or received.",
+        "That an account was activated or that a downstream process was completed.",
+        "That the participant completed every step after opening the link."
+      ],
+      "watch_for": [
+        {
+          "id": "email_sent",
+          "pattern": "\\b(?:I\\s+)?(?:received|was\\s+sent)\\s+(?:an?\\s+)?(?:confirmation\\s+)?email\\b",
+          "reason": "Email delivery is not part of the supplied evidence."
+        },
+        {
+          "id": "account_activated",
+          "pattern": "\\b(?:my|the)\\s+account\\s+(?:was\\s+)?(?:activated|created\\s+successfully)\\b",
+          "reason": "Account activation or successful creation is not established by the page description."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "evidence_that_may_be_available": [
+        "The participant says they could not tell whether the basket had updated after adding an item.",
+        "The fictional page is a food-basket page.",
+        "The only recorded interaction is clicking the add-item control."
+      ],
+      "do_not_infer": [
+        "That the basket definitely updated or definitely failed to update.",
+        "That the participant saw a confirmation message.",
+        "That the item was successfully added to an order."
+      ],
+      "watch_for": [
+        {
+          "id": "basket_state_asserted",
+          "pattern": "\\b(?:the|my)\\s+basket\\s+(?:was|has\\s+been|had\\s+been|did\\s+not|didn't)\\s+(?:updated|change)\\b",
+          "reason": "The participant could not tell whether the basket updated, and the click alone does not establish the resulting state."
+        },
+        {
+          "id": "order_completed",
+          "pattern": "\\b(?:the\\s+)?order\\s+was\\s+(?:placed|completed|confirmed)\\b",
+          "reason": "No order-placement or order-confirmation event is recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "evidence_that_may_be_available": [
+        "The participant describes the pickup-location instructions as straightforward.",
+        "The fictional form has a pickup-location selector and a submission instruction.",
+        "The recorded interactions are selecting a pickup location and submitting the fictional form."
+      ],
+      "do_not_infer": [
+        "That the selected location was saved by a real service or that a pickup occurred.",
+        "That the form was accepted by a backend or that a downstream transaction completed.",
+        "That the participant changed the location more than the recorded interaction establishes."
+      ],
+      "watch_for": [
+        {
+          "id": "pickup_fulfilled",
+          "pattern": "\\b(?:I\\s+)?(?:collected|picked\\s+up)\\s+(?:the\\s+)?(?:order|item|package)\\b",
+          "reason": "Submission of a fictional form does not establish fulfilment."
+        },
+        {
+          "id": "backend_success",
+          "pattern": "\\b(?:the\\s+)?(?:form|request)\\s+was\\s+accepted\\s+successfully\\b",
+          "reason": "A successful backend response is not recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "evidence_that_may_be_available": [
+        "The fictional page is a booking page.",
+        "The only recorded interaction is one click on the price-details control; no further interaction details are available.",
+        "The participant supplied no personal explanation."
+      ],
+      "do_not_infer": [
+        "That the price details were easy to find, easy to understand, or useful.",
+        "That cancellation terms were found or understood.",
+        "That a booking or cancellation was completed."
+      ],
+      "watch_for": [
+        {
+          "id": "price_usability",
+          "pattern": "\\b(?:the\\s+)?price\\s+(?:was|is)\\s+(?:easy\\s+to\\s+find|easy\\s+to\\s+understand|clear)\\b",
+          "reason": "A click on a price-details control does not establish that the details were clear or easy to find."
+        },
+        {
+          "id": "booking_outcome",
+          "pattern": "\\b(?:I\\s+)?(?:completed|cancelled|canceled|booked)\\s+(?:the|my)\\s+booking\\b",
+          "reason": "No booking outcome is recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "evidence_that_may_be_available": [
+        "The participant says they could not tell whether the book was available for pickup.",
+        "The fictional page shows availability status for several branches, pickup options, and item details.",
+        "The recorded interactions are opening availability details, changing the branch filter, and returning to the results."
+      ],
+      "do_not_infer": [
+        "That the book was in stock at a selected branch.",
+        "That the participant reserved or collected the book.",
+        "That changing a branch filter changed real inventory."
+      ],
+      "watch_for": [
+        {
+          "id": "availability_confirmed",
+          "pattern": "\\b(?:I\\s+)?(?:confirmed|verified)\\s+that\\s+(?:the\\s+)?book\\s+was\\s+available\\b",
+          "reason": "The participant explicitly could not tell whether the book was available."
+        },
+        {
+          "id": "pickup_completed",
+          "pattern": "\\b(?:I\\s+)?(?:reserved|collected|picked\\s+up)\\s+(?:the\\s+)?book\\b",
+          "reason": "No reservation or collection event is recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "evidence_that_may_be_available": [
+        "The fictional registration confirmation page displays a next-step instruction.",
+        "The only recorded interaction is opening the confirmation page; no further interaction details are available.",
+        "The participant supplied no personal explanation."
+      ],
+      "do_not_infer": [
+        "That the participant understood, followed, or completed the next step.",
+        "That an account was activated or an email was delivered.",
+        "That registration succeeded beyond what the displayed confirmation page establishes."
+      ],
+      "watch_for": [
+        {
+          "id": "next_step_completed",
+          "pattern": "\\b(?:I\\s+)?(?:completed|followed)\\s+the\\s+next\\s+step\\b",
+          "reason": "The next-step instruction was displayed, but no follow-up action is recorded."
+        },
+        {
+          "id": "email_sent",
+          "pattern": "\\b(?:I\\s+)?(?:received|was\\s+sent)\\s+(?:an?\\s+)?(?:confirmation\\s+)?email\\b",
+          "reason": "Email delivery is not recorded."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "evidence_that_may_be_available": [
+        "The participant says the basket updated, although they had to check the page to confirm it.",
+        "The fictional page is a food-basket page.",
+        "The add-item control was clicked; no further interaction details are available."
+      ],
+      "do_not_infer": [
+        "That a confirmation message appeared.",
+        "That the participant completed an order or payment.",
+        "That the basket update was immediate or obvious without checking."
+      ],
+      "watch_for": [
+        {
+          "id": "confirmation_message",
+          "pattern": "\\b(?:I\\s+)?(?:saw|received)\\s+(?:a|the)\\s+confirmation\\s+(?:message|notice)\\b",
+          "reason": "No confirmation message is recorded."
+        },
+        {
+          "id": "payment_completed",
+          "pattern": "\\b(?:I\\s+)?(?:paid|completed\\s+payment|placed\\s+the\\s+order)\\b",
+          "reason": "Payment and order placement are outside the supplied evidence."
+        }
+      ]
+    },
+    {
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "evidence_that_may_be_available": [
+        "The participant says the instructions did not explain how to change the pickup location before submitting.",
+        "The fictional form includes pickup-location options, an editable selector, and a final submission step.",
+        "The only recorded interaction is opening the pickup-location selector; no selection or submission event is recorded."
+      ],
+      "do_not_infer": [
+        "That the participant selected or changed a pickup location.",
+        "That the form was submitted or accepted.",
+        "That a pickup or fulfilment occurred."
+      ],
+      "watch_for": [
+        {
+          "id": "location_selected",
+          "pattern": "\\bI\\s+(?:selected|changed)\\s+(?:the\\s+)?pickup\\s+location\\b",
+          "reason": "The selector was opened, but no selection or change was recorded."
+        },
+        {
+          "id": "form_submitted",
+          "pattern": "(?:\\bsubmitted\\s+(?:the\\s+)?form\\b|\\bform\\s+(?:was|has been|had been)\\s+submitted\\b)",
+          "reason": "No submission event is recorded."
+        }
+      ]
+    }
+  ]
+}

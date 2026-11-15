@@ -411,3 +411,73 @@ button.secondary { border-color: var(--line); background: rgba(255,255,255,.65);
   border-color: #5279bd;
   background: #eef4ff;
 }
+
+
+/* Researcher registration and saved-response condition monitoring. */
+.admin-register-section { padding-top: 24px; }
+.admin-register-form { display: flex; align-items: end; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.admin-register-form label { display: grid; gap: 6px; width: min(100%,360px); color: var(--muted); font-size: .8rem; font-weight: 600; }
+.admin-register-form input { min-height: 44px; }
+.admin-export-link { color: #44484b; font-size: .82rem; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.admin-condition-bars { display: grid; gap: 12px; margin: 20px 0 28px; }
+.admin-condition-bar-row { display: grid; grid-template-columns: 48px minmax(80px,1fr) minmax(125px,170px); align-items: center; gap: 14px; }
+.admin-condition-bar-label { font-size: .82rem; font-weight: 700; }
+.admin-condition-bar-track { height: 12px; overflow: hidden; border-radius: 99px; background: rgba(37,39,41,.1); }
+.admin-condition-bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#607a86,#293d48); transition: width .25s ease; }
+.admin-condition-bar-value { color: var(--muted); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
+.admin-condition-table { min-width: 870px; }
+.admin-experience-grid { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; margin-top: 22px; }
+.admin-experience-grid .admin-stat { padding: 14px; }
+.admin-experience-grid .admin-stat-value { font-size: 1.35rem; }
+@media(max-width:850px) { .admin-experience-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+ .admin-register-form { align-items: stretch; flex-direction: column; }
+ .admin-register-form label { width: 100%; }
+ .admin-register-form button { width: 100%; }
+ .admin-condition-bar-row { grid-template-columns: 42px minmax(70px,1fr); gap: 9px; }
+ .admin-condition-bar-value { grid-column: 2; text-align: left; }
+ .admin-experience-grid { grid-template-columns: 1fr 1fr; }
+}
+
+.admin-pill--allocated { color: #355a70; background: #edf4f7; border-color: rgba(53,90,112,.2); }
+.admin-experience-grid h4 { grid-column: 1 / -1; margin: 14px 0 0; font-size: 1rem; letter-spacing: -.02em; }
+.admin-experience-grid .admin-table-wrap { grid-column: 1 / -1; }
+
+#technicalIssueForm select { min-height: 44px; }
+#technicalIssueStatus { margin-top: 8px; }
+
+
+/* Task progression: keep the next step quiet until the participant chooses it. */
+.task-progress-hint {
+  margin: 8px 0 10px;
+  color: var(--muted);
+  font-size: .82rem;
+}
+button.task-continue {
+  margin-top: 2px;
+  border: 1px solid var(--line-strong);
+  color: #66696c;
+  background: rgba(255,255,255,.42);
+  box-shadow: none;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+button.task-continue:hover:not(:disabled) {
+  background: rgba(255,255,255,.76);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+button.task-continue.task-continue--ready {
+  border-color: #222426;
+  color: #fff;
+  background: linear-gradient(180deg,#35373a,#1d1f21);
+  box-shadow: 0 6px 18px rgba(27,28,29,.14),inset 0 1px 0 rgba(255,255,255,.15);
+}
+.task-progress-hint[hidden] { display:none; }
+
+/* Separate reflection, generation, and AI feedback stages */
+.generation-panel,.suggestion-panel { min-width:0; padding:clamp(32px,5vw,58px); margin:40px 0; border:1px solid rgba(255,255,255,.9); border-radius:28px; background:linear-gradient(145deg,rgba(255,255,253,.94),rgba(243,243,238,.9)); box-shadow:var(--shadow),inset 0 1px 0 #fff; }
+.generation-panel h2,.suggestion-panel h2 { max-width:850px; margin-bottom:14px; }
+.generation-indicator { display:flex; align-items:center; gap:14px; padding:18px 0; color:var(--muted); }
+.spinner { width:24px; height:24px; border:3px solid rgba(40,42,44,.15); border-top-color:#292b2e; border-radius:50%; animation:rationalizer-spin .8s linear infinite; }
+@keyframes rationalizer-spin { to { transform:rotate(360deg); } }
+#generationError { margin:20px 0; padding:16px; border-radius:14px; }

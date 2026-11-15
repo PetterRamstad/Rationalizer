@@ -237,7 +237,27 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
                     "generator": metadata,
                 },
             )
+        if request.url.path == "/api/admin/login":
+            credentials = json_module.loads(request.content)
+            assert credentials == {
+                "username": "test-admin",
+                "password": "test-password",
+            }
+            return httpx.Response(
+                200,
+                json={"authenticated": True, "username": "test-admin"},
+                headers={
+                    "set-cookie": (
+                        "rationalizer_admin=synthetic-session; Path=/; "
+                        "HttpOnly; SameSite=strict"
+                    )
+                },
+            )
         if request.url.path == "/researcher/export.csv":
+            if "rationalizer_admin=synthetic-session" not in request.headers.get(
+                "cookie", ""
+            ):
+                return httpx.Response(401, json={"detail": "Admin login required."})
             return httpx.Response(
                 200, text=csv_text, headers={"Content-Type": "text/csv"}
             )
@@ -249,6 +269,8 @@ def test_smoke_test_checks_one_synthetic_generation_and_exported_event():
             base_url="http://rationalizer.test",
             expected_model=EXPECTED_MODEL,
             participant_code=code,
+            admin_username="test-admin",
+            admin_password="test-password",
         )
 
     assert result["status"] == "passed"

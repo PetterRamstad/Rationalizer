@@ -145,7 +145,7 @@ Open these local URLs:
 
 - Participant application: [http://127.0.0.1:8000](http://127.0.0.1:8000)
 - Model/provider status: [http://127.0.0.1:8000/api/model/status](http://127.0.0.1:8000/api/model/status)
-- Condition configuration: [http://127.0.0.1:8000/api/conditions](http://127.0.0.1:8000/api/conditions)
+- Current trial cue: returned to the participant frontend after a session starts. The endpoint requires the participant code and exposes only the current assigned trial cue, not all condition definitions.
 - Synthetic event CSV export: [http://127.0.0.1:8000/researcher/export.csv](http://127.0.0.1:8000/researcher/export.csv)
 
 Keep Uvicorn bound to localhost. Researcher CSV export requires configured admin authentication, but participant codes are still not authentication for participant/session endpoints.
@@ -223,7 +223,7 @@ cd projects/rationalizer-ablation-study
 python -m analysis.ollama_smoke_test
 ```
 
-Run the command from the project folder. The script creates a uniquely named synthetic session, sends a real request through the application's generation endpoint, verifies that three non-empty suggestions and the expected model metadata were returned, and checks that the generation event appears in the CSV export.
+Run the command from the project folder. The script creates a uniquely named synthetic session, sends a real request through the application's generation endpoint, verifies that three non-empty suggestions and the expected model metadata were returned, and checks that the generation event appears in the CSV export. It logs in automatically using `RATIONALIZER_ADMIN_USERNAME` and `RATIONALIZER_ADMIN_PASSWORD` from the local environment. The running app must also have `RATIONALIZER_ADMIN_SESSION_SECRET` configured. The script uses its own HTTP session, so signing into the dashboard in a browser is not sufficient. Restart Uvicorn after changing the admin settings.
 
 A successful result reports `"status": "passed"`. This smoke test checks integration, output shape, model identity, and event export. It does not score rationale quality, complete a participant trial, or make the output eligible for a human study.
 
@@ -266,13 +266,14 @@ The automated suite checks application behavior, configuration loading, conditio
 
 - Default SQLite database: `data/study.sqlite3`
 - Recommended separate database for Ollama smoke testing: `data/ollama-smoke.sqlite3`
-- CSV event export: [http://127.0.0.1:8000/researcher/export.csv](http://127.0.0.1:8000/researcher/export.csv)
+- CSV event export: available from the authenticated researcher dashboard at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin).
+- JSON backup: available from the same authenticated researcher dashboard.
 
-Database files and generated CSVs are local artifacts. Keep synthetic test data separate from any future approved research data. The export endpoint has no authentication, so only run the app on localhost and do not expose it to a shared network.
+Database files and exported files are local artifacts that may contain response data. Keep synthetic test data separate from any future approved research data, store exports in a protected location outside the Git repository, and keep the application bound to localhost.
 
-### Optional local admin dashboard
+### Researcher dashboard and participant registration
 
-The admin page is at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin), but admin access is disabled unless all three settings are configured in `.env`:
+The researcher page is at [http://127.0.0.1:8000/admin](http://127.0.0.1:8000/admin). Admin access is disabled unless all three settings are configured in the local `.env` file:
 
 ```dotenv
 RATIONALIZER_ADMIN_USERNAME=study-admin
@@ -286,19 +287,31 @@ Generate a secret locally with:
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Use a unique local password and never commit real credentials or secrets. The dashboard is a local development safeguard, not production-grade authentication. Keep it disabled during human-participant data collection.
+After signing in, register a pseudonymous participant code before the session. Registration does not create a session or reveal an assignment. You can then select **Prepare schedule** to allocate and lock the existing counterbalanced five-trial schedule before the participant arrives. The participant enters that code on the participant page and starts the assigned session. If you do not prepare it in advance, the participant start route still allocates the schedule. Repeated preparation does not change an existing schedule. The researcher dashboard distinguishes registered-only, allocated, in-progress, and completed sessions.
+
+The condition overview is calculated from the latest saved response or revision for each participant-condition-task. It displays the primary participation definition (non-empty final text OR at least one selected suggestion), the four contribution patterns, valid-response denominators, condition-level rating distributions, task-level rating summaries, and descriptive means for all five experience ratings by condition. The dashboard refreshes automatically while it is open. It is a monitoring view, not the inferential analysis.
+
+For sessions with a technical interruption, the researcher can record one of six predefined categories (browser/device interruption, requested break, model unavailable, generation failure, interface error, or other). These issue records are included in participant event history and the admin audit log. The form has no free-text field. Use the protocol-approved process for pauses, withdrawals, and exclusions; the dashboard does not make those decisions.
+
+The researcher can download an authenticated CSV event export or JSON backup. Both can contain participant responses and must be stored securely. Keep exported files and database backups outside the Git repository. The JSON backup includes raw event rows, pseudonymous registry records, and session schedules/progress; it is not a substitute for a tested institutional backup/retention procedure.
+
+Use a unique local password and never commit real credentials or secrets. This dashboard uses local admin authentication but is not production-grade access control. Participant codes are not authentication for participant/session endpoints. Keep the server bound to localhost and do not expose the prototype to a network. Human data collection remains blocked until the supervisor and applicable institutional approvals are documented.
 
 ## Optional: benchmark local models
 
-The project includes a synthetic benchmark for comparing exact Ollama tags, currently `llama3.2:3b` and `llama3.1:8b`. Pull the tags you intend to test, ensure Ollama is running, then run:
+The project includes a synthetic benchmark for comparing exact Ollama tags, currently `llama3.2:3b` and `llama3.1:8b`. Pull the exact tags you intend to test and ensure Ollama is running. By default, the benchmark runs ten fixed synthetic cases per condition, across all five conditions and every requested model:
 
 ```powershell
-python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --cases-per-condition 2 --output-prefix analysis/model_benchmark
+python -m analysis.model_benchmark --models llama3.2:3b llama3.1:8b --output-prefix analysis/model_benchmark
 ```
 
-The benchmark records JSON validity, compliance with the three-candidate format, candidate distinctness, failures, and latency. It does not choose a winner. Manually inspect grounding, neutrality, redundancy, and condition fidelity before deciding on a model and freezing the configuration.
+The matched synthetic case bank varies ratings (2, 4, and 6), empty/short/detailed self-input, rich/limited/sparse context, and single/multiple/limited interaction evidence. It uses the same selected cases for each model and condition. Use `--cases-per-condition 2` only for a quick diagnostic; the accepted range is 1-10 and the default uses all ten.
 
-Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware. See `study/model_benchmark_protocol.md`.
+The benchmark records JSON syntax validity separately from three-candidate schema compliance, overall median/p95 latency plus separate cold-start and warm-request latency, request failures, and per-model/per-condition exact-string distinctness summaries. Exact-string distinctness is only a surface-form diagnostic and does not establish semantic diversity.
+
+Six output files are produced: per-call CSV, synthetic-output JSON, summary JSON, a blinded qualitative-review CSV, a candidate-level quality-check CSV, and a separate review-key CSV. The reviewer-facing file contains the input evidence, flags showing which context and behavior information was included in each condition's prompt, the three candidates, and blank scoring fields for grounding, rating consistency, self-input continuity, candidate diversity, neutrality, condition fidelity, unsupported claims, and reviewer notes. Rows are shuffled and exact model tags are replaced by neutral model codes. Keep the review-key CSV separate from reviewers until scores are complete. The candidate-level quality-check file reports first-person presence, word count, lexical evidence overlap, case-specific watch-pattern hits, and pairwise token similarity. These are diagnostics, not an automatic factuality or semantic-quality verdict. The evidence inventory and watch patterns are maintained in `analysis/benchmark_evidence_specs.json`. Follow the scoring guidance and provisional review gates in `study/model_benchmark_protocol.md`.
+
+The benchmark does not choose a winner. Manually review the generated suggestions before deciding on a model and freezing the configuration. Benchmark results are synthetic engineering evidence, not study findings. Actual speed and memory use depend on local hardware.
 
 ## Results analysis: synthetic demo or real export
 
@@ -389,6 +402,8 @@ rationalizer-ablation-study/
 ├── analysis/
 │   ├── ollama_smoke_test.py # Live synthetic Ollama integration check
 │   ├── model_benchmark.py   # Synthetic local-model benchmark
+│   ├── benchmark_quality_checks.py # Candidate-level diagnostic checks
+│   ├── benchmark_evidence_specs.json # Case evidence inventory and watch patterns
 │   ├── analysis_template.py # Analysis starter
 │   └── power_simulation.py  # Power-sensitivity scenarios
 ├── study/                   # Study design, protocol, checklists, and decisions
@@ -493,3 +508,10 @@ The generated records include a `synthetic` marker, persona traits, condition, i
 
 The initial persona attributes are hand-designed hypotheses, not a representative demographic sample. A fixed persona seed reproduces persona traits but does not guarantee identical LLM outputs. Model versions, prompts, and stochastic sampling can affect results. These data are useful for exercising analysis code and examining possible behaviors, but they cannot establish realistic human behavior, estimate real-world treatment effects, or replace the existing power sensitivity analysis. Calibrate against suitable human data only when ethically approved data are available.
 
+
+
+### Back up and export local study data
+
+Before and after a synthetic test session, download the authenticated JSON export from the researcher dashboard. It includes event rows and registered pseudonymous codes. It is useful for portable review and reconciliation, but it does not contain the SQLite schema or replace a database backup.
+
+For a complete local database copy, stop Uvicorn first and copy the configured SQLite file (by default `data/study.sqlite3`) to a separate protected location. Do not store backups under the repository directory, sync them to an unapproved cloud drive, or commit them to Git. Verify a backup by opening a copy, never by experimenting on the only original. Follow the storage, retention, access, and deletion procedure approved for the study before any human data are collected.

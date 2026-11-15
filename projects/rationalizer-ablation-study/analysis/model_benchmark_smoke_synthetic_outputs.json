@@ -1,0 +1,365 @@
+{
+  "warning": "Synthetic outputs are engineering review material, not participant or study evidence.",
+  "samples": [
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because they weren't clearly labeled.",
+        "I struggled to locate the cancellation terms because they were not prominently displayed.",
+        "I found it hard to locate the cancellation terms because they were not easily accessible in the booking summary."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I was able to make a decision based on the information provided.",
+        "The availability section gave me enough details to choose a book.",
+        "I had sufficient information to select a book from the library."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because the process wasn't clear enough.",
+        "I struggled to find the cancellation terms because the booking process wasn't easy to understand.",
+        "I found the cancellation terms difficult to access because the booking process wasn't straightforward."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I had enough information to make a decision based on the provided data.",
+        "The information was sufficient to support my choice, but I considered other factors as well.",
+        "I felt that the information was sufficient to make a decision, but I would have liked more context."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the cancellation terms difficult to locate in the booking summary.",
+        "I had trouble understanding the cancellation terms, which made the booking process confusing.",
+        "I struggled to find the cancellation terms, which made me question the clarity of the booking process."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I had enough information to make a decision based on the availability details.",
+        "The information provided was sufficient to help me choose a book.",
+        "I felt that the information was sufficient to make a decision about the book's availability."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because they were not clearly labeled.",
+        "I struggled to locate the cancellation terms because they were not prominently displayed.",
+        "I found the cancellation terms difficult to access because they were buried in the booking summary."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I had enough information to make a decision based on the availability section.",
+        "The information provided was sufficient to inform my choice, but not exhaustive.",
+        "I felt the information was sufficient to make a decision, but it was not entirely clear."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process confusing.",
+        "I struggled to locate the cancellation terms, which made it hard to understand the booking process.",
+        "I found the cancellation terms hard to locate, which made the booking process more difficult to navigate."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I had enough information to make a decision based on the provided details.",
+        "The information was sufficient to support my choice, but I wouldn't say it was enough.",
+        "I felt that the information was sufficient to inform my decision, but it didn't provide all the details I needed."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I opened the booking summary, I couldn't easily locate the cancellation terms, which confused me.",
+        "The cancellation terms were not clearly displayed, making it difficult for me to understand the booking process."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient to make a decision, but it was not overly detailed.",
+        "Opening the availability section was enough to make a decision, so the information was sufficient.",
+        "I think the information was enough to make a decision, but I didn't need to consider all the details."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble understanding the booking process because I couldn't find the cancellation terms.",
+        "When I opened the cancellation details panel, I realized I didn't know how to proceed with the booking.",
+        "The booking process was unclear to me because I struggled to locate the cancellation terms in the summary."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was enough to make a decision, but I'm not entirely convinced.",
+        "Opening the availability section was enough to make a decision, but I'm not sure if it was sufficient for the task.",
+        "I think the information was sufficient to make a decision, but I needed more details to be certain."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the booking process confusing, especially when trying to locate cancellation terms.",
+        "The booking process was somewhat unclear, but I was able to find the cancellation details panel.",
+        "I had trouble understanding the booking process, particularly when searching for the cancellation terms."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient to make a decision, but it was not overly detailed.",
+        "Opening the availability section was enough to make a decision, but I didn't need more information than that.",
+        "The information was enough to make a decision, but I had to rely on other factors as well."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I opened the booking summary, I still couldn't easily locate the cancellation terms, which confused me.",
+        "The cancellation terms were not clearly displayed, making it difficult for me to understand the booking process."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient to make a decision, but not entirely convincing.",
+        "I found the availability section sufficient for my needs, but not necessarily comprehensive.",
+        "I think the information provided was enough to inform my decision, although I had to supplement it elsewhere."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When trying to book, I struggled to locate the cancellation terms, which made the process confusing.",
+        "I found the cancellation terms difficult to find, which made the booking process not easy to understand."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information provided was sufficient to make a decision.",
+        "The information was enough to make a decision, but I had to consider other factors as well.",
+        "I found the information adequate for making a decision, but it was not overly detailed."
+      ]
+    }
+  ]
+}

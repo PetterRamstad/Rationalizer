@@ -8,6 +8,9 @@ from .config import settings
 from .schemas import GenerateRequest
 
 
+GENERATOR_PROMPT_VERSION = "evidence-grounding-v2"
+
+
 def build_prompt(req: GenerateRequest, condition) -> str:
     """Build condition-aware instructions while keeping the participant's rating central."""
     lines = [
@@ -17,7 +20,11 @@ def build_prompt(req: GenerateRequest, condition) -> str:
         "into a generic judgement of mood or overall satisfaction.",
         "Use only facts supplied below. Do not invent actions, interface details, preferences, "
         "feelings, motives, outcomes, or causes. Do not claim to know the participant's reason "
-        "unless they supplied it.",
+        "unless they supplied it. Treat interface options and displayed information as features "
+        "of the page, not proof that the participant read, understood, used, or benefited from them. "
+        "A recorded click or opening event supports only that recorded interaction; it does not "
+        "prove a successful update, submission, transaction, or downstream outcome. Use task "
+        "context and behavior details only when they are actually present in this condition's prompt.",
     ]
 
     if condition.rich_context and req.task_context:

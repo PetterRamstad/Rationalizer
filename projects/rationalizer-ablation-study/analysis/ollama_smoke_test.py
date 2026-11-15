@@ -14,6 +14,8 @@ from datetime import UTC, datetime
 
 import httpx
 
+from rationalizer_app.config import settings
+
 EXPECTED_MODEL = "llama3.2:3b"
 DEFAULT_APP_URL = "http://127.0.0.1:8000"
 
@@ -28,10 +30,34 @@ def run_smoke_test(
     base_url: str = DEFAULT_APP_URL,
     expected_model: str = EXPECTED_MODEL,
     participant_code: str | None = None,
+    admin_username: str | None = None,
+    admin_password: str | None = None,
 ) -> dict:
     """Validate model status, one generation, and persisted synthetic event."""
     base_url = base_url.rstrip("/")
     participant_code = participant_code or synthetic_code()
+
+    # The event export is intentionally protected. Authenticate this separate
+    # HTTP client instead of relying on a researcher session in the browser.
+    if not admin_username or not admin_password:
+        raise RuntimeError(
+            "Researcher export verification requires admin credentials. Set "
+            "RATIONALIZER_ADMIN_USERNAME and RATIONALIZER_ADMIN_PASSWORD in .env, "
+            "and configure RATIONALIZER_ADMIN_SESSION_SECRET for the app."
+        )
+    login_response = client.post(
+        base_url + "/api/admin/login",
+        json={"username": admin_username, "password": admin_password},
+    )
+    if login_response.status_code != 200:
+        raise RuntimeError(
+            "Researcher login failed with HTTP "
+            f"{login_response.status_code}. Check that the admin credentials in "
+            "this terminal match the running app and that admin authentication "
+            "is enabled in .env."
+        )
+    if not login_response.json().get("authenticated"):
+        raise RuntimeError("Researcher login did not establish an authenticated session.")
 
     response = client.get(base_url + "/api/model/status")
     response.raise_for_status()
@@ -164,7 +190,12 @@ def main() -> None:
     args = parser.parse_args()
     try:
         with httpx.Client(timeout=args.timeout) as client:
-            result = run_smoke_test(client, base_url=args.base_url)
+            result = run_smoke_test(
+                client,
+                base_url=args.base_url,
+                admin_username=settings.admin_username,
+                admin_password=settings.admin_password,
+            )
     except Exception as exc:
         raise SystemExit(
             f"Ollama synthetic smoke test FAILED: {type(exc).__name__}: {exc}"
