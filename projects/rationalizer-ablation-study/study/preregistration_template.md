@@ -1,6 +1,6 @@
 # Preregistration: five-condition user-effects ablation (design v0.6)
 
-> **Registration status (read first).** According to the researcher, a registration was made before data collection began and later had to be recreated. This document is that recreation, written on 15 November 2026, after 9 sessions had been completed. The design, primary outcome, conditions, analysis candidates and multiplicity correction were fixed on 13 October 2026, before any participant data existed (see `design_decisions_and_open_issues.md`, "Decision update: 13 October 2026"). Rules added on 15 November, after results had been viewed, are marked **[post hoc, 15 Nov]**. All inferential results are to be reported as **exploratory**. **[Add the date of the original registration.]**
+> **Registration status (read first).** According to the researcher, a registration was made before data collection began and later had to be recreated. This document is that recreation, written on 15 November 2026, after 9 sessions had been completed. The design, primary outcome, conditions, analysis candidates and multiplicity correction were fixed on 13 October 2026, before any participant data existed (see `design_decisions_and_open_issues.md`, "Decision update: 13 October 2026"). Rules added on 15 November, after results had been viewed, are marked **[post hoc, 15 Nov]**. All inferential results are to be reported as **exploratory**. The original registration was dated 1 November 2026.
 >
 > Choices for open items were recorded by the researcher on 15 November 2026 in the decision checklist (https://claude.ai/artifact/6oC7cHmGzMqBk9UJ2cKQuw).
 
@@ -65,7 +65,7 @@ Within participant, five tasks total, one per condition. Ten Williams-style cond
 
 Scales, scoring and missingness:
 - The five experience items are project-specific, unvalidated 1–7 agreement items ("1 = strongly disagree; 7 = strongly agree"), with a "Not applicable" option. Each item is analysed separately; they are not summed into a scale.
-- **"Not applicable" handling [post hoc, 15 Nov]:** N/A is treated as a valid non-rating, not as a missing value to be imputed. Descriptive means use all non-N/A answers. The Friedman test needs complete participant × condition sets, so it drops a participant from a measure if they answered N/A in any condition; the n per measure is reported. Current N/A counts out of 45 trials: agency 1, authenticity 1, helpfulness 4, influence 4, effort 3.
+- **"Not applicable" handling [post hoc, 15 Nov]:** N/A is treated as a valid non-rating, not as a missing value to be imputed, and answers are not changed after the session. Descriptive means use all non-N/A answers. The Friedman test needs complete participant × condition sets, so it drops a participant from a measure if they answered N/A in any condition; the n per measure is reported. Current N/A counts out of 45 trials: agency 1, authenticity 1, helpfulness 4, influence 4, effort 3.
 - Behavioral and timing measures are reported descriptively per condition (means, and medians where skewed). No inferential tests.
 - Generated-candidate quality is not an outcome.
 
@@ -75,7 +75,7 @@ Scales, scoring and missingness:
 - Sample description (recorded by the researcher, not by the app): ages 18–60, about half women and half men; 4 participants with AI expertise, the rest without. Update after the final sessions.
 - Target sample and power basis: No power-based target; see power scenarios above. The final sample is set by the stopping rule.
 - Compensation: None; participation was voluntary and unpaid.
-- Stopping rule **[post hoc, 15 Nov]:** The four outstanding listed codes (P010–P013) and three additional participants (to be added to the participant list as new codes) run on Tuesday 17 November 2026. Data collection ends after that day, and no further participants are recruited. The maximum final sample is 16 completed sessions. The decision to stop does not depend on the results.
+- Stopping rule **[post hoc, 15 Nov]:** The four outstanding listed codes (P010–P013) and three additional participants (codes P015, P016 and P017, added to the participant list) run on Tuesday 17 November 2026. Data collection ends after that day, and no further participants are recruited. The maximum final sample is 16 completed sessions. The decision to stop does not depend on the results.
 
 ## Data quality and exclusions
 Defined before examining any further condition effects:
@@ -107,7 +107,7 @@ Defined before examining any further condition effects:
 - Integration: qualitative themes are reported next to the matching quantitative measure (e.g. influence comments next to the influence ratings) to explain or qualify it. They are not used to "confirm" non-significant differences.
 
 ## Ethics, privacy and consent
-- Approvals and agreements: approved within the course by the supervisor. No Sikt notification was made because no directly identifying data are stored in the study data. Participant contracts and the required administrative work were completed before the first session. **[Confirm with the supervisor that the course route is sufficient.]**
+- Approvals and agreements: approved within the course by the supervisor. No Sikt notification was made because no directly identifying data are stored in the study data. Participant contracts and the required administrative work were completed before the first session. The supervisor confirmed that the course route is sufficient.
 - Consent: every participant gave written consent before taking part. No names or identifying traits are used in the study data.
 - Withdrawal: participants can withdraw until the report is submitted by contacting the researcher with their code; their records are then deleted from the study database.
 - Data minimisation: the app stores only a pseudonymous code. Tasks are fictional and participants are told not to enter personal information. The name-to-code key (`participant_codes.csv`) is kept by the researcher only and is never used in the report. All participants are anonymous in the report, and names in the key are not reliable identifiers (some participants asked to be entered under another label).
