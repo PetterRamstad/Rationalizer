@@ -556,6 +556,142 @@ def fit_firth_logistic(responses, bootstrap_reps=2000, seed=42):
     return pd.DataFrame(results), len(complete_codes)
 
 
+# --- Prompt-version detection --------------------------------------------------
+# The rationale prompt changed mid-collection (commit a692c6a,
+# "evidence-grounding-v2") but every generation event carries the same
+# prompt_template_version label. Both versions' grounding text is frozen here so
+# the logged prompt_sha256 can be matched without reading old code from git.
+PROMPT_V1_GROUNDING = (
+    "Use only facts supplied below. Do not invent actions, interface details, preferences, "
+    "feelings, motives, outcomes, or causes. Do not claim to know the participant's reason "
+    "unless they supplied it."
+)
+PROMPT_V2_GROUNDING = (
+    "Use only facts supplied below. Do not invent actions, interface details, preferences, "
+    "feelings, motives, outcomes, or causes. Do not claim to know the participant's reason "
+    "unless they supplied it. Treat interface options and displayed information as features "
+    "of the page, not proof that the participant read, understood, used, or benefited from them. "
+    "A recorded click or opening event supports only that recorded interaction; it does not "
+    "prove a successful update, submission, transaction, or downstream outcome. Use task "
+    "context and behavior details only when they are actually present in this condition's prompt."
+)
+PROMPT_VERSIONS = ("v1", "v2")
+
+
+def build_prompt_version(req, condition, version):
+    """Rebuild the generation prompt as version 'v1' (original) or 'v2' (current).
+
+    v2 is the current rationalizer_app build_prompt. v1 is identical except for
+    one grounding sentence, so it is rebuilt by swapping that frozen sentence.
+    Raises if the current generator no longer contains the frozen v2 text, so a
+    later prompt change cannot silently pass as v2.
+    """
+    from rationalizer_app.generator import build_prompt
+
+    prompt = build_prompt(req, condition)
+    if prompt.count(PROMPT_V2_GROUNDING) != 1:
+        raise ValueError(
+            "rationalizer_app.generator.build_prompt no longer contains the frozen "
+            "v2 grounding sentence; update PROMPT_V2_GROUNDING before detecting versions"
+        )
+    if version == "v2":
+        return prompt
+    if version == "v1":
+        return prompt.replace(PROMPT_V2_GROUNDING, PROMPT_V1_GROUNDING)
+    raise ValueError(f"Unknown prompt version: {version}")
+
+
+def _prompt_request_from_payload(participant_code, condition_code, item_id, payload):
+    """Recreate the GenerateRequest fields that the logged payload preserves.
+
+    Task context, chosen/rejected rationales and custom scale labels are not
+    logged, so only context-free prompts with default scale labels can be rebuilt.
+    """
+    from rationalizer_app.schemas import GenerateRequest
+
+    behavior = payload.get("behavior_notes_text_to_model")
+    return GenerateRequest(
+        participant_code=str(participant_code),
+        condition=str(condition_code),
+        item_id=str(item_id),
+        item_text=str(payload.get("item_text") or ""),
+        rating=int(payload["rating"]),
+        behavior_notes=behavior if isinstance(behavior, str) else "",
+        self_input=str(payload.get("self_input_to_model") or ""),
+    )
+
+
+def detect_prompt_versions(events):
+    """Identify which prompt version each participant's generations used.
+
+    For every generation event whose prompt did not include task context, the
+    prompt is rebuilt with each frozen version and its sha256 compared with the
+    logged prompt_sha256. Returns one row per participant with generation
+    events: prompt_version is the single matching version, 'mixed' if different
+    trials match different versions, or 'unknown' if no trial matches.
+    matched_trials counts checked generation events that matched any version;
+    checked_trials counts events that could be rebuilt and compared.
+    """
+    import hashlib
+
+    from rationalizer_app.conditions import get_condition
+
+    columns = ["participant_code", "prompt_version", "matched_trials", "checked_trials"]
+    if "event_type" not in events:
+        raise KeyError("events table has no event_type column")
+    generations = events.loc[events["event_type"].eq("generation")]
+    if generations.empty:
+        raise ValueError("no generation events to check")
+    if "payload" in generations:
+        payloads = generations["payload"]
+    else:
+        payloads = generations["payload_json"].apply(
+            lambda value: json.loads(value) if isinstance(value, str) else {}
+        )
+    stats = {}
+    for (_, row), payload in zip(generations.iterrows(), payloads):
+        code = row["participant_code"]
+        entry = stats.setdefault(code, {"versions": set(), "matched": 0, "checked": 0})
+        if not isinstance(payload, dict) or payload.get("context_supplied_to_prompt"):
+            continue
+        logged = payload.get("prompt_sha256")
+        if not logged:
+            continue
+        try:
+            condition = get_condition(row["condition_code"])
+            req = _prompt_request_from_payload(
+                code, row["condition_code"], row["item_id"], payload
+            )
+        except (KeyError, TypeError, ValueError):
+            continue
+        entry["checked"] += 1
+        matched = [
+            version
+            for version in PROMPT_VERSIONS
+            if hashlib.sha256(
+                build_prompt_version(req, condition, version).encode("utf-8")
+            ).hexdigest()
+            == logged
+        ]
+        if matched:
+            entry["matched"] += 1
+            entry["versions"].update(matched)
+    rows = []
+    for code, entry in stats.items():
+        versions = entry["versions"]
+        label = (
+            "unknown"
+            if not versions
+            else (next(iter(versions)) if len(versions) == 1 else "mixed")
+        )
+        rows.append([code, label, entry["matched"], entry["checked"]])
+    return (
+        pd.DataFrame(rows, columns=columns)
+        .sort_values("participant_code")
+        .reset_index(drop=True)
+    )
+
+
 def compare_primary_analyses(responses):
     """Run candidate GEE and paired McNemar approaches for comparison."""
     _, gee_results, gee_n = fit_primary_gee(responses)

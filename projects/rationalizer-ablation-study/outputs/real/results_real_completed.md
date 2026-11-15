@@ -66,6 +66,32 @@ Each cell shows the number of trials, with the participation rate in brackets. T
 | 4        | 9        | 0.889              |
 | 5        | 9        | 1.000              |
 
+### 2.2 Prompt-version sensitivity
+
+The rationale-generation prompt gained extra evidence-grounding sentences during data collection (v1 = original, v2 = evidence-grounding-v2), while the logged prompt_template_version label stayed the same. The version for each participant is detected by rebuilding every context-free generation prompt with both frozen prompt versions and matching its sha256 against the logged prompt_sha256. Only prompts without task context can be rebuilt (in practice the A1 trial), so each participant's label rests on one trial and assumes the version did not change within a session. The split below is descriptive only; no tests are run because the version groups are tiny and version is confounded with recruitment order.
+
+**Participants per detected prompt version**
+
+| prompt_version | n_participants | participants                       |
+| -------------- | -------------- | ---------------------------------- |
+| v1             | 6              | P001, P002, P003, P004, P005, P007 |
+| v2             | 3              | P008, P009, P014                   |
+
+**Participation and response-pattern rates by prompt version and condition**
+
+| prompt_version | condition | n_trials | participation_rate | both_rate | self_text_only_rate | suggestions_only_rate | neither_rate |
+| -------------- | --------- | -------- | ------------------ | --------- | ------------------- | --------------------- | ------------ |
+| v1             | A0        | 6        | 1.000              | 0.667     | 0.167               | 0.167                 | 0.000        |
+| v1             | A1        | 6        | 1.000              | 0.500     | 0.333               | 0.167                 | 0.000        |
+| v1             | A2        | 6        | 0.833              | 0.500     | 0.167               | 0.167                 | 0.167        |
+| v1             | A3        | 6        | 1.000              | 0.500     | 0.167               | 0.333                 | 0.000        |
+| v1             | A4        | 6        | 0.833              | 0.667     | 0.167               | 0.000                 | 0.167        |
+| v2             | A0        | 3        | 1.000              | 1.000     | 0.000               | 0.000                 | 0.000        |
+| v2             | A1        | 3        | 1.000              | 0.667     | 0.333               | 0.000                 | 0.000        |
+| v2             | A2        | 3        | 1.000              | 0.333     | 0.333               | 0.333                 | 0.000        |
+| v2             | A3        | 3        | 1.000              | 0.667     | 0.000               | 0.333                 | 0.000        |
+| v2             | A4        | 3        | 1.000              | 0.667     | 0.000               | 0.333                 | 0.000        |
+
 ## 3. Primary outcome: planned A0 contrasts
 
 ### 3.1 Logistic GEE

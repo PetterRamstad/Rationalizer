@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.stats import friedmanchisquare, wilcoxon
 from statsmodels.stats.multitest import multipletests
 from analysis.analysis_template import (CONDITIONS, RATING_MEASURES, condition_descriptives,
-    fit_firth_logistic, fit_primary_gee, gee_is_usable, load_events, paired_mcnemar_comparisons, response_table, validate_sessions)
+    derive_participation, detect_prompt_versions, fit_firth_logistic, fit_primary_gee, gee_is_usable, load_events, paired_mcnemar_comparisons, response_table, validate_sessions)
 
 SEED = 20261020
 N_DEMO = 40
@@ -84,6 +84,23 @@ def design_balance(responses):
     pos['position']=pos['position'].astype(str)
     return out['task'],out['position'],marg,pos
 
+PATTERNS=('both','self_text_only','suggestions_only','neither')
+
+def prompt_version_tables(responses, events):
+    """Participant counts per detected prompt version, and descriptive outcome rates
+    per condition split by version. Descriptive only: no tests."""
+    versions=detect_prompt_versions(events)
+    counts=versions.groupby('prompt_version').agg(n_participants=('participant_code','size'),participants=('participant_code',lambda x:', '.join(sorted(x)))).reset_index()
+    d=derive_participation(responses).merge(versions[['participant_code','prompt_version']],on='participant_code',how='left')
+    d['prompt_version']=d['prompt_version'].fillna('no generation events')
+    d['participated']=d['rationale_participation_derived'].astype(float)
+    for pat in PATTERNS: d[f'{pat}_rate']=d['participation_pattern_derived'].eq(pat).astype(float)
+    rates=d.groupby(['prompt_version','condition_code']).agg(n_trials=('participated','size'),participation_rate=('participated','mean'),**{f'{p}_rate':(f'{p}_rate','mean') for p in PATTERNS}).reset_index()
+    rates['condition_code']=pd.Categorical(rates['condition_code'],CONDITIONS)
+    rates=rates.sort_values(['prompt_version','condition_code']).rename(columns={'condition_code':'condition'})
+    rates['condition']=rates['condition'].astype(str)
+    return counts,rates
+
 def rating_results(responses):
     omnibus=[]; contrasts=[]
     for measure in RATING_MEASURES:
@@ -104,7 +121,7 @@ def rating_results(responses):
         for row,adj in zip(local,adjusted): row['p_holm_within_measure']=adj; contrasts.append(row)
     return pd.DataFrame(omnibus),pd.DataFrame(contrasts)
 
-def make_report(responses, mode, issues):
+def make_report(responses, mode, issues, events=None):
     demo=mode=='demo'; desc=condition_descriptives(responses); ratings, rating_pairs=rating_results(responses)
     out=['# Rationalizer ablation study: results report','',
       ('> **SYNTHETIC DEMONSTRATION ONLY.** All participant rows and statistics below are fabricated for testing the reporting workflow. They are not empirical findings and must not be cited or submitted as real results.' if demo else '> **OBSERVED-DATA MODE.** Results were calculated from the supplied application export. Verify exclusions, protocol deviations, and the preregistered analysis plan before final interpretation.'),'',
@@ -118,6 +135,16 @@ def make_report(responses, mode, issues):
           '**Condition × task**','',md_table(by_task),'','**Condition × trial position** (1 = first task in the session)','',md_table(by_pos),'',
           '**Participation by task (all conditions)**','',md_table(task_marg),'','**Participation by trial position (all conditions)**','',md_table(pos_marg),'']
     except (KeyError,ValueError) as e: out += [f'Design-balance tables could not be built: {e}','']
+    out += ['### 2.2 Prompt-version sensitivity','',
+      'The rationale-generation prompt gained extra evidence-grounding sentences during data collection (v1 = original, v2 = evidence-grounding-v2), while the logged prompt_template_version label stayed the same. The version for each participant is detected by rebuilding every context-free generation prompt with both frozen prompt versions and matching its sha256 against the logged prompt_sha256. Only prompts without task context can be rebuilt (in practice the A1 trial), so each participant\'s label rests on one trial and assumes the version did not change within a session. The split below is descriptive only; no tests are run because the version groups are tiny and version is confounded with recruitment order.','']
+    if events is None:
+        out += ['Prompt-version detection was not run: no raw event export is available in this mode.','']
+    else:
+        try:
+            counts,rates=prompt_version_tables(responses,events)
+            out += ['**Participants per detected prompt version**','',md_table(counts),'',
+              '**Participation and response-pattern rates by prompt version and condition**','',md_table(rates),'']
+        except (KeyError,ValueError,TypeError,ImportError) as e: out += [f'Prompt-version detection could not be run: {e}','']
     out += [
       '## 3. Primary outcome: planned A0 contrasts','','### 3.1 Logistic GEE','','Participant-clustered marginal logistic GEE adjusts for condition, task item and trial position. Odds ratios above 1 indicate higher odds of participation in the ablation than A0. Holm adjustment covers the four planned contrasts.','']
     gee=None
@@ -156,13 +183,13 @@ def main():
         if not args.input: parser.error('--input is required with --mode real')
         if not args.input.is_file(): parser.error(f'CSV not found: {args.input}')
         if args.demo_n!=N_DEMO or args.seed!=SEED: parser.error('--demo-n/--seed only apply to demo mode')
-        responses=response_table(load_events(args.input))
+        events=load_events(args.input); responses=response_table(events)
     else:
         if args.input: parser.error('--input cannot be combined with --mode demo')
         if args.demo_n<3: parser.error('--demo-n must be at least 3')
-        responses=simulate_demo(args.demo_n,args.seed)
+        responses=simulate_demo(args.demo_n,args.seed); events=None
     issues=validate_sessions(responses)
-    report=make_report(responses,args.mode,issues)
+    report=make_report(responses,args.mode,issues,events)
     output=args.output or Path('analysis/results_demo.md' if args.mode=='demo' else 'analysis/results_real.md')
     output.parent.mkdir(parents=True,exist_ok=True); output.write_text(report,encoding='utf-8')
     print(report); print(f'\nSaved report: {output.resolve()}')

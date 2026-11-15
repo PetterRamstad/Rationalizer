@@ -1,3 +1,5 @@
+import re
+
 from fastapi.testclient import TestClient
 
 from rationalizer_app.main import app
@@ -35,8 +37,10 @@ def test_frontend_keeps_study_mechanics_and_response_fields():
     assert "Development prototype only" not in page
     assert "SYNTHETIC-001" not in page
     assert "Local development · Synthetic data only" not in page
-    assert "const required=15" in js
-    assert "CONDITION_INFO[activeTrial.condition_code].guided_reflection" in js
+    assert re.search(r"let\s+remaining\s*=\s*15\s*;", js)
+    assert len(re.findall(r"required_seconds\s*:\s*15\b", js)) >= 2
+    assert "reflectionWaitMs=15000" in js
+    assert "CONDITION_INFO[activeTrial.condition_code]?.guided_reflection" in js
     assert "pre_display_text:preDisplayText" in js
     assert 'final_text:$("finalText").value' in js
     assert "selected_rationales:selected" in js

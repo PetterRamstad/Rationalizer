@@ -259,3 +259,100 @@ def test_firth_matches_closed_form_and_handles_separation():
     assert full >= reduced
     assert not gee_is_usable(pd.DataFrame({"log_odds_difference_ablation_minus_a0": [48.2, -1.0]}))[0]
     assert gee_is_usable(pd.DataFrame({"log_odds_difference_ablation_minus_a0": [0.4, -1.0]}))[0]
+
+
+def _synthetic_generation_events():
+    """Fictional generation events whose hashes come from each frozen prompt version."""
+    import hashlib
+    import json
+
+    from analysis.analysis_template import build_prompt_version
+    from rationalizer_app.conditions import get_condition
+    from rationalizer_app.schemas import GenerateRequest
+
+    def event(code, condition, version, sha_override=None, context=False):
+        payload = {
+            "rating": 5,
+            "item_text": "Synthetic item text.",
+            "context_supplied_to_prompt": context,
+            "behavior_notes_text_to_model": "Synthetic behaviour note.",
+            "self_input_to_model": "Synthetic own words.",
+        }
+        req = GenerateRequest(
+            participant_code=code,
+            condition=condition,
+            item_id="Q1",
+            item_text=payload["item_text"],
+            rating=payload["rating"],
+            behavior_notes=payload["behavior_notes_text_to_model"],
+            self_input=payload["self_input_to_model"],
+        )
+        prompt = build_prompt_version(req, get_condition(condition), version)
+        payload["prompt_sha256"] = sha_override or hashlib.sha256(
+            prompt.encode("utf-8")
+        ).hexdigest()
+        return {
+            "participant_code": code,
+            "condition_code": condition,
+            "item_id": "Q1",
+            "event_type": "generation",
+            "payload_json": json.dumps(payload),
+        }
+
+    rows = [
+        event("SYNTH-V1", "A1", "v1"),
+        event("SYNTH-V1", "A4", "v1"),
+        event("SYNTH-V2", "A1", "v2"),
+        event("SYNTH-UNK", "A1", "v1", sha_override="0" * 64),
+        event("SYNTH-MIX", "A1", "v1"),
+        event("SYNTH-MIX", "A4", "v2"),
+        # Context-supplied prompts cannot be rebuilt and must be skipped.
+        event("SYNTH-CTX", "A0", "v2", context=True),
+    ]
+    return pd.DataFrame(rows)
+
+
+def test_prompt_versions_differ_only_in_grounding_sentence():
+    from analysis.analysis_template import (
+        PROMPT_V1_GROUNDING,
+        PROMPT_V2_GROUNDING,
+        build_prompt_version,
+    )
+    from rationalizer_app.conditions import get_condition
+    from rationalizer_app.schemas import GenerateRequest
+
+    req = GenerateRequest(
+        participant_code="SYNTH-X", condition="A1", item_id="Q1",
+        item_text="Synthetic item.", rating=3,
+    )
+    v1 = build_prompt_version(req, get_condition("A1"), "v1")
+    v2 = build_prompt_version(req, get_condition("A1"), "v2")
+    assert v1 != v2
+    assert PROMPT_V1_GROUNDING in v1 and PROMPT_V2_GROUNDING not in v1
+    assert v1.replace(PROMPT_V1_GROUNDING, PROMPT_V2_GROUNDING) == v2
+
+
+def test_detect_prompt_versions_synthetic():
+    from analysis.analysis_template import detect_prompt_versions
+
+    result = detect_prompt_versions(_synthetic_generation_events()).set_index(
+        "participant_code"
+    )
+    assert result.loc["SYNTH-V1"].tolist() == ["v1", 2, 2]
+    assert result.loc["SYNTH-V2"].tolist() == ["v2", 1, 1]
+    assert result.loc["SYNTH-UNK"].tolist() == ["unknown", 0, 1]
+    assert result.loc["SYNTH-MIX"].tolist() == ["mixed", 2, 2]
+    assert result.loc["SYNTH-CTX"].tolist() == ["unknown", 0, 0]
+
+
+def test_detect_prompt_versions_requires_generation_events():
+    import pytest
+
+    from analysis.analysis_template import detect_prompt_versions
+
+    events = pd.DataFrame(
+        [{"participant_code": "SYNTH-1", "condition_code": "A1", "item_id": "Q1",
+          "event_type": "response", "payload_json": "{}"}]
+    )
+    with pytest.raises(ValueError):
+        detect_prompt_versions(events)
