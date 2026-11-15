@@ -341,7 +341,9 @@ async function startOrResumeSession(){
   const response=await fetch("/api/session/start",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({participant_code:code})});
   if(!response.ok)throw new Error("Could not start/resume session.");
   sessionData=await response.json();sessionStarted=true;
-  const conditionResponse=await fetch("/api/conditions?participant_code="+encodeURIComponent(code));
+  const conditionResponse = await fetch(
+    "/api/conditions?participant_code=" + encodeURIComponent(code)
+  );
   if(!conditionResponse.ok)throw new Error("Could not load the current trial cue.");
   CONDITION_INFO=await conditionResponse.json();
   await refreshSavedResponses();
