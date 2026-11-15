@@ -2,11 +2,5 @@
 __pycache__/
 .pytest_cache/
 .env
-data/
-*.sqlite3
 exports/
-*.csv.tmp
 rationalizer_ablation_study.egg-info*
-# Participant key and event exports stay outside Git
-participant_codes*.csv
-study_events*.csv
