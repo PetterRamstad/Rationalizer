@@ -55,19 +55,35 @@
 <h3>Start with the experience.</h3>
 <p id="taskInstruction"></p>
 <div id="taskUI" class="grid"></div>
-<button id="taskDone" class="primary" type="button">Continue to rating</button>
+<p id="taskProgressHint" class="task-progress-hint" aria-live="polite">As you complete the task actions, this button will become more prominent.</p>
+<button id="taskDone" class="task-continue" type="button">Continue to rating</button>
 </div>
 <section id="questionArea" class="question-area" hidden aria-labelledby="title">
   <div class="question-heading">
-    <p class="eyebrow">Now rate the statement</p>
+    <p id="ratingSectionLabel" class="eyebrow">Now rate the statement</p>
     <h2 id="title" tabindex="-1"></h2>
   </div>
-  <p class="section-intro">Choose how much you agree with the statement. An explanation is optional.</p>
+  <p id="reflectionIntro" class="section-intro">Choose how much you agree with the statement. An explanation is optional.</p>
   <fieldset id="ratings" class="rating-scale" aria-label="Rating options"><legend class="sr-only">Rating options</legend></fieldset>
   <div class="editor-card">
     <label for="own"><strong>In your own words <span class="optional-note">· optional</span></strong></label>
     <textarea id="own" placeholder="Add your explanation, or leave this blank."></textarea>
   </div>
+</section>
+<section id="generationPanel" class="generation-panel" hidden aria-live="polite">
+  <p class="eyebrow">AI assistance</p>
+  <h2 id="generationHeading" tabindex="-1">Generating your rationales</h2>
+  <p id="generationMessage" class="section-intro">Your rating and explanation have been submitted. Please wait while the AI prepares optional suggestions.</p>
+  <div class="generation-indicator" id="generationSpinner"><span class="spinner" aria-hidden="true"></span><span>Generating suggestions…</span></div>
+  <div id="generationError" hidden class="notice notice--error"></div>
+  <button id="generationRetry" class="secondary" hidden>Retry generation</button>
+  <button id="generationContinueWithout" class="secondary" hidden>Continue without AI suggestions</button>
+</section>
+<section id="suggestionPanel" class="suggestion-panel" hidden>
+  <p class="eyebrow">AI feedback</p>
+  <h2>Your AI-generated rationales</h2>
+  <p class="section-intro">Review the suggestions and continue writing your explanation. Your original text is preserved.</p>
+  <div id="suggestions" class="suggestions-panel"></div>
 </section>
 <p id="timer" class="notice notice--info timer-status" aria-live="off" hidden>Select a rating to begin.</p>
 <p id="timerAnnouncement" class="sr-only" aria-live="polite" aria-atomic="true"></p>

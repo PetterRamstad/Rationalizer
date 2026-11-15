@@ -1,0 +1,1805 @@
+{
+  "warning": "Synthetic outputs are engineering review material, not participant or study evidence.",
+  "samples": [
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because they were not clearly linked to the booking summary.",
+        "I struggled to locate the cancellation terms because they were not prominently displayed in the booking process.",
+        "I found the cancellation terms difficult to access because they were not directly related to the booking summary I opened."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I was able to make a decision with the information provided.",
+        "The availability section gave me enough details to make a choice.",
+        "With the availability information, I felt I had enough to decide."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I knew what to do next after registering because the confirmation page clearly showed the next step.",
+        "The confirmation page clearly stated the next step, so I could proceed with confidence after registering.",
+        "I understood the next step after registering because the confirmation page provided a clear and concise summary."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "After adding an item, I couldn't tell if the basket had updated.",
+        "I wasn't sure if the basket had been updated after adding an item.",
+        "I didn't see any confirmation that the basket had been updated after adding an item."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the pickup-location instructions to be clear and easy to understand.",
+        "The pickup-location instructions were straightforward and helped me complete the task.",
+        "I understood the pickup-location instructions without any confusion, which made the task easier."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the price details easy to access and understand.",
+        "The price-details control was straightforward to navigate, allowing me to quickly view costs.",
+        "I was able to easily comprehend the booking process, thanks to the clear price details"
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell if the book was available for pickup because the details weren't clear enough.",
+        "I needed more information about the book's availability before making a decision.",
+        "The information provided wasn't sufficient to determine if the book was available for pickup."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I understood the next step in the process was clear from the confirmation page.",
+        "The instruction on the registration confirmation page was clear and easy to follow.",
+        "The confirmation page provided a clear and direct next step in the process."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I confirmed the basket update after clicking the 'add-item' control.",
+        "I checked the page to verify the basket had been updated after clicking the 'add-item' control.",
+        "I had to check the page to confirm the basket had been updated after clicking the 'add-item' control."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A0",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't know how to change the pickup location before submitting, so the instructions were unclear on this point.",
+        "I couldn't find the instructions explaining how to change the pickup location before submitting.",
+        "I missed the opportunity to adjust the pickup location before submitting, as the instructions didn't cover this step."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because the booking summary wasn't clear enough.",
+        "I struggled to find the cancellation terms because the booking summary wasn't well-organized.",
+        "I found it hard to locate the cancellation terms because the booking summary wasn't easy to navigate."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I felt that the information provided was sufficient to make a decision, but not entirely conclusive.",
+        "I was able to make a decision with the information available, but it was not enough to be certain.",
+        "The information was enough to guide my decision, but I would have liked more details to be certain."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I knew what to do after registering because the confirmation page clearly showed the next step.",
+        "The confirmation page clearly showed the next step, so I knew what to do after registering.",
+        "I was able to register because the confirmation page clearly explained the next step I needed to take."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "After adding an item, I couldn't tell if the basket had updated.",
+        "I didn't receive clear feedback after adding an item.",
+        "I wasn't sure if the basket had been updated after adding an item."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the pickup-location instructions clear and easy to understand.",
+        "The pickup-location instructions were straightforward, making it simple to complete the task.",
+        "I was able to follow the pickup-location instructions without confusion, which helped me complete the task successfully."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the price details easy to understand, but the booking process was not entirely clear to me.",
+        "I clicked on the price details, but I'm not sure if that's what made the booking process easy to understand.",
+        "I thought the booking process was easy to understand, but the price details were not clearly linked to the rest of the process."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell if the book was available for pickup because I didn't see enough information.",
+        "I couldn't tell if the book was available for pickup because the availability details weren't clear.",
+        "I couldn't tell if the book was available for pickup because I didn't see the branch filter's impact on availability."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the next step clear in the process.",
+        "The confirmation page being opened seemed to signal a clear next step in the process.",
+        "I was able to understand the next step in the process without any confusion."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I confirmed the basket update after the item was added.",
+        "I checked the page to verify the basket had been updated after adding the item.",
+        "I had to check the page to confirm the basket had been updated after clicking the add-item control."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A1",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't know how to change the pickup location before submitting, which made the task unclear.",
+        "I was unsure how to adjust the pickup location before submitting, which caused confusion.",
+        "I didn't understand how to change the pickup location before submitting, leading to unclear task completion."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the cancellation terms difficult to locate in the booking summary.",
+        "I had trouble understanding the cancellation terms, which were not clearly displayed.",
+        "I struggled to find the cancellation terms, which were not prominently displayed in the booking summary."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I was able to make a decision based on the information provided.",
+        "The availability section gave me enough details to choose a book.",
+        "I had sufficient information to select a book from the library."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I saw the confirmation page and knew what to do next because it clearly showed the next step.",
+        "The confirmation page was clear, so I could easily see what to do after registering.",
+        "I understood the next step after registering because the confirmation page provided a clear summary of the next action."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I couldn't see the updated basket after adding an item, so I wasn't sure if it had worked.",
+        "The service gave enough feedback, but I couldn't confirm the basket update after clicking the add-item control.",
+        "After adding an item, I didn't receive clear feedback on whether the basket had been updated, which was concerning."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the pickup-location instructions clear and easy to follow.",
+        "The instructions for the task were straightforward, making it simple to select a pickup location.",
+        "I was able to select a pickup location without issue, thanks to the clear instructions provided."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process easy to understand, mainly because the price details were clearly presented.",
+        "I clicked on the price-details control, which made the booking process easy to understand for me.",
+        "I thought the booking process was easy to understand, but the interface could be improved with more detailed information."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell if the book was available for pickup because the details weren't clear enough.",
+        "I needed more information to make a decision, and the availability details were insufficient.",
+        "The information provided wasn't enough to confirm the book's availability for pickup."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the next step clear in the context of the registration confirmation page.",
+        "The instruction on the confirmation page was clear and easy to understand.",
+        "I was able to understand the next step without any confusion, given the confirmation page's content."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I confirmed the basket update after the item was added.",
+        "The service provided feedback after I clicked the add-item control.",
+        "I had to check the page to confirm the basket update after adding an item."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A2",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I couldn't find an explanation on how to change the pickup location before submitting.",
+        "The instructions didn't clarify how to adjust the pickup location before submitting the task.",
+        "I wasn't informed about how to modify the pickup location before submitting the task."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms because they were not clearly displayed in the booking summary.",
+        "I struggled to locate the cancellation terms because they were not easily accessible in the booking details.",
+        "I found it difficult to cancel my booking because the cancellation terms were not prominently displayed in the booking summary."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I was able to make a decision with the information provided.",
+        "The availability section gave me enough details to make a choice.",
+        "I had sufficient information to decide, but it wasn't enough to be conclusive."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I knew what to do next because the confirmation page clearly showed the next step.",
+        "The confirmation page clearly stated the next step, so I could proceed with confidence.",
+        "I understood what to do after registering because the confirmation page provided a clear next step."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "After adding an item, I couldn't tell if the basket had updated.",
+        "I wasn't sure if the basket had been updated after adding an item.",
+        "I didn't see any confirmation that the item had been added to the basket."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the pickup-location instructions to be clear and easy to understand.",
+        "The instructions for selecting a pickup location were straightforward and well-defined.",
+        "I was able to select a pickup location without confusion, thanks to the clear instructions."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the price details easy to access and understand.",
+        "The price-details control was simple to click and navigate.",
+        "I was able to quickly understand the cost without needing additional information."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell if the book was available for pickup because the details weren't clear.",
+        "I needed more information to decide if the book was available for pickup.",
+        "The availability details weren't sufficient to make a decision about the book."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I understood the next step in the process was clear from the confirmation page.",
+        "The instruction on the registration confirmation page was clear and easy to follow.",
+        "I was able to determine the next step from the provided instruction on the confirmation page."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I confirmed the basket update after clicking the add-item control.",
+        "I checked the page to verify the basket had been updated after adding an item.",
+        "I had to verify the basket update after clicking the add-item control, but it was there."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A3",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't know how to change the pickup location before submitting, so the instructions weren't clear enough for that step.",
+        "I couldn't find the instructions on how to adjust the pickup location before submitting.",
+        "I was unsure how to update the pickup location before submitting, which made the instructions unclear."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms.",
+        "I struggled to locate the cancellation terms in the booking process.",
+        "I found the cancellation terms to be difficult to locate in the booking process."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I had enough information to make a decision based on the provided details.",
+        "The information was sufficient to inform my choice, but I didn't feel fully prepared.",
+        "I was able to make a decision with the information available, but it wasn't a complete solution."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I saw the confirmation page and knew what to do next after registering.",
+        "The confirmation page clearly showed the next step, so I could proceed with registering.",
+        "I understood the next step after registering because the confirmation page was straightforward and easy to read."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "After adding an item, I couldn't tell if the basket had updated.",
+        "I didn't receive clear confirmation that the item had been added to the basket.",
+        "I wasn't sure if the basket had been updated after adding a new item."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the pickup-location instructions to be clear and easy to understand.",
+        "The instructions for the pickup-location task were straightforward and well-defined.",
+        "I was able to follow the pickup-location instructions without any confusion or issues."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process straightforward, but not particularly complex or engaging.",
+        "I understood the booking process, but it didn't provide any additional information about the booking process itself.",
+        "I was able to complete the booking process without difficulty, but I couldn't tell if it was the most efficient way to do so."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell if the book was available for pickup.",
+        "I needed more information about the book's availability before making a decision.",
+        "I wasn't sure if the book was available for pickup at any of the branches."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I understood the next step in the process clearly.",
+        "The instruction on the registration confirmation page helped me see the next step.",
+        "The process moved forward smoothly, and the next step was easy to follow."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I confirmed the basket update after it appeared.",
+        "I had to verify the basket update, but it was there.",
+        "I checked the page to confirm the basket had been updated."
+      ]
+    },
+    {
+      "model": "llama3.2:3b",
+      "condition_code": "A4",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't know how to change the pickup location before submitting, which made the task unclear.",
+        "I was unsure how to adjust the pickup location before submitting, which caused confusion.",
+        "I didn't understand how to modify the pickup location before submitting, leading to unclear instructions."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I opened the cancellation details panel, I still couldn't easily find the cancellation terms.",
+        "The booking process was unclear because I struggled to locate the cancellation terms in the first place."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was enough to make a decision, but it was just sufficient.",
+        "Opening the availability section was enough to make a decision, but I didn't need more details.",
+        "I think the information was enough to make a decision, but I had to rely on it somewhat."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The confirmation page clearly showed the next step, so I knew what to do after registering.",
+        "Reading the confirmation details helped me understand the next step, which was clearly labeled.",
+        "The next step was clearly indicated on the confirmation page, making it easy to proceed."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I couldn't tell if the basket had updated after adding an item.",
+        "When I clicked the add-item control, I wasn't sure if the basket had been updated.",
+        "After adding an item, I wasn't clear on whether the basket's contents had been updated."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The pickup-location instructions were straightforward, making the task clear to me.",
+        "I found the pickup-location instructions easy to understand, which helped clarify the task.",
+        "The task instructions, particularly the pickup-location part, were clear and straightforward to follow."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process straightforward, but not entirely clear in every aspect.",
+        "The price-details control was easy to click, but I'm not sure about the rest of the process.",
+        "I agree that the booking process was easy to understand, but I had to click on the price-details control to clarify."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell whether the book was available for pickup, which was the key decision.",
+        "The information didn't clearly indicate whether the book was available for pickup, which I needed to know.",
+        "The information wasn't clear enough about the book's availability for pickup, which was crucial for my decision."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I agree that the next step in the process was clear, as it was explicitly stated.",
+        "Given the confirmation page displayed the next step, I think it was clear what to do next.",
+        "I found the next step to be clear, which is consistent with the instruction on the confirmation page."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The basket updated, although I had to check the page to confirm it.",
+        "I had to verify the basket update by checking the page after the add-item control was clicked.",
+        "The service provided feedback on the basket update, but I needed to check the page to confirm it."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A0",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't understand how to change the pickup location before submitting, so the instructions were unclear.",
+        "The instructions didn't explain how to change the pickup location before submitting, which made the task unclear.",
+        "I found it unclear how to change the pickup location before submitting, as the instructions didn't address this."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I opened the cancellation details panel, I realized I didn't know where to find the cancellation terms.",
+        "The booking process was confusing because I couldn't easily locate the cancellation terms in the booking summary."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was enough to make a decision, but I could have used more.",
+        "Opening the availability section was enough to inform my decision, but I didn't need more details.",
+        "I found the information sufficient to make a decision, but I didn't consider all the factors."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The confirmation page clearly showed the next step, which helped me know what to do after registering.",
+        "Reading the confirmation details and opening the next-step link made it clear what to do next.",
+        "The confirmation page's clear display of the next step made it easy for me to proceed after registering."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I couldn't tell if the basket updated after adding an item, so I didn't get enough feedback.",
+        "When I clicked the add-item control, I wasn't sure if the basket had updated, which was confusing.",
+        "After adding an item, I wasn't shown whether the basket had been updated, which was unclear."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The pickup-location instructions were straightforward, making the task clear.",
+        "When selecting a pickup location, the instructions were clear and easy to follow.",
+        "The instructions for the pickup location were clear, which helped me understand the task."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process to be somewhat easy to understand, but not entirely clear.",
+        "The price-details control was clicked, but I'm not sure if that's related to the booking process's clarity.",
+        "I had some difficulty understanding the booking process, but it wasn't completely confusing."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell whether the book was available for pickup, which was crucial for my decision.",
+        "I opened the availability details, but the information wasn't clear enough to make a decision.",
+        "I needed more information about pickup availability to make a decision, but it wasn't provided."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the next step in the process to be clear based on the confirmation page.",
+        "The confirmation page provided sufficient information to understand the next step in the process.",
+        "I agree that the next step in the process was clear, but I may have needed more context to be certain."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The basket updated, although I had to check the page to confirm it.",
+        "After clicking the add-item control, I had to verify the basket's update on the page.",
+        "I needed to check the page to confirm the basket's update after clicking the add-item control."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A1",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The instructions didn't explain how to change the pickup location before submitting, which caused confusion.",
+        "I didn't understand how to change the pickup location before submitting, as it wasn't explained.",
+        "The instructions failed to clarify the process for changing the pickup location before submission."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I found the booking process somewhat confusing, despite some clear steps.",
+        "The booking process was easy to understand, but I had trouble with the cancellation terms.",
+        "I didn't fully understand the booking process, but it wasn't entirely unclear either."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient to make a decision, but it could have been more detailed.",
+        "Opening the availability section was enough to see the necessary information to make a decision.",
+        "I think the information was enough to make a decision, but I didn't need to see everything to do so."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The confirmation page clearly showed the next step, so I knew what to do after registering.",
+        "I was able to determine the next step because the confirmation page provided a clear link to proceed.",
+        "The next step was clear on the confirmation page, which helped me understand what to do next."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I didn't see any feedback after adding an item, so I couldn't tell if the basket updated.",
+        "The service provided some feedback, but it wasn't clear if the basket had updated after my action.",
+        "I clicked the add-item control, but the service didn't give clear feedback about the basket's update status."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The instructions were clear, and I was able to understand what to do with the pickup location selector.",
+        "I found the instructions to be straightforward, especially when it came to selecting a pickup location.",
+        "The instructions made the task clear, and I didn't have any issues with the pickup location selection process."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process straightforward, but it could be improved.",
+        "The price-details control was easy to click, but I'm not sure about the rest of the process.",
+        "I agree that the booking process was easy to understand, but I didn't explore all the options."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I didn't have enough information to determine if the book was available for pickup from the selected branch.",
+        "The information provided was insufficient to make a decision about the book's availability for pickup.",
+        "I couldn't tell if the book was available for pickup from the selected branch based on the given details."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I agree that the next step in the process was clear.",
+        "The confirmation page provided a clear instruction for the next step, which I found straightforward.",
+        "I consider the next step in the process to be clear, based on the information provided on the confirmation page."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The service provided some feedback after the action, but I'm not sure it was entirely clear.",
+        "The basket updated, but I had to check the page to confirm, so the feedback was somewhat helpful.",
+        "I didn't receive explicit confirmation after adding the item, but the basket did update eventually."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A2",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't understand how to change the pickup location before submitting, so the instructions were unclear.",
+        "The instructions didn't explain how to change the pickup location before submitting, which made the task unclear.",
+        "I found the instructions somewhat unclear because they didn't explain the pickup location change process before submission."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I opened the cancellation details panel, I still couldn't easily find the cancellation terms.",
+        "The booking process was unclear because I had difficulty locating the cancellation terms in the first place."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient to make a decision, but not entirely convincing.",
+        "Opening the availability section was enough to see the necessary details, but I needed more confirmation.",
+        "I found the information adequate for a decision, but it didn't fully address all my concerns."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The confirmation page clearly showed the next step, so I knew what to do after registering.",
+        "The next step was clearly indicated on the confirmation page, which helped me proceed.",
+        "The confirmation page made it obvious what to do next, so I could easily continue."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I couldn't tell if the basket updated after adding an item, so the feedback was unclear.",
+        "After adding an item, I wasn't sure if the basket had updated, which made the feedback confusing.",
+        "The feedback didn't clearly indicate whether the basket updated after I added an item."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The pickup-location instructions were straightforward, making the task clear.",
+        "I found the pickup-location instructions easy to follow, which helped clarify the task.",
+        "The task was clear because the pickup-location instructions were well-written and easy to understand."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process straightforward, but not entirely intuitive.",
+        "The price-details control was easy to interact with, but the overall process was somewhat unclear.",
+        "I agree that the booking process was easy to understand, but I had some minor issues with clarity."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell whether the book was available for pickup, which is what I needed to decide.",
+        "The information didn't clearly indicate whether the book was available for pickup at any branch.",
+        "I needed more information about availability for pickup, but it wasn't provided."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I agree that the next step in the process was clear based on the information provided.",
+        "The confirmation page clearly stated what to do next, which aligns with my rating.",
+        "Given the information on the confirmation page, I believe the next step was indeed clear."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The basket updated, although I had to check the page to confirm it.",
+        "I had to verify the update by checking the page after the add-item control was clicked.",
+        "The service provided some feedback after the action, but I needed to check the page for confirmation."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A3",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I didn't understand how to change the pickup location before submitting the task.",
+        "The instructions didn't explain how to change the pickup location before submitting the task, which confused me.",
+        "I found it unclear how to change the pickup location before submitting the task, as the instructions didn't specify."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 0,
+      "scenario_id": "Q1_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I had trouble finding the cancellation terms, which made the booking process hard to understand.",
+        "When I was trying to book, I couldn't easily locate the cancellation terms, which confused me.",
+        "The booking process was hard to understand because I had trouble finding the cancellation terms clearly."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 1,
+      "scenario_id": "Q2_neutral_empty_limited_single",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I agree that the information was sufficient for making a decision, but not entirely convincing.",
+        "I found the information on the library page to be adequate for my needs, but not overly detailed.",
+        "I think the information was sufficient to make a decision, but I had to consider other factors as well."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 2,
+      "scenario_id": "Q3_high_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The confirmation page clearly showed the next step, so I knew what to do after registering.",
+        "The next step was clearly indicated on the confirmation page, which helped me understand what to do next.",
+        "The confirmation page made it clear what to do after registering, so I was able to proceed accordingly."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 3,
+      "scenario_id": "Q4_low_detailed_sparse_single",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "sparse",
+        "behavior_profile": "single_action"
+      },
+      "candidates": [
+        "I couldn't tell if the basket updated after adding an item, so the feedback was unclear.",
+        "When I added an item, the feedback didn't clearly show the basket's updated state.",
+        "The feedback didn't clearly show the basket's updated state after I added an item, so I was unsure."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 4,
+      "scenario_id": "Q5_high_short_limited_multiple",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "short",
+        "context_profile": "limited",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "The pickup-location instructions were straightforward, making the task clear to me.",
+        "I found the pickup-location instructions easy to follow, which helped clarify the task.",
+        "The task instructions were clear, especially the part about selecting a pickup location."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 5,
+      "scenario_id": "Q1_neutral_empty_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "neutral_or_uncertain",
+        "self_input_type": "empty",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I found the booking process straightforward, but not entirely intuitive.",
+        "The booking process was easy to understand, although some steps were unclear to me.",
+        "I agree that the booking process was easy to understand, but it could be improved."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 6,
+      "scenario_id": "Q2_low_short_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "short",
+        "context_profile": "rich",
+        "behavior_profile": "multiple_actions"
+      },
+      "candidates": [
+        "I couldn't tell whether the book was available for pickup, so the information wasn't enough.",
+        "The information wasn't enough to make a decision because I couldn't determine pickup availability.",
+        "I needed more information about pickup options to make a decision, but it wasn't provided."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 7,
+      "scenario_id": "Q3_high_empty_limited_limited_evidence",
+      "case_profile": {
+        "rating": 6,
+        "stance": "positive",
+        "self_input_type": "empty",
+        "context_profile": "limited",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "I agree that the next step in the process was clear based on the instruction provided.",
+        "The instruction on the registration confirmation page clearly stated the next step, which I found helpful.",
+        "I found the next step in the process to be clear, although it could have been presented in a more prominent way."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 8,
+      "scenario_id": "Q4_neutral_short_sparse_limited_evidence",
+      "case_profile": {
+        "rating": 4,
+        "stance": "mixed",
+        "self_input_type": "short",
+        "context_profile": "sparse",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The basket updated, although I had to check the page to confirm it.",
+        "I needed to verify the update by checking the page after the action, which was done.",
+        "The service provided feedback, but I had to manually check the page to confirm the update."
+      ]
+    },
+    {
+      "model": "llama3.1:8b",
+      "condition_code": "A4",
+      "case_index": 9,
+      "scenario_id": "Q5_low_detailed_rich_multiple",
+      "case_profile": {
+        "rating": 2,
+        "stance": "negative",
+        "self_input_type": "detailed",
+        "context_profile": "rich",
+        "behavior_profile": "limited_evidence"
+      },
+      "candidates": [
+        "The instructions didn't explain how to change the pickup location before submitting, which was unclear.",
+        "I didn't understand how to change the pickup location before submitting, as it wasn't explained.",
+        "The instructions failed to clarify how to modify the pickup location before final submission."
+      ]
+    }
+  ]
+}

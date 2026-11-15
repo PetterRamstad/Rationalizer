@@ -16,6 +16,8 @@ Branch: `main`
 
 This document tracks implementation work separately from approvals. It is not an approval to recruit or collect human data.
 
+- Supervisor-facing synthesis: [supervisor_review_report.md](supervisor_review_report.md), version 0.1, prepared 2026-11-02.
+
 ## Phase 1. Lock the research design
 
 - [x] Confirm the repository's current primary outcome definition: final text is non-empty OR at least one suggestion is explicitly selected.
@@ -46,8 +48,8 @@ This document tracks implementation work separately from approvals. It is not an
 
 ## Phase 3. Application end-to-end validation
 
-- [ ] Run the complete test suite on this branch and record the exact command, commit, and result.
-- [ ] Run JavaScript syntax checks and static/lint checks configured by the project.
+- [x] GitHub Actions run #400 on implementation commit `6906d7dc45e6a2c7d7758d2a4b014ac88f00aff1`: `pytest -q` passed with **93 passed, 1 warning**.
+- [x] GitHub Actions run #400 passed the JavaScript syntax step for both `rationalizer_app/static/js/app.js` and `rationalizer_app/static/js/admin.js`. The only subsequent branch commit changed README documentation.
 - [ ] Manually test a complete five-trial session in a clean browser using synthetic test codes only.
 - [ ] Verify one task per condition, task-condition rotation, sequence assignment, no condition leakage in participant UI, and the 15-second interval in all conditions.
 - [ ] Verify task-goal logging separately from participant advancement.
@@ -61,14 +63,24 @@ This document tracks implementation work separately from approvals. It is not an
 - [x] Added API regression tests for future assignment concealment and current-trial reveal after saving.
 - [x] User reports the full test suite passes after the schedule-response change.
 - [ ] Manually verify refresh/resume and navigation in a browser using synthetic test codes.
-- [ ] Remaining security review: participant codes are still not authentication for participant/session endpoints, and `/api/conditions` exposes all manipulation metadata. Keep the prototype bound to localhost until reviewed.
+- [x] Added authenticated researcher participant registration with duplicate-code protection and a separate registry containing pseudonymous codes only.
+- [x] Added researcher schedule preparation using the existing Williams-style sequence and task rotation. Preparation only works for registered codes, allocates once, and logs the action.
+- [x] Participant overview distinguishes registered-only, allocated, in-progress, and completed records; registered-only participant details are inspectable.
+- [x] Added automatically refreshing researcher summaries for primary participation, four contribution patterns, condition-level rating distributions, task-level rating summaries, and five experience ratings by condition, with valid n values.
+- [x] Added authenticated JSON backup export alongside the existing authenticated CSV event export, plus local backup instructions.
+- [x] Narrowed `/api/conditions` to return only the current participant trial's reflection duration and cue. The previous endpoint exposed all five conditions' manipulation metadata.
+- [x] Added researcher-only technical interruption logging with predefined categories and no free-text notes. Each event is retained in the event history and admin audit log.
+- [ ] Define the approved process for pauses, withdrawals, protocol deviations, and session exclusion. The software does not decide whether a participant should be excluded or whether a session should be restarted.
+- [ ] Security review remains required: participant codes are pseudonymous identifiers, not authentication for participant/session endpoints. Keep the prototype bound to localhost until reviewed.
+- [ ] Manually verify the researcher page and full five-trial participant flow in the intended local browser environment.
 
 ## Phase 4. Local model benchmark and freeze
 
 - [ ] Confirm hardware and local runtime available to the researcher.
-- [ ] Run the same fixed synthetic cases for candidate models, including all five condition prompts. The repository includes `analysis/model_benchmark.py`; execute it on the study machine where Ollama and candidate models are installed.
-- [ ] Record exact model tags and runtime versions, settings, prompt hashes, latency, JSON validity, candidate distinctness, grounding, neutrality, and condition fidelity. Select and freeze a model based on predefined quality and reliability criteria, not on the outcome pattern it produces.
-- [ ] Manually review a blinded/randomized sample of outputs with a prewritten rubric.
+- [x] Run the same fixed synthetic cases for both candidate models across all five condition prompts in three full independent repeats on 2026-11-02: 300 requests total (2 models × 5 conditions × 10 cases × 3 repeats).
+- [x] Record exact requested model tags, prompt version, generation settings, latency, JSON/schema validity, candidate-level diagnostics, and static prompt-manipulation checks for all three repeats. All 300 requests returned valid JSON and exactly three non-empty candidates, with zero recorded request failures; all nine static prompt checks passed in each repeat.
+- [ ] Record and verify the exact Ollama runtime version, model digests/quantization, prompt hash, and hardware/runtime provenance required for a frozen study configuration.
+- [ ] Manually review a blinded/randomized sample of outputs with the prewritten rubric. The three review sheets exist, but their scoring fields remain blank.
 - [ ] Researcher and supervisor select and freeze one exact model tag/settings before human data collection.
 - [ ] Confirm local data flow, logs, cache behavior, and whether any service outside the local machine receives participant content.
 
@@ -145,7 +157,7 @@ Only after a documented go decision.
 1. **Exact questionnaire:** the repo contains multiple candidate user-experience questions and a placeholder synthetic questionnaire. I cannot safely infer which exact wording and item-to-task mapping the supervisor intends.
 2. **Primary analysis and sample size:** the existing plan lists candidate methods but does not yet freeze the estimand, complete-session rule, or justified power assumptions.
 3. **Institutional review and privacy:** repository notes say review is underway, not approved. Only the researcher/supervisor/institution can confirm requirements and authorization.
-4. **Machine-specific model benchmark:** cannot be run credibly without access to the intended local Ollama runtime and hardware; synthetic simulation cannot substitute for that benchmark.
+4. **Manual model-quality review and configuration freeze:** three full synthetic benchmark repeats are now complete (300 requests). The blinded qualitative-review sheets remain unscored, and the exact runtime provenance/model configuration still needs review and supervisor approval.
 5. **End-to-end browser/security checks:** these require running the app in the intended environment and confirming whether it is truly local-only; code review alone is insufficient.
 
 **Current status: NOT READY FOR HUMAN RECRUITMENT OR DATA COLLECTION.** This is a readiness finding, not a claim that the project cannot become ready.

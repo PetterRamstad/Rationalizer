@@ -1,11 +1,11 @@
 {
-  "timestamp_utc": "2026-10-14T13:11:49.323080+00:00",
+  "timestamp_utc": "2026-11-02T15:48:20.316685+00:00",
   "ollama_base_url": "http://127.0.0.1:11434",
   "requested_models": [
     "llama3.2:3b",
     "llama3.1:8b"
   ],
-  "cases_per_condition": 5,
+  "cases_per_condition": 2,
   "conditions": [
     "A0",
     "A1",
@@ -27,21 +27,21 @@
   "by_model": [
     {
       "model_requested": "llama3.2:3b",
-      "calls_attempted": 25,
+      "calls_attempted": 10,
       "json_valid_rate": 1.0,
       "exact_three_nonempty_rate": 1.0,
-      "median_latency_seconds": 15.138,
-      "p95_latency_seconds": 19.863799999999998,
+      "median_latency_seconds": 1.1905000000000001,
+      "p95_latency_seconds": 1.5314999999999996,
       "request_failure_count": 0,
       "invalid_output_count": 0
     },
     {
       "model_requested": "llama3.1:8b",
-      "calls_attempted": 25,
+      "calls_attempted": 10,
       "json_valid_rate": 1.0,
       "exact_three_nonempty_rate": 1.0,
-      "median_latency_seconds": 23.404,
-      "p95_latency_seconds": 32.94399999999999,
+      "median_latency_seconds": 4.585,
+      "p95_latency_seconds": 8.086999999999994,
       "request_failure_count": 0,
       "invalid_output_count": 0
     }

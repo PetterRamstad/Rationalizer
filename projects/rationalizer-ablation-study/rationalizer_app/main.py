@@ -8,7 +8,7 @@ from pathlib import Path
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from .conditions import CONDITIONS, get_condition
@@ -16,7 +16,9 @@ from .config import settings
 from .generator import build_prompt, generate
 from .schemas import (
     AdminLoginRequest,
+    AdminRegisterParticipantRequest,
     AdminResetRequest,
+    AdminTechnicalIssueRequest,
     EventRequest,
     GenerateRequest,
     GenerationControlRequest,
@@ -26,8 +28,13 @@ from .schemas import (
 )
 from .storage import (
     admin_audit_rows,
+    admin_condition_summary,
     admin_list_participants,
+    admin_register_participant,
+    admin_session_backup_rows,
     admin_participant_detail,
+    admin_prepare_participant_session,
+    admin_record_technical_issue,
     export_rows,
     get_current_trial,
     get_or_create_session,
@@ -37,6 +44,7 @@ from .storage import (
     reset_test_participant,
     revise_session_response,
     save_session_response,
+    session_has_started,
 )
 
 app = FastAPI(title="Rationalizer User-Effects Ablation Study")
@@ -174,6 +182,44 @@ def admin_participants(request: Request):
     return {"participants": admin_list_participants()}
 
 
+@app.post("/api/admin/participants/register")
+def admin_register(req: AdminRegisterParticipantRequest, request: Request):
+    username = _require_admin(request)
+    try:
+        return admin_register_participant(req.participant_code, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.get("/api/admin/summary")
+def admin_summary(request: Request):
+    _require_admin(request)
+    return admin_condition_summary()
+
+
+@app.post("/api/admin/participants/{participant_code}/issues")
+def admin_record_issue(
+    participant_code: str,
+    req: AdminTechnicalIssueRequest,
+    request: Request,
+):
+    username = _require_admin(request)
+    try:
+        return admin_record_technical_issue(participant_code, req.category, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+
+
+@app.post("/api/admin/participants/{participant_code}/prepare")
+def admin_prepare_session(participant_code: str, request: Request):
+    username = _require_admin(request)
+    try:
+        session, created = admin_prepare_participant_session(participant_code, username)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    return {"prepared": True, "new_schedule_allocated": created, "session": session}
+
+
 @app.get("/api/admin/participants/{participant_code}")
 def admin_participant(participant_code: str, request: Request):
     _require_admin(request)
@@ -217,17 +263,20 @@ def admin_audit(request: Request):
 
 
 @app.get("/api/conditions")
-def conditions():
+def conditions(participant_code: str):
+    """Return only the reflection cue needed for the participant's current assigned trial."""
+    session = get_session(participant_code)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Start a session before loading its condition cue.")
+    current = get_current_trial(participant_code)
+    if current is None:
+        return {}
+    condition = get_condition(current["condition_code"])
     return {
-        code: {
-            "name": condition.name,
-            "rich_context": condition.rich_context,
-            "behavior_notes": condition.behavior_notes,
-            "prioritize_self_input": condition.prioritize_self_input,
+        current["condition_code"]: {
             "reflection_seconds": condition.reflection_seconds,
             "guided_reflection": condition.guided_reflection,
         }
-        for code, condition in CONDITIONS.items()
     }
 
 
@@ -314,7 +363,7 @@ def _participant_session_view(session: dict) -> dict:
 @app.post("/api/session/start")
 def start_session(req: StartSessionRequest):
     session, created = get_or_create_session(req.participant_code)
-    if created:
+    if created or not session_has_started(req.participant_code):
         log_event(
             req.participant_code,
             "SESSION",
@@ -325,6 +374,7 @@ def start_session(req: StartSessionRequest):
                 "item_rotation": session["item_rotation"],
                 "schedule": session["schedule"],
                 "schedule_version": "williams-5-v1",
+                "researcher_prepared": not created,
             },
         )
     else:
@@ -444,6 +494,7 @@ async def api_generate(req: GenerateRequest):
             if condition.behavior_notes
             else None,
             "self_input_to_model": req.self_input,
+            "generation_id": req.generation_id,
             "prompt_template_version": "user-effects-0.6",
             "prompt_sha256": prompt_digest,
         }
@@ -656,6 +707,24 @@ def session_feedback(req: SessionFeedbackRequest):
         req.participant_code, "SESSION", "SESSION", "session_feedback", req.answers
     )
     return {"saved": True}
+
+
+@app.get("/researcher/export.json")
+def export_json(request: Request):
+    """Download an authenticated JSON snapshot of research events and registry codes."""
+    _require_admin(request)
+    from .storage import admin_registered_participants
+
+    return JSONResponse(
+        content={
+            "schema_version": 1,
+            "events": export_rows(),
+            "sessions": admin_session_backup_rows(),
+            "registered_participants": admin_registered_participants(),
+            "note": "Contains pseudonymous participant responses. Store securely and keep this file out of Git.",
+        },
+        headers={"Content-Disposition": 'attachment; filename="study_backup.json"'},
+    )
 
 
 @app.get("/researcher/export.csv")
