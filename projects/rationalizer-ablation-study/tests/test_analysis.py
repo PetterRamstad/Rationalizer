@@ -243,3 +243,19 @@ def test_demo_report_has_prominent_synthetic_warning():
     assert "fabricated" in report
     assert "Primary outcome" in report
     assert "Friedman" in report
+
+
+def test_firth_matches_closed_form_and_handles_separation():
+    """Firth estimate for one binary predictor equals the log odds ratio with 0.5 added per cell."""
+    import numpy as np
+    from analysis.analysis_template import _firth_fit, gee_is_usable
+
+    y = np.array([1] * 9 + [1] * 8 + [0])  # 9/9 vs 8/9: ordinary ML diverges
+    group = np.array([0] * 9 + [1] * 9)
+    X = np.column_stack([np.ones(18), group])
+    beta, full = _firth_fit(X, y)
+    assert np.isclose(beta[1], np.log((8.5 / 1.5) / (9.5 / 0.5)), atol=1e-6)
+    _, reduced = _firth_fit(X, y, fixed_zero=1)
+    assert full >= reduced
+    assert not gee_is_usable(pd.DataFrame({"log_odds_difference_ablation_minus_a0": [48.2, -1.0]}))[0]
+    assert gee_is_usable(pd.DataFrame({"log_odds_difference_ablation_minus_a0": [0.4, -1.0]}))[0]

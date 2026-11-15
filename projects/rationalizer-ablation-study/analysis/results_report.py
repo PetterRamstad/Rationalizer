@@ -14,7 +14,7 @@ import pandas as pd
 from scipy.stats import friedmanchisquare, wilcoxon
 from statsmodels.stats.multitest import multipletests
 from analysis.analysis_template import (CONDITIONS, RATING_MEASURES, condition_descriptives,
-    fit_primary_gee, load_events, paired_mcnemar_comparisons, response_table, validate_sessions)
+    fit_firth_logistic, fit_primary_gee, gee_is_usable, load_events, paired_mcnemar_comparisons, response_table, validate_sessions)
 
 SEED = 20261020
 N_DEMO = 40
@@ -58,7 +58,31 @@ def md_table(df):
     header = "| " + " | ".join(headers[i].ljust(widths[i]) for i in range(len(headers))) + " |"
     rule = "| " + " | ".join("-" * widths[i] for i in range(len(headers))) + " |"
     body = ["| " + " | ".join(row[i].ljust(widths[i]) for i in range(len(headers))) + " |" for row in values]
-    return "\\n".join([header, rule, *body])
+    return "\n".join([header, rule, *body])
+
+TASK_LABELS = {'Q1':'Q1 booking','Q2':'Q2 library','Q3':'Q3 registration','Q4':'Q4 basket','Q5':'Q5 form'}
+
+def design_balance(responses):
+    """Condition-by-task and condition-by-position counts, plus participation per cell.
+
+    Counterbalancing does not make tasks equivalent, so these tables let readers
+    judge how much condition effects could be confounded with task or order.
+    """
+    d=responses.copy()
+    d['task']=d['item_id'].map(lambda x: TASK_LABELS.get(x,x))
+    d['position']=pd.to_numeric(d['trial_position'],errors='coerce').astype('Int64')+1
+    d['participated']=d['rationale_participation'].astype(float)
+    out={}
+    for key,col in (('task','task'),('position','position')):
+        counts=pd.crosstab(d['condition_code'],d[col]).reindex(CONDITIONS,fill_value=0)
+        rates=d.pivot_table(index='condition_code',columns=col,values='participated',aggfunc='mean').reindex(index=CONDITIONS,columns=counts.columns)
+        cells=counts.astype(str)+' ('+rates.map(lambda x:'–' if pd.isna(x) else f'{x:.2f}')+')'
+        cells.columns=[f'{key} {c}' if key=='position' else str(c) for c in cells.columns]
+        out[key]=cells.reset_index().rename(columns={'condition_code':'condition'})
+    marg=d.groupby('task').agg(n_trials=('participated','size'),participation_rate=('participated','mean')).reset_index()
+    pos=d.groupby('position').agg(n_trials=('participated','size'),participation_rate=('participated','mean')).reset_index()
+    pos['position']=pos['position'].astype(str)
+    return out['task'],out['position'],marg,pos
 
 def rating_results(responses):
     omnibus=[]; contrasts=[]
@@ -86,11 +110,29 @@ def make_report(responses, mode, issues):
       ('> **SYNTHETIC DEMONSTRATION ONLY.** All participant rows and statistics below are fabricated for testing the reporting workflow. They are not empirical findings and must not be cited or submitted as real results.' if demo else '> **OBSERVED-DATA MODE.** Results were calculated from the supplied application export. Verify exclusions, protocol deviations, and the preregistered analysis plan before final interpretation.'),'',
       '## 1. Dataset and validation','',f'- Mode: {mode}',f'- Response rows: {len(responses)}',f"- Unique participant codes: {responses.participant_code.nunique() if 'participant_code' in responses else 0}",f'- Validation issues: {len(issues)}']
     out += [f'- {x}' for x in issues] if issues else ['- No issues flagged by structural validation.']
-    out += ['', '## 2. Descriptive outcomes','', 'Primary participation is derived as non-empty final text OR at least one selected suggestion. Self-text-only does not prove unaided authorship because the final text may have been edited after suggestions appeared.','',md_table(desc),'',
-      '## 3. Primary outcome: planned A0 contrasts','','### 3.1 Logistic GEE','','Participant-clustered marginal logistic GEE adjusts for condition, task item and trial position. Odds ratios above 1 indicate higher odds of participation in the ablation than A0. Holm adjustment covers the four planned contrasts.','']
+    out += ['', '## 2. Descriptive outcomes','', 'Primary participation is derived as non-empty final text OR at least one selected suggestion. Self-text-only does not prove unaided authorship because the final text may have been edited after suggestions appeared.','',md_table(desc),'']
     try:
-        _,gee,n=fit_primary_gee(responses); out += [f'Complete sessions: {n}.', '',md_table(gee),'']
-    except (ValueError,KeyError,ImportError,np.linalg.LinAlgError) as e: out += [f'GEE could not be fit: {e}','']
+        by_task,by_pos,task_marg,pos_marg=design_balance(responses)
+        out += ['### 2.1 Design balance: condition by task and by position','',
+          'Each cell shows the number of trials, with the participation rate in brackets. Tasks are not equivalent, and the Williams-style schedule balances order only across complete sets of sequences, so small samples can leave conditions unevenly spread over tasks and positions.','',
+          '**Condition × task**','',md_table(by_task),'','**Condition × trial position** (1 = first task in the session)','',md_table(by_pos),'',
+          '**Participation by task (all conditions)**','',md_table(task_marg),'','**Participation by trial position (all conditions)**','',md_table(pos_marg),'']
+    except (KeyError,ValueError) as e: out += [f'Design-balance tables could not be built: {e}','']
+    out += [
+      '## 3. Primary outcome: planned A0 contrasts','','### 3.1 Logistic GEE','','Participant-clustered marginal logistic GEE adjusts for condition, task item and trial position. Odds ratios above 1 indicate higher odds of participation in the ablation than A0. Holm adjustment covers the four planned contrasts.','']
+    gee=None
+    try:
+        _,gee,n=fit_primary_gee(responses)
+    except (ValueError,KeyError,ImportError,np.linalg.LinAlgError) as e: reason=f'the model raised an error ({e})'
+    usable,why=gee_is_usable(gee) if gee is not None else (False,reason)
+    if usable: out += [f'Complete sessions: {n}.', '',md_table(gee),'']
+    else:
+        out += [f'The planned GEE is not reported because it is not estimable: {why}. This happens when a condition has 0% or 100% participation.','',
+          '### 3.1b Fallback: Firth-penalised logistic regression','',
+          'Added after data were viewed because the planned GEE was not estimable. Same terms as the GEE (condition vs A0, task item, trial position). Firth penalisation gives finite estimates when one condition has 0% or 100% participation. Intervals are participant-level percentile bootstrap 95% CIs (2,000 resamples), which respect the repeated-measures design. p-values are penalised likelihood-ratio tests that treat trials as independent, Holm-adjusted across the four contrasts; read them together with the intervals.','']
+        try:
+            firth,n=fit_firth_logistic(responses,bootstrap_reps=2000,seed=SEED); out += [f'Complete sessions: {n}.','',md_table(firth),'']
+        except (ValueError,KeyError,ImportError,np.linalg.LinAlgError) as e: out += [f'Firth model could not be fit: {e}','']
     out += ['### 3.2 Paired exact McNemar sensitivity analysis','','Risk difference is ablation minus A0; intervals are participant-level bootstrap 95% CIs. Exact McNemar p-values are Holm-adjusted across four contrasts.','']
     try:
         paired,n=paired_mcnemar_comparisons(responses,bootstrap_reps=4000,seed=SEED); out += [f'Complete sessions: {n}.','',md_table(paired),'']

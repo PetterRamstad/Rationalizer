@@ -420,6 +420,142 @@ def fit_primary_gee(responses):
     return fitted, pd.DataFrame(rows), len(complete_codes)
 
 
+GEE_MAX_ABS_LOG_ODDS = 10.0
+
+
+def gee_is_usable(gee_results):
+    """Return (usable, reason). Separation shows up as missing or huge log-odds."""
+    import numpy as np
+
+    if gee_results is None or gee_results.empty:
+        return False, "no estimable condition contrasts"
+    estimates = gee_results["log_odds_difference_ablation_minus_a0"].to_numpy(dtype=float)
+    if not np.all(np.isfinite(estimates)):
+        return False, "non-finite estimates (outcome separation)"
+    if np.any(np.abs(estimates) > GEE_MAX_ABS_LOG_ODDS):
+        return False, (
+            f"implausible estimates (|log-odds| > {GEE_MAX_ABS_LOG_ODDS:g}), "
+            "which indicates outcome separation"
+        )
+    return True, ""
+
+
+def _firth_fit(X, y, max_iter=100, tol=1e-8, fixed_zero=None):
+    """Firth (1993) bias-reduced logistic regression by modified Newton steps.
+
+    Returns coefficients and the penalised log-likelihood
+    l(b) + 0.5 * log|X'WX|, which stays finite under separation.
+    ``fixed_zero`` holds one coefficient at 0 while keeping the full model's
+    penalty, as in the penalised likelihood-ratio test of Heinze & Schemper (2002).
+    """
+    import numpy as np
+
+    beta = np.zeros(X.shape[1])
+
+    def penalised_loglik(b):
+        p = 1 / (1 + np.exp(-(X @ b)))
+        p = np.clip(p, 1e-12, 1 - 1e-12)
+        info = X.T @ (X * (p * (1 - p))[:, None])
+        sign, logdet = np.linalg.slogdet(info)
+        return float(np.sum(y * np.log(p) + (1 - y) * np.log(1 - p)) + 0.5 * logdet)
+
+    current = penalised_loglik(beta)
+    for _ in range(max_iter):
+        p = 1 / (1 + np.exp(-(X @ beta)))
+        w = p * (1 - p)
+        info = X.T @ (X * w[:, None])
+        info_inv = np.linalg.pinv(info)
+        hat = np.einsum("ij,jk,ik->i", X * np.sqrt(w)[:, None], info_inv, X * np.sqrt(w)[:, None])
+        score = X.T @ (y - p + hat * (0.5 - p))
+        if fixed_zero is None:
+            step = info_inv @ score
+        else:
+            free = np.delete(np.arange(X.shape[1]), fixed_zero)
+            step = np.zeros(X.shape[1])
+            step[free] = np.linalg.pinv(info[np.ix_(free, free)]) @ score[free]
+        # Step halving keeps the penalised likelihood increasing.
+        for _ in range(30):
+            candidate = beta + step
+            value = penalised_loglik(candidate)
+            if value >= current - 1e-12:
+                break
+            step = step / 2
+        beta, previous, current = candidate, current, value
+        if np.max(np.abs(step)) < tol or abs(current - previous) < tol:
+            break
+    return beta, current
+
+
+def fit_firth_logistic(responses, bootstrap_reps=2000, seed=42):
+    """Firth-penalised logistic model, used when the planned GEE hits separation.
+
+    Same fixed terms as the planned GEE (condition vs A0, item, trial position).
+    Point estimates are Firth estimates. Intervals are participant-level
+    percentile bootstrap 95% CIs, which respect the repeated-measures design.
+    p-values come from penalised likelihood-ratio tests (dropping one
+    condition column at a time); these treat trials as independent, so the
+    bootstrap interval is the primary uncertainty measure. Holm adjustment is
+    applied across the four planned contrasts.
+    """
+    import numpy as np
+    from patsy import dmatrices
+    from scipy.stats import chi2
+    from statsmodels.stats.multitest import multipletests
+
+    working, complete_codes = _complete_sessions(responses)
+    if len(complete_codes) < 2:
+        raise ValueError("Too few complete sessions for the Firth model.")
+    working["y"] = working["rationale_participation_derived"].astype(int)
+    working["trial_position"] = pd.to_numeric(working["trial_position"], errors="raise")
+    working["condition_code"] = pd.Categorical(working["condition_code"], categories=CONDITIONS)
+    formula = (
+        'y ~ C(condition_code, Treatment(reference="A0")) + C(item_id) + C(trial_position)'
+    )
+    y_frame, X_frame = dmatrices(formula, working, return_type="dataframe")
+    names = [n for n in X_frame.columns if n.startswith("C(condition_code") and "[T." in n]
+    index = [X_frame.columns.get_loc(n) for n in names]
+    X = X_frame.to_numpy(dtype=float)
+    y = y_frame.to_numpy(dtype=float).ravel()
+
+    beta, full_loglik = _firth_fit(X, y)
+    p_values = []
+    for column in index:
+        _, reduced_loglik = _firth_fit(X, y, fixed_zero=column)
+        statistic = max(0.0, 2 * (full_loglik - reduced_loglik))
+        p_values.append(float(chi2.sf(statistic, df=1)))
+    adjusted = multipletests(p_values, alpha=0.05, method="holm")[1]
+
+    rng = np.random.default_rng(seed)
+    codes = np.array(complete_codes)
+    rows_by_code = {code: np.flatnonzero(working["participant_code"].to_numpy() == code) for code in codes}
+    draws = []
+    for _ in range(bootstrap_reps):
+        sample = rng.choice(codes, size=len(codes), replace=True)
+        rows = np.concatenate([rows_by_code[c] for c in sample])
+        b, _ = _firth_fit(X[rows], y[rows])
+        draws.append(b[index])
+    draws = np.array(draws)
+
+    results = []
+    for k, (name, column) in enumerate(zip(names, index)):
+        condition = name.rsplit("[T.", 1)[-1].rstrip("]")
+        low, high = np.percentile(draws[:, k], [2.5, 97.5])
+        results.append(
+            {
+                "contrast": f"A0 vs {condition}",
+                "ablation_condition": condition,
+                "n_complete_participants": len(complete_codes),
+                "log_odds_difference_ablation_minus_a0": float(beta[column]),
+                "odds_ratio_ablation_vs_a0": float(np.exp(beta[column])),
+                "odds_ratio_bootstrap_ci_low": float(np.exp(low)),
+                "odds_ratio_bootstrap_ci_high": float(np.exp(high)),
+                "p_penalised_lrt": p_values[k],
+                "p_holm_adjusted": float(adjusted[k]),
+            }
+        )
+    return pd.DataFrame(results), len(complete_codes)
+
+
 def compare_primary_analyses(responses):
     """Run candidate GEE and paired McNemar approaches for comparison."""
     _, gee_results, gee_n = fit_primary_gee(responses)
