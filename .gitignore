@@ -1,0 +1,7 @@
+# Study data and participant key files must never be committed
+participant_codes*.csv
+study_events*.csv
+*.sqlite3
+data/
+exports/
+.env

@@ -1,7 +1,18 @@
 # Implementation and human-study readiness tracker
 
-Status reviewed: 2026-11-02
-Branch: `feature/researcher-dashboard-completion`
+Status reviewed: 2026-11-03
+Branch: `main`
+
+## Researcher-selected implementation configuration (2026-11-03)
+
+- [x] Researcher reports supervisor-approved study materials are final; implementation must preserve the current study design and verify deployed materials against the approved versions.
+- [x] Selected provider: Ollama.
+- [x] Selected model tag: `llama3.2:3b` (configuration choice; local availability and benchmark still unverified).
+- [x] Incomplete sessions: preserve progress and resume.
+- [x] Data handling: local SQLite; preserve existing participant records.
+- [x] Analysis decisions: remain pending supervisor confirmation; do not infer or freeze the primary/sensitivity plan.
+- [ ] Verify selected model is installed and run the synthetic model benchmark on the study laptop.
+- [ ] Run complete automated suite and five-trial browser workflow against the implementation commit.
 
 This document tracks implementation work separately from approvals. It is not an approval to recruit or collect human data.
 
@@ -14,7 +25,8 @@ This document tracks implementation work separately from approvals. It is not an
 - [x] Preserve four planned contrasts: A0 vs A1, A2, A3, A4.
 - [x] Document A3 as a duration-matched neutral wait, not a broad test of the psychological construct of reflection.
 - [ ] Supervisor confirms estimand, primary analysis, incomplete-session rule, and whether the five project-specific ratings remain secondary outcomes.
-- [ ] Freeze the actual questionnaire wording and response labels. The current synthetic JSON is a demonstration placeholder, not the study questionnaire.
+- [x] Researcher reports supervisor-approved questionnaire and response materials are final.
+- [ ] Verify the participant-facing item bank and response labels deployed in the app match the approved materials. The current synthetic JSON is a demonstration placeholder, not the study questionnaire.
 - [ ] Confirm whether the study uses a single task-rating item per microtask and the exact mapping from each task to the questionnaire.
 
 **Stop condition:** do not claim the design is frozen until supervisor decisions are documented.
