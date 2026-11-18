@@ -1,0 +1,9 @@
+# LaTeX build output (rebuild with build.ps1)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.log
+*.out
+*.run.xml
+main.pdf

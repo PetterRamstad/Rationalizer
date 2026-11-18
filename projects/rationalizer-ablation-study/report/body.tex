@@ -1,0 +1,325 @@
+\section*{Contributions}
+
+This project was carried out individually by Petter Kjørrefjord Ramstad. CRediT roles: conceptualization, methodology, software, investigation, data curation, formal analysis, visualization, writing (original draft), and writing (review and editing).
+
+% ---------------------------------------------------------------------------
+\section{Introduction}
+
+Likert scale questionnaires are a standard tool in human-computer interaction research because they are fast to answer and easy to compare. A number on a seven-point scale does not, however, tell the researcher why the participant chose it. Open text fields can capture that reasoning, but they are skipped or answered briefly more often than closed items \parencite{reja2003}, partly because writing is the kind of cognitive effort respondents tend to reduce \parencite{krosnick1991}. Conversational AI has been proposed as one way to get richer open answers \parencite{xiao2020}.
+
+\textcite{shih2026} proposed Rationalizer as another answer. In Rationalizer, a large language model (LLM) generates candidate rationales that the participant can select, edit or ignore. It was built on four design goals from a formative study: include study context, ground the rationales in observed behaviour, give priority to the participant's own input, and allow reflection time before the suggestions are shown. In a between-subjects evaluation with 32 university students, the share of items with a rationale rose from 38.5\% with a traditional open text field to 99.3\% with Rationalizer, while the share of self-written rationales did not differ significantly \parencite{shih2026}.
+
+That evaluation shows that the combination works, but not which component is responsible. The authors point this out and call for ablation studies that, for example, remove self-input prioritisation or vary the level of context \parencite{shih2026}. Each component has a cost, and AI suggestions can shape what people write and weaken their sense of ownership \parencite{draxler2024,jakesch2023}. A component could raise the response rate by making participants accept suggestions that do not reflect their view, which the response rate alone cannot show.
+
+This study addresses that gap with a within-participant ablation. A full version of a Rationalizer-style interface (A0) is compared with four versions that each remove one component: reduced task context (A1), no instruction to prioritise the participant's own explanation (A2), a neutral wait in place of the guided reflection cue (A3), and no behaviour summary in the prompt (A4). The focus is on what the components do to users, not on which condition generates the best text. The main research question is:
+
+\begin{quote}
+\emph{How do Rationalizer's context, self-input prioritisation, guided reflection cue and behaviour grounding affect users' participation and experience when they provide rationales for questionnaire ratings?}
+\end{quote}
+
+\noindent Four subquestions follow from it:
+\begin{description}
+  \item[RQ1] How does each component affect whether a participant gives a final rationale, and the mix of own text and selected suggestions?
+  \item[RQ2] How does each component affect whether participants write their own text before the suggestions appear?
+  \item[RQ3] How does each component affect perceived agency, authenticity, helpfulness, influence and mental effort?
+  \item[RQ4] What do participants report in open-ended feedback about the usefulness and influence of the suggestions?
+\end{description}
+
+I found no earlier component-level evaluation of Rationalizer. The contribution is a locally hosted reimplementation in which each component can be switched off, and first evidence on component-level effects. Because of the sample size, the study should be read as a feasibility study, not as a confirmatory test.
+
+% ---------------------------------------------------------------------------
+\section{Related Work}
+
+\subsection{LLM support for questionnaire answers}
+
+In the system of \textcite{shih2026}, an experimenter acting as a Notetaker observed participants during a mixed reality task and wrote behaviour notes into the generation context (a Wizard-of-Oz setup), and participants had 15 seconds of reflection time. They suggest system logs as an alternative way to capture behaviour. \textcite{xiao2020} took a different route and replaced the questionnaire with an AI chatbot, which produced more informative open-ended answers than a form. This study keeps Rationalizer's four design goals as the unit of analysis and uses automatic logging in place of a Notetaker.
+
+\subsection{AI suggestions shape what people write}
+
+A rationale is useful only if it reflects the participant's own reasoning. \textcite{jakesch2023} had 1,506 participants write about social media, some with an assistant configured to favour one side, and the assistant shifted both the opinions in the texts and those reported in a later survey. Effects also appear without a deliberate bias: predictive text makes writing more predictable \parencite{arnold2020}, and AI suggestions can pull writing towards a common style \parencite{agarwal2025}. In co-writing, how much the model contributes also changes the result \parencite{dhillon2024}. This is why the prompt tells the model not to push the rating and why perceived influence is measured after every trial.
+
+\subsection{Agency, ownership and authorship}
+
+Accepting a suggestion and owning the resulting text are different things. In two studies, \textcite{draxler2024} found that people did not feel they owned AI-generated text yet often presented themselves as its authors, and that more control increased ownership. \textcite{kadoma2024} found that feelings of inclusion reduced the loss of control that came with accepting more LLM suggestions. \textcite{hancock2020} call this AI-mediated communication, where a system modifies or generates text on a person's behalf, and raise questions about authenticity and responsibility. Final text is therefore no proof of unaided authorship, so this study measures agency and authenticity separately.
+
+\subsection{Reflection and overreliance}
+
+Reflection time connects to research on overreliance on automation \parencite{parasuraman1997}. \textcite{bucinca2021} tested cognitive forcing functions, which make people think before accepting an AI recommendation; these reduced overreliance, but the most effective designs were liked least. \textcite{lee2025} found among 319 knowledge workers that higher confidence in generative AI was associated with less critical thinking. A reflection cue is a mild forcing function, so it could raise both self-authored input and perceived effort.
+
+\subsection{Measuring user effects}
+
+\textcite{bucinca2020} showed that subjective measures such as trust and preference did not predict actual performance in AI-assisted decision tasks. This study therefore pairs self-report ratings with logged behaviour, such as whether participants type before the suggestions appear.
+
+% ---------------------------------------------------------------------------
+\section{Method}
+
+\subsection{Design}
+
+The study used a within-participant design with five conditions (Table~\ref{tab:conditions}). Every participant completed five trials, one per condition, and each trial used a different task. A0 contained all four components, and each of the other conditions removed exactly one.
+
+\begin{table}[t]
+\caption{Conditions. Each ablation removes one component from A0. Context, behaviour summary and self-input priority are parts of the prompt; the cue is shown during the 15-second interval.}
+\label{tab:conditions}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Condition & Context & Behaviour & Priority & Cue \\
+\midrule
+A0 Full design & Yes & Yes & Yes & Guided \\
+A1 Reduced context & No & Yes & Yes & Guided \\
+A2 No self-input priority & Yes & Yes & No & Guided \\
+A3 Neutral wait & Yes & Yes & Yes & Neutral \\
+A4 No behaviour summary & Yes & No & Yes & Guided \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A1, A2 and A4 change only the prompt, so participants can notice them only through the suggestions. A3 changes the interface: all conditions keep the same 15-second interval and optional text field, but in A3 the box with the reflection cue and countdown is not shown (Figure~\ref{fig:interval}). A0 versus A3 therefore compares a guided cue with a visible countdown against an unmarked wait of equal length, not reflection time as such.
+
+Condition order followed ten Williams-style sequences \parencite{williams1949}, which balance the position of each condition and each pair of adjacent conditions. The pairing of tasks with conditions rotated across participants. The server assigned the least-used sequence and rotation to each new session, and participants could not see or change their condition.
+
+\subsection{Participants}
+
+Fifteen adults completed all five trials, giving 75 trials. All 15 issued codes produced a complete session, so no partial data had to be excluded. One session was interrupted and completed after a restart three days later; all its trials were recorded on the second day. Two other sessions (P002, P003) were resumed after a page refresh, in P003's case during a trial. Participants were nine men and six women aged about 20 to 60, a mix of students and working adults. I recruited them among my friends and family, fellow students at OsloMet and colleagues, and deliberately drew from several groups to get a more varied sample. Some participants knew me personally. Participation was voluntary, with snacks offered as a small thank-you. Participants are referred to by code (P001 to P015).
+
+\subsection{Apparatus and materials}
+
+\textbf{Application.} The study ran in a web application built for this project with a FastAPI backend, a browser frontend and a local SQLite database. It is an adaptation inspired by \textcite{shih2026}, not their software or prompts.
+
+\textbf{Tasks.} Each trial began with a short fictional usability task, followed by one statement to rate (Table~\ref{tab:tasks}; full instructions in Appendix~\ref{app:tasks}). The tasks contain no personal data. They differ in domain, number of steps and likely duration, so they are not equivalent. Rotating tasks across conditions reduces this confound but does not remove it.
+
+\begin{table}[t]
+\caption{Tasks and the statement rated after each.}
+\label{tab:tasks}
+\small
+\begin{tabularx}{\columnwidth}{@{}l X@{}}
+\toprule
+Task & Statement rated (1--7) \\
+\midrule
+Q1 Booking & The booking process was easy to understand. \\
+Q2 Library & The information provided was sufficient to make a decision. \\
+Q3 Registration & The next step in the process was clear. \\
+Q4 Basket & The service gave enough feedback about the action taken. \\
+Q5 Form & The instructions made it clear how to complete the task. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Behaviour summary.} The interface logged each task action with its timing and state, such as which option was selected. A deterministic function turned these events into a short text summary, replacing the human Notetaker with system logs. In A0 to A3 the summary was included in the prompt; in A4 it was left out, while logging continued unchanged.
+
+\textbf{Model and prompt.} Suggestions came from Llama~3.2~3B, run locally through Ollama at temperature 0.2 on a laptop with an NVIDIA RTX~4070. The prompt asked for three short first-person candidates consistent with the rating, using only supplied facts. Depending on the condition, it also held the task context, the behaviour summary and an instruction to treat the participant's own text as the primary anchor (Appendix~\ref{app:prompts}). In a pre-study benchmark with synthetic inputs (200 calls across all five conditions), every call returned valid output with three non-empty candidates.
+
+\subsection{Procedure}
+
+Each session took place in person on my laptop, with me in the room. Most sessions lasted 11 to 27 minutes (median 14), measured from the start of the session to the final questions. Two sessions lasted about 65 minutes because they included a long break. After a short oral introduction and signed consent (Appendix~\ref{app:consent}), the participant received a pseudonymous code and started the session. Each of the five trials followed the same steps (Figure~\ref{fig:trial}).
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[node distance=4mm, every node/.style={font=\footnotesize},
+  stepbox/.style={draw, rounded corners=2pt, align=center, minimum height=11mm, text width=24mm, fill=white},
+  arr/.style={-{Stealth[length=2mm]}, semithick}]
+  \node[stepbox] (t) {1. Fictional task\\(actions logged)};
+  \node[stepbox, right=of t] (r) {2. Rate one\\statement (1--7)};
+  \node[stepbox, right=of r, fill=gray!12] (i) {3. 15 s interval,\\optional writing};
+  \node[stepbox, right=of i, fill=gray!12] (g) {4. Local LLM\\generates 3 suggestions};
+  \node[stepbox, right=of g] (s) {5. Select, edit or\\ignore; final text};
+  \node[stepbox, right=of s] (e) {6. Five experience\\ratings};
+  \draw[arr] (t) -- (r); \draw[arr] (r) -- (i); \draw[arr] (i) -- (g); \draw[arr] (g) -- (s); \draw[arr] (s) -- (e);
+  \node[below=1.5mm of i, align=center, text width=26mm, font=\scriptsize\itshape] {A3: neutral wait instead of the reflection cue};
+  \node[below=1.5mm of g, align=center, text width=26mm, font=\scriptsize\itshape] {A1, A2, A4: prompt without context, self-input priority or behaviour summary};
+\end{tikzpicture}
+\caption{The steps of one trial. Shaded steps are where the conditions differ from A0.}
+\label{fig:trial}
+\end{figure*}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/interval_guided_vs_neutral.jpg}
+  \caption{The 15-second interval. In A0, A1, A2 and A4 a box under the text field showed the reflection cue and a countdown; in A3 the box was not shown. Screenshots from a synthetic test session.}
+  \label{fig:interval}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/suggestions_and_experience_items.jpg}
+  \caption{The suggestion screen: three optional suggestions, the final explanation and the five experience items. The suggestions are Llama~3.2~3B output from the pre-study benchmark, captured in a synthetic test session.}
+  \label{fig:suggestions}
+\end{figure}
+
+Writing was never required. This was deliberate, because forcing text before the suggestions would make participation artificially high. After the fifth trial, participants answered five open-ended questions about the usefulness and influence of the suggestions and were debriefed.
+
+\subsection{Measures}
+
+\textbf{Primary outcome.} Rationale participation is binary per trial. It equals 1 if the final text was non-empty or at least one suggestion was explicitly selected. Each trial was also classified into one of four patterns: text only, suggestions only, both, or neither. Final text may have been written after the suggestions appeared, so the text-only pattern does not show unaided authorship.
+
+\textbf{Behavioural measures.} These were whether the participant wrote anything before the suggestions appeared, the length of the pre-display and final text, the number of suggestions selected, and the durations of the task, the wait and the generation.
+
+\textbf{Experience ratings.} After each trial, participants rated five statements from 1 to 7, with a ``Not applicable'' option: ``I felt in control of my final explanation'' (agency), ``My final explanation reflects my own view'' (authenticity), ``The suggestions helped me express my reasoning'' (helpfulness), ``The suggestions influenced how I explained my rating'' (influence), and ``Writing this explanation required mental effort'' (effort). These are single items written for this project, not validated scales, and are analysed separately.
+
+\textbf{Open-ended feedback.} Five questions at the end of the session (Appendix~\ref{app:tasks}), analysed with thematic analysis \parencite{braun2006} using a codebook that combined categories from the research questions with themes added during reading.
+
+\subsection{Analysis}
+
+The analysis plan was written before data collection and specified four contrasts: A0 against each of A1 to A4. For the primary outcome, each contrast was tested with a paired exact McNemar test \parencite{mcnemar1947}. The difference in participation is reported with a participant-level bootstrap 95\% confidence interval (CI), and $p$-values are Holm-adjusted across the four contrasts \parencite{holm1979}. A logistic generalised estimating equation (GEE) model with condition, task and trial position was planned as the main model. Experience ratings were analysed with Friedman tests \parencite{friedman1937}, with Kendall's $W$ as effect size, and paired Wilcoxon signed-rank tests for the four contrasts, Holm-adjusted within each rating. With 15 participants the emphasis is on descriptive results and intervals, not $p$-values.
+
+\subsection{Ethics and data handling}
+
+Participants signed a written consent form before the session. The form stated that participation was voluntary and that no participant would be named or described in a way that could identify them. In the study data, participants are identified only by a pseudonymous code. Only I have the key linking codes to names. It is kept separately from the study data and will be deleted after grading. The language model ran locally, so participants' answers were not sent to an external AI service.
+
+\subsection{Deviations from the plan}
+
+Two deviations occurred. First, after six participants, the generation prompt received a small wording change that added emphasis on grounding the suggestions in the supplied evidence (Appendix~\ref{app:prompts}). The conditions and tasks were unchanged, and the remaining nine participants used the revised prompt. Second, the planned GEE model could not be estimated, because participation in A0 was 100\% and the model therefore had no finite solution (complete separation). A Firth-penalised logistic regression with the same terms \parencite{firth1993,heinze2002} was added after the data had been seen. It is reported as a sensitivity analysis, and the McNemar comparisons are treated as the main analysis.
+
+% ---------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Sample and data quality}
+
+All 75 trials from the 15 complete sessions were analysed, and the structural checks of the export flagged no problems. Each condition was paired with each task exactly three times and appeared two to four times in each trial position (Appendix~\ref{app:analysis}). After the 15-second interval, generating the suggestions took a mean of 19.1~s (condition means from 17.6~s to 21.4~s). Six participants received the original prompt and nine the revised one.
+
+\subsection{Rationale participation (RQ1)}
+
+Participants gave a rationale in 73 of 75 trials (97\%). Participation was 100\% in A0, A1 and A3, and 93\% in A2 and A4 (Table~\ref{tab:participation}). Both trials without a rationale came from the same participant, in A2 (task Q3) and A4 (task Q5). The A4 trial was the one interrupted by the page refresh; before the refresh, the participant had selected a suggestion. This participant had the original prompt; with the revised prompt, participation was 100\% in every condition. The most common pattern in every condition was own text combined with a selected suggestion (43 of 75 trials; Figure~\ref{fig:patterns}).
+
+\begin{table}[t]
+\caption{Participation and response patterns per condition ($n = 15$ trials each). ``Before'' = text written before the suggestions appeared.}
+\label{tab:participation}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Cond. & Particip. & Text only & Sugg.\ only & Both & Neither & Before \\
+\midrule
+A0 & 15/15 & 3 & 1 & 11 & 0 & 12/15 \\
+A1 & 15/15 & 4 & 3 & 8 & 0 & 12/15 \\
+A2 & 14/15 & 5 & 3 & 6 & 1 & 8/15 \\
+A3 & 15/15 & 2 & 5 & 8 & 0 & 11/15 \\
+A4 & 14/15 & 3 & 1 & 10 & 1 & 11/15 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig1_response_patterns.png}
+  \caption{Share of response patterns per condition ($n = 15$ trials each). ``Text only'' means typed final text without a selected suggestion and does not prove unaided authorship.}
+  \label{fig:patterns}
+\end{figure}
+
+None of the planned contrasts showed a reliable difference. A1 and A3 had no discordant pairs (risk difference $= .00$). In A2 and A4, one participant gave a rationale in A0 but not in the ablation, risk difference $= -.07$, 95\% CI $[-.20, .00]$, exact McNemar $p = 1.00$, Holm-adjusted $p = 1.00$. The Firth-penalised regression agreed: the odds ratios for A2 ($OR = 0.32$, 95\% CI $[0.02, 1.15]$) and A4 ($OR = 0.34$, 95\% CI $[0.003, 1.20]$) both included 1, and all Holm-adjusted $p$s were 1.00 (Appendix~\ref{app:analysis}).
+
+\subsection{Self-input and suggestion use (RQ2)}
+
+Participants had typed their own text before the suggestions appeared in 54 of 75 trials (72\%). With the guided cue (A0), 12 of 15 participants did so, and 11 of 15 without it (A3). The lowest rate was in A2 (8 of 15). Participants selected a mean of 0.80 (A1, A2) to 1.07 (A3) suggestions per trial. Median trial times were 76~s to 101~s; the higher mean for A2 (319~s) comes from one trial with a break of about 55 minutes.
+
+\subsection{Experience ratings (RQ3)}
+
+Agency and authenticity were close to the top of the scale in every condition (Table~\ref{tab:ratings}). Helpfulness was the only rating with a significant Friedman test, $\chi^2(4, N = 11) = 9.53$, $p = .049$, $W = .22$. It was highest with the full design (A0, $M = 5.18$) and lower in every ablation, most of all without task context (A1, $M = 3.91$) and without self-input priority (A2, $M = 4.18$). No paired contrast with A0 remained significant after Holm correction (smallest unadjusted $p = .10$, for A1), and the omnibus result is not corrected for testing five ratings. Influence ratings covered the whole scale in every condition, and mental effort was low throughout (condition means 2.23 to 3.00; Figure~\ref{fig:ratings}).
+
+\begin{table}[t]
+\caption{Friedman tests and condition means (1--7) for participants with a rating in all five conditions. $N$ is below 15 because ``Not applicable'' answers (21 of 375 ratings) were excluded.}
+\label{tab:ratings}
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Rating & $N$ & $\chi^2(4)$ & $p$ & $W$ & A0 & A1 & A2 & A3 & A4 \\
+\midrule
+Agency & 14 & 1.94 & .75 & .03 & 6.57 & 6.43 & 6.57 & 6.64 & 6.64 \\
+Authenticity & 14 & 7.84 & .098 & .14 & 6.64 & 6.50 & 6.79 & 6.79 & 6.71 \\
+Helpfulness & 11 & 9.53 & .049 & .22 & 5.18 & 3.91 & 4.18 & 4.82 & 4.91 \\
+Influence & 10 & 7.50 & .11 & .19 & 3.50 & 3.10 & 3.80 & 3.10 & 4.20 \\
+Effort & 13 & 2.96 & .56 & .06 & 2.85 & 2.23 & 3.00 & 2.62 & 2.77 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{figures/fig2_experience_ratings.png}
+  \caption{Individual ratings (dots) and condition means (bars) for the five experience items, with ``Not applicable'' answers excluded. Means use every available rating, so they can differ slightly from the complete-case means in Table~\ref{tab:ratings}.}
+  \label{fig:ratings}
+\end{figure}
+
+\subsection{Open-ended feedback (RQ4)}
+
+Thirteen of the 15 participants answered the end-of-session questions. Table~\ref{tab:themes} shows the five themes.
+
+\begin{table*}[t]
+\caption{Themes in the open-ended answers. Participants could contribute to several themes.}
+\label{tab:themes}
+\small
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
+\toprule
+Theme & Participants & Example \\
+\midrule
+Suggestions were clear or improved the wording & P001, P002, P004, P005, P006, P008, P009, P010, P012 & ``Suggestions formulated with words I initially could not find was useful'' (P012) \\
+Little or no influence on what they meant & P004, P006, P008, P009, P010, P011, P012, P013, P015 & ``The wording of my explanations might have been influenced, but not the intent behind them'' (P009) \\
+The final text stayed their own & P001, P007, P008, P009, P011, P012, P013 & ``I only chose the options that matched my idea'' (P011) \\
+Tasks or instructions were sometimes unclear & P001, P002, P006, P007, P008, P011, P012, P015 & ``Some instructions were confusing'' (P007) \\
+Suggestions were generic or unnecessary & P011, P013, P015 & ``Some suggestions are unnecessary - generic answers without depth'' (P015) \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+Some answers ran against these themes. P010 said the final explanations usually did not reflect their full view, because 15 seconds was too short to write the whole thought and the suggestions only built on the first part. P002 said the explanations reflected their views only partly, and that a suggestion explained the rating when a task was unclear. P007 said the suggestions added information they had not thought of, and P006 noted that they were probably influenced in ways that are hard to notice.
+
+% ---------------------------------------------------------------------------
+\section{Discussion}
+
+\subsection{Interpretation}
+
+\textbf{Participation (RQ1).} Participation was close to 100\% in every condition, similar to the 99.3\% that \textcite{shih2026} reported for the full system, so the study cannot show that any single component makes people more likely to give a rationale. All conditions shared the feature that most plausibly drives participation: three suggestions that can be accepted with one click. \textcite{shih2026} likewise note that participants could simply select a generated rationale when they did not want to write. The components may therefore matter less for whether people respond than for what they write and how they experience it.
+
+\textbf{Self-input (RQ2).} The guided cue did not increase writing before the suggestions appeared (12 of 15 with the cue, 11 of 15 without it). Before the suggestions appear, A1, A2 and A4 are identical to A0, so the spread across these four conditions (8 to 12 of 15) shows how large chance and task differences are with 15 participants. Compared with the forcing functions of \textcite{bucinca2021}, an optional written cue is a weak intervention, and perceived effort was similar with and without it (means 2.85 and 2.62).
+
+\textbf{Experience (RQ3).} Agency and authenticity stayed near the maximum in every condition, including A2, where the model was not told to prioritise the participant's own text. The open answers suggest why: participants saw the suggestions as optional and chose only those that matched what they meant, which fits the finding of \textcite{draxler2024} that control increases ownership. Helpfulness was lowest without task context or self-input priority. If this holds in a larger sample, it would mean that participants noticed changes made only in the prompt, and that both context and the participant's own input matter for how useful suggestions feel.
+
+\textbf{Influence (RQ4).} Several participants said that the suggestions shaped their wording but not their intent. \textcite{jakesch2023} showed that suggestions can shift expressed opinions, so such self-reports may understate the influence. P002 said a suggestion explained the rating when a task was unclear. Suggestions may therefore be adopted most where the participant's own reasoning is weakest, which is where a rationale is least trustworthy. P010 said the suggestions built only on the first part of what they managed to write, so a short interval can also anchor the suggestions on an unfinished thought.
+
+\subsection{Ethical and societal implications}
+
+When a participant selects a generated sentence, the explanation in the dataset is partly the model's. Homogenised suggestions \parencite{arnold2020,agarwal2025} could make participants sound alike, and a researcher may take that agreement as a finding. Tools like Rationalizer should therefore record which text came from the model, and studies should report it, as this study did through the four response patterns.
+
+Behaviour grounding raises a second issue. The system turns logged clicks into a short text about the person and gives it to a language model, which then writes explanations on the person's behalf. Here the tasks were fictional and the model ran locally, which kept the risk low. In real questionnaires, behaviour logs may reveal more than participants expect, and consent should state that recorded behaviour is used to generate text, not only that it is stored. This is a form of AI-mediated communication \parencite{hancock2020}, where it is not always clear who is responsible for what the text says.
+
+Running a small model locally protected privacy, but two participants (P011, P015) found the suggestions generic. A larger hosted model may write better suggestions, but participants' answers would then leave the device, which matters for sensitive questionnaires. Guidelines for human-AI interaction recommend making AI output easy to dismiss and correct \parencite{amershi2019}, and the high agency ratings suggest that the optional suggestions were easy to ignore.
+
+\subsection{Limitations}
+
+\textbf{Sample size and ceiling effects.} With 15 participants and one trial per condition, at most one participant per contrast responded differently in the two conditions. Only very large effects could have been detected, so non-significant differences are not evidence that the components have no effect. Participation, agency and authenticity were also near the top of their range, leaving little room for differences.
+
+\textbf{Visibility of the manipulations.} A1, A2 and A4 changed only the prompt of a small model, and no manipulation check confirmed that the suggestions differed between conditions, so a null result may mean that participants never saw a difference. The A2 instruction could only matter in the eight A2 trials with text typed before generation.
+
+\textbf{Tasks and measures.} The five tasks are not equivalent, each condition met each task only three times, and eight of the 13 participants who answered described some tasks or instructions as unclear. The experience ratings are single, unvalidated items, and self-reports can diverge from behaviour \parencite{bucinca2020}. A 15-second interval is an opportunity to reflect, not evidence that reflection took place.
+
+\textbf{Fidelity and setting.} In the original study a human Notetaker wrote the behaviour notes during a mixed reality task \parencite{shih2026}; here they were generated from clicks in a web task, so A4 does not test the original implementation. A3 also hid the countdown, so A0 versus A3 cannot separate cue and timer. Some participants knew me, and I was present throughout, which may have raised participation and ratings through response bias \parencite{dell2012}. On the other hand, the sample was broader in age and background than the original sample of students.
+
+\subsection{Future work}
+
+A follow-up study should add a no-suggestion baseline, use several trials per condition and a larger sample, and check that each prompt-level ablation produces visibly different suggestions before collecting data. Outcomes less prone to ceiling effects, such as blinded coding of how much final text comes from the suggestions, would make component effects easier to detect. Validated agency and ownership scales, clearer task instructions and a larger model would also help. Looking back, I should have frozen the prompt before the first session and piloted the conditions with a few people, to see whether the suggestions actually differed. Both issues only became clear after the data were collected.
+
+% ---------------------------------------------------------------------------
+\section{Conclusion}
+
+This study tested which of Rationalizer's four design components affect how people explain Likert ratings, using a within-participant ablation with 15 participants. Participants gave a rationale in almost every trial, mostly by combining their own text with a selected suggestion, and no single component changed participation reliably. Agency and authenticity stayed high, while helpfulness was highest with the full design and lowest without task context. The suggestions themselves, which all conditions shared, may be what drives participation, but without a no-suggestion baseline this study cannot test that. A larger study with a no-suggestion baseline and several trials per condition would show whether the helpfulness pattern holds.
+
+% ---------------------------------------------------------------------------
+\section*{AI Declaration}
+
+ChatGPT (OpenAI) was used during planning and development to help design the study and to write the application code, tests, analysis scripts and project documentation. Claude (Anthropic) was used to review the project against the assignment, to check the references, to draft the text of this report from the project's materials, data and analysis output, and to update it with the final data from all 15 participants. In the last step, Claude Sonnet and Opus models produced the figures, the prompt-version check and the reference verification, and a Claude Fable model reviewed that work before it was used. Claude had access to the project repository, including the pseudonymised study data. I reviewed and revised all AI-generated material and am responsible for the final content. A dated log of tools, purposes and prompts is available on request.
+
+\printbibliography
+
+% Appendices start on a new page, in one column, so the graded main text ends clearly
+% before them and wide tables and the prompt listing fit without breaking across columns.
+\onecolumn
+\raggedbottom
+\appendix
+\input{appendix/appendix_a}
+\input{appendix/appendix_b}
+\input{appendix/appendix_c}
+\input{appendix/appendix_d}
+
+% Place all remaining floats before acmart balances the last page (balancing can drop floats).
+\clearpage

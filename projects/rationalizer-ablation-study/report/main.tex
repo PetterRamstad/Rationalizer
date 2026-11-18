@@ -1,0 +1,39 @@
+\documentclass[sigconf,nonacm,natbib=false]{acmart}
+
+\usepackage{csquotes}
+\usepackage[style=apa,backend=biber]{biblatex}
+\addbibresource{references.bib}
+\usepackage{tabularx}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+\setlength{\emergencystretch}{1em}
+
+\lstset{basicstyle=\ttfamily\scriptsize, breaklines=true, columns=fullflexible, frame=single,
+        literate={–}{{--}}1 {’}{{'}}1}
+
+\begin{document}
+
+\title{Which Parts of Rationalizer Matter to Users? A Component Ablation Study of LLM-Supported Questionnaire Rationales}
+
+\author{Petter Kjørrefjord Ramstad}
+\affiliation{%
+  \department{ACIT4080 Intelligent User Interfaces}
+  \institution{OsloMet -- Oslo Metropolitan University}
+  \city{Oslo}
+  \country{Norway}}
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\keywords{large language models, questionnaires, rationales, writing suggestions, ablation study, user agency}
+
+\maketitle
+
+\input{body}
+
+\end{document}

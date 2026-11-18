@@ -75,7 +75,7 @@ Scales, scoring and missingness:
 - Sample description (recorded by the researcher, not by the app): ages 18–60, about half women and half men; 4 participants with AI expertise, the rest without. Update after the final sessions.
 - Target sample and power basis: No power-based target; see power scenarios above. The final sample is set by the stopping rule.
 - Compensation: None; participation was voluntary and unpaid.
-- Stopping rule **[post hoc, 15 Nov]:** The four outstanding listed codes (P010–P013) and three additional participants (codes P015, P016 and P017, added to the participant list) run on Tuesday 17 November 2026. Data collection ends after that day, and no further participants are recruited. The maximum final sample is 16 completed sessions. The decision to stop does not depend on the results.
+- Stopping rule **[post hoc, 15 Nov]:** The four outstanding listed codes (P010–P013) and three additional participants (codes P015, P016 and P017) were planned for 17 November 2026; in the end only P015 was recruited. Data collection ended on 18 November 2026 with 15 completed sessions (P001–P015), and no further participants are recruited. The decision to stop does not depend on the results.
 
 ## Data quality and exclusions
 Defined before examining any further condition effects:

@@ -1,0 +1,132 @@
+\section{Additional analysis output}
+\label{app:analysis}
+
+All values were produced by the analysis scripts from the event export of the 15 complete sessions (75 trials).
+
+\subsection{Design balance}
+
+Each condition was paired with each task exactly three times. Table~\ref{tab:position} shows how often each condition appeared in each trial position, and Figure~\ref{fig:part-task} shows participation by condition and task.
+
+\begin{table}[H]
+\caption{Number of trials per condition and trial position.}
+\label{tab:position}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condition & 1 & 2 & 3 & 4 & 5 \\
+\midrule
+A0 & 3 & 3 & 2 & 3 & 4 \\
+A1 & 2 & 3 & 4 & 4 & 2 \\
+A2 & 4 & 3 & 2 & 2 & 4 \\
+A3 & 3 & 3 & 4 & 3 & 2 \\
+A4 & 3 & 3 & 3 & 3 & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/fig3_participation_by_task.png}
+\caption{Rationale participation by condition and task. Each cell shows participating trials out of all trials and the percentage.}
+\label{fig:part-task}
+\end{figure}
+
+\subsection{Participation contrasts}
+
+Table~\ref{tab:contrasts} gives the four planned contrasts for rationale participation, with the McNemar tests and the Firth-penalised regression side by side.
+
+\begin{table}[H]
+\caption{Planned contrasts for rationale participation. RD = risk difference (ablation minus A0) with participant-level bootstrap 95\% CI. OR = Firth-penalised odds ratio (ablation vs.\ A0) with bootstrap 95\% CI. $p_{\mathrm{Holm}}$ is adjusted across the four contrasts.}
+\label{tab:contrasts}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Contrast & Discordant pairs & RD [95\% CI] & McNemar $p_{\mathrm{Holm}}$ & OR [95\% CI] & Penalised LRT $p$ & LRT $p_{\mathrm{Holm}}$ \\
+\midrule
+A1 vs.\ A0 & 0 / 0 & 0.00 [0.00, 0.00] & 1.00 & 1.18 [0.15, 12.55] & 0.93 & 1.00 \\
+A2 vs.\ A0 & 1 / 0 & $-$0.07 [$-$0.20, 0.00] & 1.00 & 0.32 [0.02, 1.15] & 0.45 & 1.00 \\
+A3 vs.\ A0 & 0 / 0 & 0.00 [0.00, 0.00] & 1.00 & 1.00 [0.10, 2.55] & 1.00 & 1.00 \\
+A4 vs.\ A0 & 1 / 0 & $-$0.07 [$-$0.20, 0.00] & 1.00 & 0.34 [0.003, 1.20] & 0.47 & 1.00 \\
+\bottomrule
+\end{tabular}
+\par\smallskip\footnotesize Discordant pairs: participants who gave a rationale in A0 only / in the ablation only.
+\end{table}
+
+\subsection{Experience ratings: paired contrasts}
+
+\begin{table}[H]
+\caption{Paired Wilcoxon signed-rank contrasts with A0 for each experience rating (complete cases). $\Delta M$ = ablation mean minus A0 mean. $p_{\mathrm{Holm}}$ is adjusted within each rating.}
+\label{tab:wilcoxon}
+\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Rating & Contrast & $n$ & $\Delta M$ & $p$ & $p_{\mathrm{Holm}}$ \\
+\midrule
+Agency & A1 vs.\ A0 & 14 & $-$0.14 & .593 & 1.000 \\
+Agency & A2 vs.\ A0 & 14 & 0.00 & 1.000 & 1.000 \\
+Agency & A3 vs.\ A0 & 14 & 0.07 & 1.000 & 1.000 \\
+Agency & A4 vs.\ A0 & 14 & 0.07 & .655 & 1.000 \\
+Authenticity & A1 vs.\ A0 & 14 & $-$0.14 & .480 & 1.000 \\
+Authenticity & A2 vs.\ A0 & 14 & 0.14 & .317 & 1.000 \\
+Authenticity & A3 vs.\ A0 & 14 & 0.14 & .655 & 1.000 \\
+Authenticity & A4 vs.\ A0 & 14 & 0.07 & .655 & 1.000 \\
+Helpfulness & A1 vs.\ A0 & 11 & $-$1.27 & .100 & .398 \\
+Helpfulness & A2 vs.\ A0 & 11 & $-$1.00 & .141 & .422 \\
+Helpfulness & A3 vs.\ A0 & 11 & $-$0.36 & .531 & 1.000 \\
+Helpfulness & A4 vs.\ A0 & 11 & $-$0.27 & .875 & 1.000 \\
+Perceived influence & A1 vs.\ A0 & 10 & $-$0.40 & .516 & 1.000 \\
+Perceived influence & A2 vs.\ A0 & 10 & 0.30 & .531 & 1.000 \\
+Perceived influence & A3 vs.\ A0 & 10 & $-$0.40 & .656 & 1.000 \\
+Perceived influence & A4 vs.\ A0 & 10 & 0.70 & .250 & 1.000 \\
+Mental effort & A1 vs.\ A0 & 13 & $-$0.62 & .391 & 1.000 \\
+Mental effort & A2 vs.\ A0 & 13 & 0.15 & .498 & 1.000 \\
+Mental effort & A3 vs.\ A0 & 13 & $-$0.23 & .734 & 1.000 \\
+Mental effort & A4 vs.\ A0 & 13 & $-$0.08 & .945 & 1.000 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Behavioural measures}
+
+\begin{table}[H]
+\caption{Behavioural measures per condition (15 trials each). Means unless stated; text lengths in characters, times in seconds.}
+\label{tab:behaviour}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condition & Pre-text & Final text & Selected & Gen. (s) & Trial med. (s) \\
+\midrule
+A0 & 31.3 & 83.2 & 0.87 & 19.5 & 96 \\
+A1 & 41.5 & 64.3 & 0.80 & 17.6 & 87 \\
+A2 & 37.2 & 66.8 & 0.80 & 21.4 & 101 \\
+A3 & 41.2 & 50.7 & 1.07 & 18.7 & 79 \\
+A4 & 32.9 & 46.1 & 0.93 & 18.3 & 76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Prompt version}
+
+Six participants received the original prompt (v1) and nine the revised prompt (v2); see Appendix~\ref{app:prompts}. Table~\ref{tab:prompt-split} is descriptive only, because the groups are small and prompt version follows recruitment order.
+
+\begin{table}[H]
+\caption{Participation and response patterns by prompt version and condition.}
+\label{tab:prompt-split}
+\small
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Prompt & Cond. & Particip. & Text only & Sugg.\ only & Both & Neither \\
+\midrule
+v1 & A0 & 6/6 & 1 & 1 & 4 & 0 \\
+v1 & A1 & 6/6 & 2 & 1 & 3 & 0 \\
+v1 & A2 & 5/6 & 1 & 1 & 3 & 1 \\
+v1 & A3 & 6/6 & 1 & 2 & 3 & 0 \\
+v1 & A4 & 5/6 & 1 & 0 & 4 & 1 \\
+v2 & A0 & 9/9 & 2 & 0 & 7 & 0 \\
+v2 & A1 & 9/9 & 2 & 2 & 5 & 0 \\
+v2 & A2 & 9/9 & 4 & 2 & 3 & 0 \\
+v2 & A3 & 9/9 & 1 & 3 & 5 & 0 \\
+v2 & A4 & 9/9 & 2 & 1 & 6 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,48 @@
+\section{Generation prompts}
+\label{app:prompts}
+
+The prompts below were built by the study application for one example trial: task Q4 (basket), a rating of 5, the participant's own text ``The basket updated right away but I had to look for the total.'', and the behaviour summary the logging produced for that task. Listing~\ref{lst:a0} shows the full prompt in condition A0. Table~\ref{tab:prompt-diff} lists what changes in the other conditions. A3 uses the same prompt as A0, because A3 only changes the interface during the 15-second interval.
+
+\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Full generation prompt in condition A0 (example trial).},label={lst:a0}]
+Task: propose optional first-person explanations that the participant may select or edit.
+Treat the rating as agreement with the exact item, using the supplied scale labels. Every candidate must be consistent with the stated rating; do not turn the rating into a generic judgement of mood or overall satisfaction.
+Use only facts supplied below. Do not invent actions, interface details, preferences, feelings, motives, outcomes, or causes. Do not claim to know the participant's reason unless they supplied it. Treat interface options and displayed information as features of the page, not proof that the participant read, understood, used, or benefited from them. A recorded click or opening event supports only that recorded interaction; it does not prove a successful update, submission, transaction, or downstream outcome. Use task context and behavior details only when they are actually present in this condition's prompt.
+Study/task context (use only as supporting evidence): Usability study of a fictional food-ordering page. Interpret the item in light of the basket state and feedback displayed after actions.
+Item being rated: The service gave enough feedback about the action taken.
+Scale: 1 = strongly disagree; 7 = strongly agree
+Participant rating: 5
+Observed interaction summary (only these actions are known): Observed task behavior: added tomato soup to the basket (1 time); opened the basket summary (1 time); recorded state: basket count 1, total NOK 89.
+Participant's own explanation: The basket updated right away but I had to look for the total.
+Give explicit priority to the participant's own explanation when present. Treat it as the primary anchor and preserve its central meaning and stance in all three candidates. Other supplied evidence may clarify it, but must not replace it or add unsupported reasons.
+Candidate roles: (1) a concise, faithful clarification of the participant's explanation; (2) connect that explanation to a specific supplied task/context/action detail only when the connection is supported; (3) offer a genuinely different wording or a modest nuance that still preserves the participant's meaning and rating.
+Generate exactly three short, distinct, optional rationale candidates.
+Quality requirements:
+- Return exactly three candidates that differ in meaning or emphasis, not just synonyms.
+- Write each in first person, as a sentence the participant could keep or edit.
+- Keep each candidate concise, usually about 8-25 words.
+- Avoid generic filler such as 'my overall impression' or 'a combination of strengths and limitations' unless the supplied evidence specifically supports it.
+- Do not persuade the participant to change the rating, add new information, or systematically make explanations more positive or more negative.
+Return only valid JSON with a key named 'rationales' containing exactly three non-empty strings.
+\end{lstlisting}
+\end{minipage}
+
+\begin{table}[H]
+\caption{How the prompt differs from A0 in each ablation.}
+\label{tab:prompt-diff}
+\small
+\begin{tabularx}{\textwidth}{@{}l X@{}}
+\toprule
+Condition & Change compared with A0 \\
+\midrule
+A1 Reduced context & The line ``Study/task context (use only as supporting evidence): \dots'' is left out. \\
+A2 No self-input priority & The instruction to give explicit priority to the participant's own explanation and the three candidate roles are replaced by: ``Treat the participant's own explanation as ordinary context, without an explicit instruction to prioritize it. It is one source of evidence, not the automatically dominant source. Consider it alongside the item and any available task/context/action evidence; do not ignore it when relevant or contradict it. Candidate roles: create three distinct explanations from the supplied evidence. Vary the emphasis across the participant's explanation, a supported task/context/action detail, and a cautious nuance where evidence permits, without assigning special priority to any one source.'' \\
+A3 Neutral wait & No change to the prompt. \\
+A4 No behaviour summary & The line ``Observed interaction summary (only these actions are known): \dots'' is left out. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection*{Prompt revision during data collection}
+
+For the first six participants, the third paragraph of the prompt ended after ``Do not claim to know the participant's reason unless they supplied it.'' For the remaining nine participants it also contained: ``Treat interface options and displayed information as features of the page, not proof that the participant read, understood, used, or benefited from them. A recorded click or opening event supports only that recorded interaction; it does not prove a successful update, submission, transaction, or downstream outcome. Use task context and behavior details only when they are actually present in this condition's prompt.'' The rest of the prompt and all conditions were unchanged.
