@@ -4,7 +4,7 @@ An adaptation of Rationalizer (Shih et al., 2026) for an ablation study on LLM-s
 
 <!-- TODO-IMAGE: participant view with three suggested rationales -->
 
-Case study: [Rationalizer case study](https://github.com/PetterRamstad/portfolio/blob/main/projects/rationalizer.md)
+Case study: [Rationalizer case study](https://github.com/PetterRamstad/portifolio/blob/main/projects/rationalizer.md)
 
 Coursework and research projects for ACIT4080.
 
